@@ -111,7 +111,7 @@ function saveLocalOnly(){try{const payload=trackerPayload();localStorage.setItem
 function hydratePayload(d){S.cards=Array.isArray(d.cards)?d.cards:[];S.buys=Array.isArray(d.buys)?d.buys:[];S.inst=Array.isArray(d.inst)?d.inst:[];S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];S.name=d.name||'';try{localStorage.setItem(KEY+'.name',S.name)}catch(e){}saveLocalOnly()}
 async function cloudSaveNow(){if(!cloudUser||!cloudReady||cloudBusy)return;cloudBusy=true;try{const payload=trackerPayload();const{error}=await cloudClient.from('cc_tracker_data').upsert({user_id:cloudUser.id,data:payload},{onConflict:'user_id'});if(error)throw error;}catch(e){console.warn('Cloud sync failed',e);S.storageError='Cloud sync failed — data remains locally saved'}finally{cloudBusy=false}}
 function scheduleCloudSave(){if(!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSaveNow,700)}
-async function loadCloudForUser(user){cloudUser=user;authMsg('Loading your cloud data…');showAuth(true);try{const{data,error}=await cloudClient.from('cc_tracker_data').select('data').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data&&data.data){hydratePayload(data.data)}else{const{error:upErr}=await cloudClient.from('cc_tracker_data').upsert({user_id:user.id,data:trackerPayload()},{onConflict:'user_id'});if(upErr)throw upErr}cloudReady=true;showAuth(false);render()}catch(e){cloudReady=false;authMsg('Cloud load failed: '+(e.message||e))}}
+async function loadCloudForUser(user){cloudUser=user;authMsg('Loading your cloud data…');showAuth(true);try{const{data,error}=await cloudClient.from('cc_tracker_data').select('data').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data&&data.data){hydratePayload(data.data)}else{S.cards=[];S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.reconciliations=[];S.name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.given_name||'';saveLocalOnly();const{error:upErr}=await cloudClient.from('cc_tracker_data').upsert({user_id:user.id,data:trackerPayload()},{onConflict:'user_id'});if(upErr)throw upErr}cloudReady=true;showAuth(false);render()}catch(e){cloudReady=false;authMsg('Cloud load failed: '+(e.message||e))}}
 async function initCloudSession(){showAuth(true);authMsg('Checking session…');try{const{data,error}=await cloudClient.auth.getSession();if(error)throw error;if(data.session)await loadCloudForUser(data.session.user);else authMsg('Log in or create an account.')}catch(e){authMsg('Connection error: '+(e.message||e))}}
 
 const COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
@@ -194,7 +194,7 @@ function calView(){
    const status=S.sel<=cut?'This purchase falls before/at the cutoff.':'This date falls after the cutoff.';
    hero=`<div class="glass pad col cycle-hero"><div class="col" style="gap:4px"><b style="font-size:18px">${esc(fc.name)} · purchase timing</b><span class="sub">${status} A purchase on ${fd(S.sel)} is assigned to the statement closing ${fd(selected.s)} and due ${fd(selected.due)}.</span></div><div class="cycle-track"><div class="cycle-fill" style="width:${pct}%"></div></div><div class="milestones"><div class="mile"><b>Purchase window</b><span>${fd(start)} – ${fd(cut)}</span></div><div class="mile"><b>Statement / cutoff</b><span>${fd(cut)}</span></div><div class="mile"><b>Payment due</b><span>${fd(selected.due)}</span></div></div><div class="eventline"><span><i class="ring" style="border-color:${fc.color}"></i> Cutoff/statement</span><span><i class="sq" style="background:${fc.color}"></i> Payment due</span><span><i class="dm" style="background:${fc.color}"></i> Logged purchase</span></div><span class="sub">${daysToCut>=0?daysToCut+' days until cutoff':'Cutoff passed for this statement'}. Select another date to see its payment outcome.</span></div>`;
  }
- return `<div class="head"><div class="col" style="gap:4px"><h1>Calendar</h1><span class="sub">Where each purchase gets paid</span></div></div>
+ return `<div class="col" style="gap:6px"><h1 style="font-size:27px">Welcome back${S.name.trim()?`, ${esc(S.name.trim().split(/\s+/)[0])}`:''} 👋</h1><span class="sub">Here’s what’s coming up with your cards.</span></div><div class="head" style="align-items:center;margin-top:8px"><div class="col" style="gap:3px"><h1 style="font-size:21px">Calendar</h1><span class="sub">Upcoming payments at a glance</span></div></div>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
@@ -274,6 +274,7 @@ function profView(){
  return `<div class="head"><div class="col" style="gap:4px"><h1>Profile</h1><span class="sub">Your settings and data</span></div></div>
  <div class="glass pad col" style="align-items:center;gap:14px"><div class="av" id="av">${esc((S.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
   <label class="fld" style="width:100%">Name<input id="pf-name" value="${esc(S.name)}" placeholder="Your name"></label></div>
+ ${cloudUser?`<div class="glass pad col"><div class="row" style="align-items:center"><div class="av" style="width:48px;height:48px;font-size:20px">${esc((S.name||cloudUser.email||'A').trim().charAt(0).toUpperCase())}</div><div class="col" style="gap:3px;flex:1"><b>${esc(S.name||'Cloud account')}</b><span class="sub">${esc(cloudUser.email||'Signed in')}</span><span class="badge">Cloud sync active</span></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col"><div class="stat">
   <div><span class="sub">Cards</span><b>${S.cards.length}</b></div>
   <div><span class="sub">Purchases logged</span><b>${S.buys.length}</b></div>
@@ -304,7 +305,7 @@ function sheet(){
  </div></div>`}
 
 function render(){
- $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='prof'?profView():cardsView(); if(cloudUser){const p=document.querySelector('#app');if(p&&!p.querySelector('.cloud-account'))p.insertAdjacentHTML('afterbegin',`<div class="cloud-account glass pad row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cloud-pill">Cloud account · ${esc(cloudUser.email||'Account')} </span><button class="btn g" id="cloud-logout" style="padding:8px 12px">Log out</button></div>`);}
+ $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='prof'?profView():cardsView();
  $('#tabs').innerHTML=[['cal','Calendar'],['pay','Payments'],'+',['cards','Cards'],['prof','Profile']].map(t=>t==='+'?`<button class="plus" data-a="addbuy" aria-label="Log purchase">${ICON.plus}</button>`:`<button class="${S.tab===t[0]?'on':''}" data-a="tab" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join('');
  $('#modal').innerHTML=sheet();
 }
