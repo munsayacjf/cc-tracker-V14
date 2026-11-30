@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>CC Tracker Ongoing V14</title>
+<title>Card Calendar</title>
 <style>
 :root{--bg:#f2f2f7;--ink:#1c1c1e;--sub:#8e8e93;--line:rgba(60,60,67,.14);--glass:rgba(255,255,255,.62);--blue:#007aff;--red:#ff3b30;--orange:#ff9500;--green:#34c759}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -89,15 +89,31 @@ h1{font-size:32px;font-weight:700;line-height:1.1}
 .fld input{min-height:48px;min-width:0}
 .empty{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
 .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.feature-stat{padding:12px;border-radius:15px;background:rgba(120,120,128,.1);min-width:0}.feature-stat b{font-size:20px;display:block}.feature-stat small{font-size:12px;color:var(--sub)}.forecast-month{border-top:1px solid var(--line);padding:12px 0}.forecast-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.forecast-row .t{flex:1;min-width:0}.recon-list{display:flex;flex-direction:column;gap:8px}.recon-item{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;align-items:center;gap:8px}.recon-item input[type=checkbox]{width:20px;height:20px;flex:none}.recon-item .t{flex:1;min-width:0}.recon-match{font-size:12px;color:var(--sub)}.backup-status{padding:10px;border-radius:14px;background:rgba(52,199,89,.12);color:#1f8a3d;font-size:13px}
+.auth-cover{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}.auth-card{width:min(430px,100%);border-radius:24px;padding:24px;background:rgba(255,255,255,.8);box-shadow:0 18px 60px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:14px}.auth-card input{width:100%;box-sizing:border-box;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(120,120,128,.1);color:inherit;font:inherit}.auth-card button{padding:13px;border-radius:14px;border:0;font:inherit;font-weight:600;cursor:pointer}.auth-primary{background:#007aff;color:white}.auth-secondary{background:rgba(120,120,128,.13);color:inherit}.auth-status{font-size:13px;color:var(--sub);min-height:18px}.cloud-pill{font-size:12px;color:#1f8a3d;background:rgba(52,199,89,.12);border-radius:10px;padding:6px 9px}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
 <nav class="tabs glass" id="tabs"></nav>
 <div id="modal"></div>
+<div id="auth-cover" class="auth-cover"><div class="auth-card"><h2 style="margin:0">CC Tracker V14</h2><p class="sub">Sign in to access your personal cloud tracker.</p><input id="auth-email" type="email" autocomplete="email" placeholder="Email address"><input id="auth-password" type="password" autocomplete="current-password" placeholder="Password"><button class="auth-primary" id="auth-login">Log in</button><button class="auth-secondary" id="auth-signup">Create account</button><button class="auth-secondary" id="auth-reset">Forgot password?</button><div id="auth-status" class="auth-status"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const FRESH_MODE=new URLSearchParams(location.search).get('fresh')==='1';
 const KEY='cardcalendar.v1'+(FRESH_MODE?'.fresh':'') ,MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const SUPABASE_URL='https://mmtprogptncshnvojugb.supabase.co', SUPABASE_KEY='sb_publishable_yv-2MeHVPZubGiviOnCDEw_ovPzvQnm';
+const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
+function authMsg(msg){const el=document.getElementById('auth-status');if(el)el.textContent=msg||''}
+function showAuth(show){const el=document.getElementById('auth-cover');if(el)el.style.display=show?'flex':'none'}
+function trackerPayload(){return {cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations||[],name:S.name||''}}
+function saveLocalOnly(){try{const payload=trackerPayload();localStorage.setItem(KEY,JSON.stringify(S.cards));localStorage.setItem(KEY+'.buys',JSON.stringify(S.buys));localStorage.setItem(KEY+'.inst',JSON.stringify(S.inst));localStorage.setItem(KEY+'.archiveBuys',JSON.stringify(S.archiveBuys));localStorage.setItem(KEY+'.archiveInst',JSON.stringify(S.archiveInst));localStorage.setItem(KEY+'.reconciliations',JSON.stringify(payload.reconciliations));}catch(e){S.storageError='Browser storage error'}}
+function hydratePayload(d){S.cards=Array.isArray(d.cards)?d.cards:[];S.buys=Array.isArray(d.buys)?d.buys:[];S.inst=Array.isArray(d.inst)?d.inst:[];S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];S.name=d.name||'';try{localStorage.setItem(KEY+'.name',S.name)}catch(e){}saveLocalOnly()}
+async function cloudSaveNow(){if(!cloudUser||!cloudReady||cloudBusy)return;cloudBusy=true;try{const payload=trackerPayload();const{error}=await cloudClient.from('cc_tracker_data').upsert({user_id:cloudUser.id,data:payload},{onConflict:'user_id'});if(error)throw error;}catch(e){console.warn('Cloud sync failed',e);S.storageError='Cloud sync failed — data remains locally saved'}finally{cloudBusy=false}}
+function scheduleCloudSave(){if(!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSaveNow,700)}
+async function loadCloudForUser(user){cloudUser=user;authMsg('Loading your cloud data…');showAuth(true);try{const{data,error}=await cloudClient.from('cc_tracker_data').select('data').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data&&data.data){hydratePayload(data.data)}else{const{error:upErr}=await cloudClient.from('cc_tracker_data').upsert({user_id:user.id,data:trackerPayload()},{onConflict:'user_id'});if(upErr)throw upErr}cloudReady=true;showAuth(false);render()}catch(e){cloudReady=false;authMsg('Cloud load failed: '+(e.message||e))}}
+async function initCloudSession(){showAuth(true);authMsg('Checking session…');try{const{data,error}=await cloudClient.auth.getSession();if(error)throw error;if(data.session)await loadCloudForUser(data.session.user);else authMsg('Log in or create an account.')}catch(e){authMsg('Connection error: '+(e.message||e))}}
+
 const COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
 const SEED=[
  {id:'rcbc',name:'RCBC CC',cut:3,due:1,color:'#007aff',note:''},
@@ -118,7 +134,7 @@ function loadB(){try{const r=JSON.parse(localStorage.getItem(KEY+'.buys'));if(Ar
 function loadI(){try{const r=JSON.parse(localStorage.getItem(KEY+'.inst'));if(Array.isArray(r))return r}catch(e){}return[]}
 function loadArchive(k){try{const r=JSON.parse(localStorage.getItem(KEY+'.'+k));if(Array.isArray(r))return r}catch(e){}return[]}
 function loadExtra(k, fallback){try{const r=JSON.parse(localStorage.getItem(KEY+'.'+k));return r??fallback}catch(e){return fallback}}
-function save(){try{const payload={cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations||[]};localStorage.setItem(KEY,JSON.stringify(S.cards));localStorage.setItem(KEY+'.buys',JSON.stringify(S.buys));localStorage.setItem(KEY+'.inst',JSON.stringify(S.inst));localStorage.setItem(KEY+'.archiveBuys',JSON.stringify(S.archiveBuys));localStorage.setItem(KEY+'.archiveInst',JSON.stringify(S.archiveInst));localStorage.setItem(KEY+'.reconciliations',JSON.stringify(payload.reconciliations));const snaps=loadExtra('autosnapshots',[]);snaps.push({at:new Date().toISOString(),data:payload});localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)))}catch(e){S.storageError='Storage quota or browser storage error';}}
+function save(){saveLocalOnly();try{const snaps=loadExtra('autosnapshots',[]);snaps.push({at:new Date().toISOString(),data:trackerPayload()});localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)))}catch(e){}scheduleCloudSave();}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const money=n=>'₱'+Number(n).toLocaleString('en-PH',{maximumFractionDigits:2});
@@ -288,7 +304,7 @@ function sheet(){
  </div></div>`}
 
 function render(){
- $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='prof'?profView():cardsView();
+ $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='prof'?profView():cardsView(); if(cloudUser){const p=document.querySelector('#app');if(p&&!p.querySelector('.cloud-account'))p.insertAdjacentHTML('afterbegin',`<div class="cloud-account glass pad row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cloud-pill">Cloud account · ${esc(cloudUser.email||'Account')} </span><button class="btn g" id="cloud-logout" style="padding:8px 12px">Log out</button></div>`);}
  $('#tabs').innerHTML=[['cal','Calendar'],['pay','Payments'],'+',['cards','Cards'],['prof','Profile']].map(t=>t==='+'?`<button class="plus" data-a="addbuy" aria-label="Log purchase">${ICON.plus}</button>`:`<button class="${S.tab===t[0]?'on':''}" data-a="tab" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join('');
  $('#modal').innerHTML=sheet();
 }
@@ -361,7 +377,12 @@ document.addEventListener('change',e=>{if(e.target.id==='forecastMonths'){S.fore
 let swipeX=null,swipeY=null;
 document.addEventListener('touchstart',e=>{if(e.target.closest('#calendarGrid')){swipeX=e.changedTouches[0].clientX;swipeY=e.changedTouches[0].clientY}}, {passive:true});
 document.addEventListener('touchend',e=>{if(swipeX===null)return;const dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;swipeX=null;swipeY=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.35){S.m=new Date(S.m.getFullYear(),S.m.getMonth()+(dx<0?1:-1),1);render()}}, {passive:true});
-render();
+document.getElementById('auth-login').onclick=async()=>{const email=document.getElementById('auth-email').value.trim(),password=document.getElementById('auth-password').value;if(!email||!password){authMsg('Enter your email and password.');return}authMsg('Signing in…');const{data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error){authMsg(error.message);return}await loadCloudForUser(data.user)};
+document.getElementById('auth-signup').onclick=async()=>{const email=document.getElementById('auth-email').value.trim(),password=document.getElementById('auth-password').value;if(!email||password.length<6){authMsg('Enter an email and password of at least 6 characters.');return}authMsg('Creating account…');const{data,error}=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}});if(error){authMsg(error.message);return}authMsg(data.session?'Account created. Loading…':'Account created. Check your email to confirm, then log in.');if(data.session)await loadCloudForUser(data.user)};
+document.getElementById('auth-reset').onclick=async()=>{const email=document.getElementById('auth-email').value.trim();if(!email){authMsg('Enter your email first.');return}const{error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'});authMsg(error?error.message:'Password reset email sent.')};
+document.addEventListener('click',async e=>{if(e.target.id==='cloud-logout'){await cloudClient.auth.signOut();cloudUser=null;cloudReady=false;showAuth(true);authMsg('Signed out.')}});
+cloudClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;showAuth(true)}else if(session&&event==='SIGNED_IN'&&!cloudReady){loadCloudForUser(session.user)}});
+initCloudSession();
 </script>
 </body>
 </html>
