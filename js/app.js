@@ -1180,30 +1180,28 @@ function upcomingPaymentsData(selectedCard) {
   return cards.flatMap(card => {
     const statement = stmt(card, today);
     const previousCutoff = mk(statement.s.getFullYear(), statement.s.getMonth() - 1, card.cut);
-    const cycleStart = new Date(
-      previousCutoff.getFullYear(),
-      previousCutoff.getMonth(),
-      previousCutoff.getDate() + 1
-    );
-
+    const cycleStart = new Date(previousCutoff.getFullYear(), previousCutoff.getMonth(), previousCutoff.getDate() + 1);
     const cyclePurchases = purchases.filter(buy => {
       const date = pd(buy.date);
       return buy.card === card.id && date >= cycleStart && date <= statement.s;
     });
 
     const entries = [];
-    const purchaseAmount = cyclePurchases.reduce(
-      (sum, buy) => sum + (Number(buy.amt) || 0),
-      0
-    );
-
-    if (purchaseAmount > 0) {
+    if (cyclePurchases.length) {
+      const details = cyclePurchases.map(buy => ({
+        kind: "purchase",
+        title: buy.note || "Purchase",
+        subtitle: [fd(pd(buy.date)), buy.category || "Others"].join(" · "),
+        amount: Number(buy.amt) || 0,
+        date: pd(buy.date)
+      }));
       entries.push({
         card,
-        amount: purchaseAmount,
+        amount: details.reduce((sum, item) => sum + item.amount, 0),
         dueDate: statement.due,
         purchaseCount: cyclePurchases.length,
         installmentCount: 0,
+        details,
         type: "purchase"
       });
     }
@@ -1214,17 +1212,23 @@ function upcomingPaymentsData(selectedCard) {
       const nextIndex = schedule.findIndex((date, index) => !paid[index]);
       if (nextIndex < 0) return;
 
-      const monthly = Number(plan.monthly)
-        || (Number(plan.totalPayable) || Number(plan.total)) / Math.max(1, Number(plan.term));
+      const monthly = Number(plan.monthly) || (Number(plan.totalPayable) || Number(plan.total)) / Math.max(1, Number(plan.term));
       if (!(monthly > 0)) return;
 
       const installmentDate = schedule[nextIndex];
       const installmentDue = mk(installmentDate.getFullYear(), installmentDate.getMonth(), card.due);
+      const detail = {
+        kind: "installment",
+        title: plan.note || "Installment plan",
+        subtitle: (installmentDate.toLocaleDateString("en-PH", { month: "short", year: "numeric" })) + " · Monthly installment",
+        amount: monthly,
+        date: installmentDate
+      };
       const existing = entries.find(entry => +entry.dueDate === +installmentDue);
-
       if (existing) {
         existing.amount += monthly;
         existing.installmentCount += 1;
+        existing.details.push(detail);
       } else {
         entries.push({
           card,
@@ -1232,6 +1236,7 @@ function upcomingPaymentsData(selectedCard) {
           dueDate: installmentDue,
           purchaseCount: 0,
           installmentCount: 1,
+          details: [detail],
           type: "installment"
         });
       }
