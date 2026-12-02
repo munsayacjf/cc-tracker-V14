@@ -290,8 +290,8 @@ async function cloudSaveNow(){
     const envelope={
       __ccEncrypted:true,
       version:ENCRYPTION_VERSION,
-      kdf:"PBKDF2-SHA256",
-      iterations:PBKDF2_ITERATIONS,
+      keyMode:activeRecoveryEnvelope===null?"device":"password",
+      kdf:"AES-256-GCM",
       salt:activeEnvelopeSalt,
       iv:encrypted.iv,
       ciphertext:encrypted.ciphertext,
@@ -315,8 +315,8 @@ async function persistEncryptedPayload(payload){
   const envelope={
     __ccEncrypted:true,
     version:ENCRYPTION_VERSION,
-    kdf:"PBKDF2-SHA256",
-    iterations:PBKDF2_ITERATIONS,
+    keyMode:activeRecoveryEnvelope===null?"device":"password",
+    kdf:"AES-256-GCM",
     salt:activeEnvelopeSalt,
     iv:encrypted.iv,
     ciphertext:encrypted.ciphertext,
@@ -363,24 +363,45 @@ async function loadCloudForUser(user){
           await forgetDeviceKey(user.id);
         }
       }
-      showEncryptionPanel("unlock","This device needs to be unlocked once. After that, Google sign-in will open your tracker automatically on this device.");
+      if(stored.keyMode==="device"){
+        authMsg("This encrypted account was created on another device. Its key is not stored on this browser. Use the original device to export/transfer your encrypted backup.");
+        return;
+      }
+      showEncryptionPanel("unlock","This is an older encrypted account. Enter its existing encryption password once on this device; future sign-ins will unlock automatically.");
       return;
     }
     if(stored){
       pendingCloudUser=user;
       pendingCloudRecord=null;
       pendingLegacyPayload=stored;
-      showEncryptionPanel("setup","Your existing tracker data will be encrypted in place. Nothing will be deleted.");
+      await createAutomaticEncryptedAccount(user,stored);
       return;
     }
     pendingCloudUser=user;
     pendingCloudRecord=null;
     pendingLegacyPayload=null;
-    showEncryptionPanel("setup","Create an encryption password to protect your new tracker. Save the recovery key somewhere safe.");
+    resetTrackerForAccount(user);
+    await createAutomaticEncryptedAccount(user,trackerPayload());
   }catch(error){
     cloudReady=false;
     authMsg("Cloud load failed: "+(error.message||error));
   }
+}
+async function createAutomaticEncryptedAccount(user,payload){
+  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  activeDataKey=key;
+  activeEnvelopeSalt=bytesToBase64(randomBytes(16));
+  activeRecoveryEnvelope=null;
+  activeRecoveryKey=null;
+  hydratePayload(payload);
+  await persistEncryptedPayload(payload);
+  const remembered=await rememberDeviceKey(user.id,key);
+  if(!remembered)throw new Error("This browser could not securely store the encryption key. Please enable IndexedDB and try again.");
+  encryptionReady=true;
+  cloudReady=true;
+  hideEncryptionPanel();
+  showAuth(false);
+  render();
 }
 async function completeEncryptionSetup(){
   const password=document.getElementById("encryption-password").value;
