@@ -2135,3 +2135,62 @@ h1 {
 .upcoming-payment-month .upcoming-payment-row:first-of-type {
   border-top: 0;
 }
+
+
+/* Collapsible month groups in Upcoming Payments */
+.upcoming-payment-month {
+  border-top: 1px solid var(--line);
+}
+.upcoming-payment-month-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 10px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.upcoming-payment-month-toggle > span {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.upcoming-payment-month-toggle > strong {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.upcoming-chevron {
+  display: block;
+  flex: 0 0 auto;
+  color: currentColor;
+  transition: transform .18s ease;
+}
+.upcoming-chevron.is-open {
+  transform: rotate(180deg);
+}
+.upcoming-payment-month-content {
+  padding: 0 0 7px;
+}
+.upcoming-payment-month-content .upcoming-payment-row:first-child {
+  border-top: 0;
+}
+.upcoming-payment-month-content .upcoming-payment-row:last-child {
+  border-bottom: 0;
+}
+.upcoming-payment-month + .upcoming-payment-month {
+  margin-top: 0;
+  padding-top: 0;
+}
+.upcoming-payments-toggle {
+  gap: 9px;
+}
+.upcoming-payments-toggle .upcoming-chevron {
+  margin-left: 2px;
+}
