@@ -1379,7 +1379,6 @@ function buySheet(){
   <label class="fld">What was it<input id="p-note" value="${esc(p.note||'')}" placeholder="Optional">
     </label>
   <label class="fld">Category<select id="p-category">${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<option value="${esc(x)}" ${(p.category||'Others')===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
-  <button class="btn g" type="button" data-a="addCategory">＋ Add custom category</button>
   <label class="row" style="padding:8px 0">
     <input id="p-install" type="checkbox" ${p.install?'checked':''} style="width:22px;height:22px">
     <b>Installment purchase</b>
@@ -1790,7 +1789,6 @@ if(a==='tab'){
     S.f=v
   }
   else if(a==='categoryFilter'){S.categoryFilter=v}
-  else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
   else if(a==='more'){
     S.moreCards=!S.moreCards
   }
