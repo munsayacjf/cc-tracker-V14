@@ -580,15 +580,17 @@ function loadExtra(k, fallback){
 }
 function save(){
   saveLocalOnly();
-  try{
-    const snaps=loadExtra('autosnapshots',[]);
-    snaps.push({
-      at:new Date().toISOString(),data:trackerPayload()
+  if(!cloudUser){
+    try{
+      const snaps=loadExtra('autosnapshots',[]);
+      snaps.push({
+        at:new Date().toISOString(),data:trackerPayload()
+      }
+      );
+      localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)))
     }
-    );
-    localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)))
-  }
-  catch(e){
+    catch(e){
+    }
   }
   scheduleCloudSave();
 }
