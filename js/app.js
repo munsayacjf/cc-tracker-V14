@@ -491,8 +491,17 @@ function calView(){
   </div>`:''}`:'');
   const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
   const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
-  const spending=S.buys.filter(b=>b.date.startsWith(monthKey)&&cardOf(b.card)&&(!fc||b.card===fc.id));
-  const totalSpent=spending.reduce((sum,b)=>sum+(+b.amt||0),0);
+  // Include logged purchases (active + archived) and installment payments
+  // explicitly marked paid in the displayed month.
+  const purchaseSpending=[...S.buys,...S.archiveBuys].filter(b=>b.date.startsWith(monthKey)&&cardOf(b.card)&&(!fc||b.card===fc.id));
+  const installmentSpending=[...S.inst,...S.archiveInst].flatMap(i=>{
+    if(!cardOf(i.card)||(fc&&i.card!==fc.id))return [];
+    const monthly=+i.monthly||(+i.totalPayable||+i.total)/+i.term;
+    const paid=Array.isArray(i.paidMonths)?i.paidMonths:[];
+    return installmentMonths(i).flatMap((dt,n)=>paid[n]&&iso(dt).slice(0,7)===monthKey?[{amount:monthly}]:[]);
+  });
+  const totalSpent=purchaseSpending.reduce((sum,b)=>sum+(+b.amt||0),0)+installmentSpending.reduce((sum,p)=>sum+p.amount,0);
+  const spendingCount=purchaseSpending.length+installmentSpending.length;
   const monthLabel=MO[mo]+' '+y;
   const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
   const firstName=(S.name.trim()||cloudUser?.user_metadata?.full_name||cloudUser?.email?.split('@')[0]||'').trim().split(/\s+/)[0];
