@@ -208,6 +208,7 @@ function saveLocalOnly(){
     try{
       const encrypted=await encryptObject(trackerPayload(),activeDataKey);
       localStorage.setItem(KEY+".encrypted",JSON.stringify(encrypted));
+      [KEY,KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome"].forEach(key=>localStorage.removeItem(key));
     }catch(error){
       S.storageError="Encrypted browser save failed";
     }
@@ -358,6 +359,12 @@ async function unlockExistingEnvelope(recoveryMode){
   if(!secret){setEncryptionError("Enter your encryption password or recovery key.");return;}
   try{
     const unlocked=await unlockEnvelope(pendingCloudRecord,secret,recoveryMode);
+    if(recoveryMode){
+      pendingLegacyPayload=unlocked.payload;
+      pendingCloudRecord=null;
+      showEncryptionPanel("setup","Your recovery key worked. Create a new encryption password and save the new recovery key to secure your tracker again.");
+      return;
+    }
     activeDataKey=unlocked.key;
     activeEnvelopeSalt=pendingCloudRecord.salt;
     activeRecoveryEnvelope=pendingCloudRecord.recovery;
