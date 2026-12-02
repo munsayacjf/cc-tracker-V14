@@ -161,6 +161,9 @@ async function loadCloudForUser(user){
       S.archiveBuys=[];
       S.archiveInst=[];
       S.reconciliations=[];
+      S.recurringExpenses=[];
+      S.savingsGoals=[];
+      S.monthlyIncome=0;
       S.name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.given_name||'';
       saveLocalOnly();
       const{
@@ -461,6 +464,17 @@ function recurringDueItems(daysAhead = 30) {
     .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
 }
 
+
+function recurringReminderText(item) {
+  const daysUntilDue = diff(pd(item.nextDate), today);
+  const reminderDays = Number(item.reminderDays) || 0;
+
+  if (daysUntilDue < 0) return 'Overdue';
+  if (daysUntilDue === 0) return 'Due today';
+  if (daysUntilDue <= reminderDays) return 'Reminder window · due in ' + daysUntilDue + ' day(s)';
+  return 'Reminder in ' + Math.max(0, daysUntilDue - reminderDays) + ' day(s)';
+}
+
 function recurringView() {
   const active = S.recurringExpenses.filter(item => item.active !== false);
   const monthlyTotal = active.reduce((sum, item) => sum + recurringMonthlyAmount(item), 0);
@@ -474,6 +488,7 @@ function recurringView() {
         <div class="t">
           <b>${esc(item.name)}</b>
           <i>${fd(pd(item.nextDate))} · ${esc(item.frequency)} · ${esc(item.category || 'General')}</i>
+          <i>${recurringReminderText(item)}</i>
           <i>${card ? esc(card.name) : 'Cash / bank'} · ${item.reminderDays || 3}-day reminder</i>
         </div>
         <div class="r">
@@ -705,7 +720,7 @@ function paymentCalendarView() {
 }
 
 function savingsGoalsView() {
-  const totalSaved = S.savingsGoals.reduce((sum, goal) => sum + Number(goal.current) || sum, 0);
+  const totalSaved = S.savingsGoals.reduce((sum, goal) => sum + (Number(goal.current) || 0), 0);
   const totalTarget = S.savingsGoals.reduce((sum, goal) => sum + (Number(goal.target) || 0), 0);
   const rows = S.savingsGoals.map(goal => {
     const current = Number(goal.current) || 0;
@@ -1268,6 +1283,9 @@ function buySheet(){
     </div>
   <label class="fld">What was it<input id="p-note" value="${esc(p.note||'')}" placeholder="Optional">
     </label>
+  <label class="fld">Category
+    <input id="p-category" maxlength="40" value="${esc(p.category||'')}" placeholder="e.g. Food, Transport, Shopping">
+  </label>
   <label class="row" style="padding:8px 0">
     <input id="p-install" type="checkbox" ${p.install?'checked':''} style="width:22px;height:22px">
     <b>Installment purchase</b>
@@ -1296,6 +1314,7 @@ function readBuy(){
   S.pe.amt=g('p-amt').value;
   S.pe.date=g('p-date').value;
   S.pe.note=g('p-note').value;
+  S.pe.category=g('p-category')?.value.trim()||'Uncategorised';
   S.pe.install=!!g('p-install')?.checked;
   if(g('p-total'))S.pe.total=g('p-total').value;
   if(g('p-term'))S.pe.term=g('p-term').value;
@@ -1357,6 +1376,16 @@ function forecastView(){
       }
     }
     );
+    S.recurringExpenses.filter(item=>item.active!==false).forEach(item=>{
+      const amount=recurringMonthlyAmount(item);
+      total+=amount;
+      detail.push({
+        name:item.name,
+        card:cardOf(item.card)?.name||'Cash / bank',
+        amount,
+        source:'Recurring expense (monthly equivalent)'
+      });
+    });
     buckets.push({
       key,label,total,detail
     }
@@ -1374,12 +1403,20 @@ function forecastView(){
     </div>
     <div class="feature-grid">
     <div class="feature-stat">
-    <small>Projected unpaid total</small>
+    <small>Projected obligations</small>
     <b>${money(all)}</b>
     </div>
     <div class="feature-stat">
     <small>Horizon</small>
     <b>${months} months</b>
+    </div>
+    <div class="feature-stat">
+    <small>Estimated income</small>
+    <b>${S.monthlyIncome>0?money(S.monthlyIncome*months):'Not set'}</b>
+    </div>
+    <div class="feature-stat">
+    <small>Income less obligations</small>
+    <b>${S.monthlyIncome>0?money(S.monthlyIncome*months-all):'Not available'}</b>
     </div>
     </div>${buckets.map(x=>`<div class="forecast-month"><div class="forecast-row"><b>${
     esc(x.label)
