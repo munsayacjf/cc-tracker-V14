@@ -103,21 +103,115 @@ function trackerPayload(){
     name:S.name||''
   }
 }
+let activeDataKey=null;
+let activeRecoveryKey=null;
+let encryptionReady=false;
+let pendingCloudUser=null;
+let pendingCloudRecord=null;
+let pendingLegacyPayload=null;
+let localSaveTimer=null;
+
+const ENCRYPTION_VERSION=1;
+const PBKDF2_ITERATIONS=310000;
+const encoder=new TextEncoder();
+const decoder=new TextDecoder();
+
+function bytesToBase64(bytes){
+  let binary="";
+  bytes.forEach(byte=>binary+=String.fromCharCode(byte));
+  return btoa(binary);
+}
+function base64ToBytes(value){
+  const binary=atob(value);
+  return Uint8Array.from(binary,char=>char.charCodeAt(0));
+}
+function randomBytes(length){
+  return crypto.getRandomValues(new Uint8Array(length));
+}
+async function deriveDataKey(secret,salt){
+  const material=await crypto.subtle.importKey("raw",encoder.encode(secret),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2",salt,iterations:PBKDF2_ITERATIONS,hash:"SHA-256"},
+    material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]
+  );
+}
+async function encryptObject(value,key){
+  const iv=randomBytes(12);
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,encoder.encode(JSON.stringify(value)));
+  return {iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(encrypted))};
+}
+async function decryptObject(record,key){
+  const decrypted=await crypto.subtle.decrypt(
+    {name:"AES-GCM",iv:base64ToBytes(record.iv)},
+    key,base64ToBytes(record.ciphertext)
+  );
+  return JSON.parse(decoder.decode(decrypted));
+}
+function makeRecoveryKey(){
+  const bytes=randomBytes(24);
+  return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase().match(/.{1,4}/g).join("-");
+}
+function showEncryptionPanel(mode,message){
+  const panel=document.getElementById("encryption-cover");
+  panel.dataset.mode=mode;
+  panel.style.display="flex";
+  document.getElementById("encryption-title").textContent=mode==="setup"?"Protect your financial data":"Unlock your encrypted data";
+  document.getElementById("encryption-description").textContent=message||(
+    mode==="setup"?"Create a separate encryption password. It protects your financial data from anyone who can access the database.":"Enter your encryption password to decrypt your private tracker."
+  );
+  document.getElementById("encryption-password").value="";
+  document.getElementById("encryption-confirm").value="";
+  document.getElementById("encryption-recovery").value="";
+  document.getElementById("encryption-confirm-wrap").hidden=mode!=="setup";
+  document.getElementById("encryption-recovery-wrap").hidden=true;
+  document.getElementById("encryption-recovery-result").hidden=true;
+  document.getElementById("encryption-recovery-confirm").hidden=true;
+  document.getElementById("encryption-submit").textContent=mode==="setup"?"Create encryption key":"Unlock tracker";
+  document.getElementById("encryption-error").textContent="";
+}
+function hideEncryptionPanel(){
+  document.getElementById("encryption-cover").style.display="none";
+}
+async function createEncryptedEnvelope(payload,password){
+  const salt=randomBytes(16);
+  const key=await deriveDataKey(password,salt);
+  const primary=await encryptObject(payload,key);
+  const recoveryKey=makeRecoveryKey();
+  const recoverySalt=randomBytes(16);
+  const recoveryCryptoKey=await deriveDataKey(recoveryKey,recoverySalt);
+  const recovery=await encryptObject(payload,recoveryCryptoKey);
+  return {
+    __ccEncrypted:true,
+    version:ENCRYPTION_VERSION,
+    kdf:"PBKDF2-SHA256",
+    iterations:PBKDF2_ITERATIONS,
+    salt:bytesToBase64(salt),
+    iv:primary.iv,
+    ciphertext:primary.ciphertext,
+    recovery:{salt:bytesToBase64(recoverySalt),iv:recovery.iv,ciphertext:recovery.ciphertext}
+  ,key,recoveryKey};
+}
+async function unlockEnvelope(envelope,password,recoveryMode){
+  const source=recoveryMode?envelope.recovery:envelope;
+  const salt=base64ToBytes(source.salt);
+  const key=await deriveDataKey(password,salt);
+  const payload=await decryptObject(source,key);
+  return {payload,key};
+}
+function setEncryptionError(message){
+  document.getElementById("encryption-error").textContent=message;
+}
 function saveLocalOnly(){
-  try{
-    const payload=trackerPayload();
-    localStorage.setItem(KEY,JSON.stringify(S.cards));
-    localStorage.setItem(KEY+'.buys',JSON.stringify(S.buys));
-    localStorage.setItem(KEY+'.inst',JSON.stringify(S.inst));
-    localStorage.setItem(KEY+'.archiveBuys',JSON.stringify(S.archiveBuys));
-    localStorage.setItem(KEY+'.archiveInst',JSON.stringify(S.archiveInst));
-    localStorage.setItem(KEY+'.reconciliations',JSON.stringify(payload.reconciliations));
-    localStorage.setItem(KEY+'.categories',JSON.stringify(payload.categories));localStorage.setItem(KEY+'.customCategories',JSON.stringify(payload.customCategories));
-    localStorage.setItem(KEY+'.recurringExpenses',JSON.stringify(payload.recurringExpenses));localStorage.setItem(KEY+'.savingsGoals',JSON.stringify(payload.savingsGoals));localStorage.setItem(KEY+'.monthlyIncome',JSON.stringify(payload.monthlyIncome));
-  }
-  catch(e){
-    S.storageError='Browser storage error'
-  }
+  if(!cloudUser||!encryptionReady||!activeDataKey)return;
+  clearTimeout(localSaveTimer);
+  localSaveTimer=setTimeout(async()=>{
+    try{
+      const encrypted=await encryptObject(trackerPayload(),activeDataKey);
+      localStorage.setItem(KEY+".encrypted",JSON.stringify(encrypted));
+    }catch(error){
+      S.storageError="Encrypted browser save failed";
+    }
+  },250);
 }
 function hydratePayload(d){
   S.cards=Array.isArray(d.cards)?d.cards:[];
@@ -125,40 +219,185 @@ function hydratePayload(d){
   S.inst=Array.isArray(d.inst)?d.inst:[];
   S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];
   S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];
-  S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];S.categories=Array.isArray(d.categories)?d.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(d.customCategories)?d.customCategories:[];S.recurringExpenses=Array.isArray(d.recurringExpenses)?d.recurringExpenses:[];S.savingsGoals=Array.isArray(d.savingsGoals)?d.savingsGoals:[];S.monthlyIncome=Number(d.monthlyIncome)||0;
-  S.name=d.name||'';
-  try{
-    localStorage.setItem(KEY+'.name',S.name)
-  }
-  catch(e){
-  }
-  saveLocalOnly()
+  S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];
+  S.categories=Array.isArray(d.categories)?d.categories:DEFAULT_CATEGORIES;
+  S.customCategories=Array.isArray(d.customCategories)?d.customCategories:[];
+  S.recurringExpenses=Array.isArray(d.recurringExpenses)?d.recurringExpenses:[];
+  S.savingsGoals=Array.isArray(d.savingsGoals)?d.savingsGoals:[];
+  S.monthlyIncome=Number(d.monthlyIncome)||0;
+  S.name=d.name||"";
+  encryptionReady=true;
+  saveLocalOnly();
 }
 async function cloudSaveNow(){
-  if(!cloudUser||!cloudReady||cloudBusy)return;
+  if(!cloudUser||!cloudReady||cloudBusy||!encryptionReady||!activeDataKey)return;
   cloudBusy=true;
   try{
-    const payload=trackerPayload();
-    const{
-      error
-    }
-    =await cloudClient.from('cc_tracker_data').upsert({
-      user_id:cloudUser.id,data:payload
-    }
-    ,{
-      onConflict:'user_id'
-    }
-    );
+    const encrypted=await encryptObject(trackerPayload(),activeDataKey);
+    const envelope={
+      __ccEncrypted:true,
+      version:ENCRYPTION_VERSION,
+      kdf:"PBKDF2-SHA256",
+      iterations:PBKDF2_ITERATIONS,
+      salt:activeEnvelopeSalt,
+      iv:encrypted.iv,
+      ciphertext:encrypted.ciphertext,
+      recovery:activeRecoveryEnvelope
+    };
+    const {error}=await cloudClient.from("cc_tracker_data").upsert({
+      user_id:cloudUser.id,data:envelope
+    },{onConflict:"user_id"});
     if(error)throw error;
-  }
-  catch(e){
-    console.warn('Cloud sync failed',e);
-    S.storageError='Cloud sync failed — data remains locally saved'
-  }
-  finally{
-    cloudBusy=false
+  }catch(error){
+    console.warn("Encrypted cloud sync failed",error);
+    S.storageError="Encrypted cloud sync failed — changes remain in this browser";
+  }finally{
+    cloudBusy=false;
   }
 }
+let activeEnvelopeSalt=null;
+let activeRecoveryEnvelope=null;
+async function persistEncryptedPayload(payload){
+  const encrypted=await encryptObject(payload,activeDataKey);
+  const envelope={
+    __ccEncrypted:true,
+    version:ENCRYPTION_VERSION,
+    kdf:"PBKDF2-SHA256",
+    iterations:PBKDF2_ITERATIONS,
+    salt:activeEnvelopeSalt,
+    iv:encrypted.iv,
+    ciphertext:encrypted.ciphertext,
+    recovery:activeRecoveryEnvelope
+  };
+  const {error}=await cloudClient.from("cc_tracker_data").upsert({
+    user_id:cloudUser.id,data:envelope
+  },{onConflict:"user_id"});
+  if(error)throw error;
+}
+async function loadCloudForUser(user){
+  cloudUser=user;
+  cloudReady=false;
+  encryptionReady=false;
+  activeDataKey=null;
+  activeEnvelopeSalt=null;
+  activeRecoveryEnvelope=null;
+  setAccountStorageScope(user.id);
+  authMsg("Loading your encrypted tracker…");
+  showAuth(true);
+  try{
+    const {data,error}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).maybeSingle();
+    if(error)throw error;
+    const stored=data?.data||null;
+    if(stored&&stored.__ccEncrypted){
+      pendingCloudUser=user;
+      pendingCloudRecord=stored;
+      showEncryptionPanel("unlock");
+      return;
+    }
+    if(stored){
+      pendingCloudUser=user;
+      pendingCloudRecord=null;
+      pendingLegacyPayload=stored;
+      showEncryptionPanel("setup","Your existing tracker data will be encrypted in place. Nothing will be deleted.");
+      return;
+    }
+    pendingCloudUser=user;
+    pendingCloudRecord=null;
+    pendingLegacyPayload=null;
+    showEncryptionPanel("setup","Create an encryption password to protect your new tracker. Save the recovery key somewhere safe.");
+  }catch(error){
+    cloudReady=false;
+    authMsg("Cloud load failed: "+(error.message||error));
+  }
+}
+async function completeEncryptionSetup(){
+  const password=document.getElementById("encryption-password").value;
+  const confirm=document.getElementById("encryption-confirm").value;
+  if(password.length<12){
+    setEncryptionError("Use at least 12 characters for your encryption password.");
+    return;
+  }
+  if(password!==confirm){
+    setEncryptionError("The passwords do not match.");
+    return;
+  }
+  const payload=pendingLegacyPayload||trackerPayload();
+  const created=await createEncryptedEnvelope(payload,password);
+  activeDataKey=created.key;
+  activeEnvelopeSalt=created.salt;
+  activeRecoveryEnvelope=created.recovery;
+  activeRecoveryKey=created.recoveryKey;
+  hydratePayload(payload);
+  await persistEncryptedPayload(payload);
+  const recovery=document.getElementById("encryption-recovery-result");
+  document.getElementById("encryption-recovery-value").textContent=activeRecoveryKey;
+  recovery.hidden=false;
+  document.getElementById("encryption-recovery-confirm").hidden=false;
+  document.getElementById("encryption-submit").hidden=true;
+  document.getElementById("encryption-password").disabled=true;
+  document.getElementById("encryption-confirm").disabled=true;
+  document.getElementById("encryption-description").textContent="Save this recovery key somewhere safe. It is the only way to recover your data if you forget the encryption password.";
+  document.getElementById("encryption-error").textContent="Your data is encrypted and saved. Confirm that you saved the recovery key to continue.";
+  cloudReady=true;
+}
+async function finishEncryptionSetup(){
+  if(!document.getElementById("encryption-recovery-saved").checked){
+    setEncryptionError("Please confirm that you saved your recovery key.");
+    return;
+  }
+  encryptionReady=true;
+  saveLocalOnly();
+  hideEncryptionPanel();
+  showAuth(false);
+  render();
+}
+async function unlockExistingEnvelope(recoveryMode){
+  const secret=recoveryMode?document.getElementById("encryption-recovery").value.trim():document.getElementById("encryption-password").value;
+  if(!secret){setEncryptionError("Enter your encryption password or recovery key.");return;}
+  try{
+    const unlocked=await unlockEnvelope(pendingCloudRecord,secret,recoveryMode);
+    activeDataKey=unlocked.key;
+    activeEnvelopeSalt=pendingCloudRecord.salt;
+    activeRecoveryEnvelope=pendingCloudRecord.recovery;
+    hydratePayload(unlocked.payload);
+    encryptionReady=true;
+    cloudReady=true;
+    hideEncryptionPanel();
+    showAuth(false);
+    render();
+  }catch(error){
+    setEncryptionError("Unable to unlock. Check your password or recovery key and try again.");
+  }
+}
+document.getElementById("encryption-submit").addEventListener("click",async()=>{
+  const mode=document.getElementById("encryption-cover").dataset.mode;
+  const button=document.getElementById("encryption-submit");
+  button.disabled=true;
+  try{
+    if(mode==="setup")await completeEncryptionSetup();
+    else await unlockExistingEnvelope(false);
+  }catch(error){
+    setEncryptionError("Encryption could not be completed: "+(error.message||error));
+  }finally{
+    button.disabled=false;
+  }
+});
+document.getElementById("encryption-recovery-use").addEventListener("click",()=>{
+  document.getElementById("encryption-recovery-wrap").hidden=false;
+  document.getElementById("encryption-password-wrap").hidden=true;
+  document.getElementById("encryption-recovery-use").hidden=true;
+  document.getElementById("encryption-recovery-cancel").hidden=false;
+});
+document.getElementById("encryption-recovery-cancel").addEventListener("click",()=>{
+  document.getElementById("encryption-recovery-wrap").hidden=true;
+  document.getElementById("encryption-password-wrap").hidden=false;
+  document.getElementById("encryption-recovery-use").hidden=false;
+  document.getElementById("encryption-recovery-cancel").hidden=true;
+});
+document.getElementById("encryption-recovery-unlock").addEventListener("click",async()=>{
+  await unlockExistingEnvelope(true);
+});
+document.getElementById("encryption-recovery-done").addEventListener("click",finishEncryptionSetup);
 function scheduleCloudSave(){
   if(!cloudUser||!cloudReady)return;
   clearTimeout(cloudTimer);
