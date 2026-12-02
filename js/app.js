@@ -387,6 +387,7 @@ const S={
   monthExpanded:false,
   upcomingPaymentsExpanded:true,
   upcomingPaymentsMonths:{},
+  upcomingPaymentsCards:{},
   search:'',
   instExpanded:{
   }
@@ -1279,22 +1280,38 @@ function upcomingPaymentsView(selectedCard) {
     return { key, title, label: title + (offset === 0 ? " · This month" : " · Next month") };
   };
 
+  const renderDetails = item => (item.details || []).map(detail => `
+    <div class="upcoming-payment-detail">
+      <div class="upcoming-payment-detail-copy">
+        <b>${esc(detail.title)}</b>
+        <span>${esc(detail.subtitle)}</span>
+      </div>
+      <strong>${money(detail.amount)}</strong>
+    </div>
+  `).join("");
+
   const renderRows = items => items.map(item => {
-    const details = [
+    const detailsLabel = [
       item.purchaseCount ? item.purchaseCount + " purchase" + (item.purchaseCount === 1 ? "" : "s") : "",
       item.installmentCount ? item.installmentCount + " installment" + (item.installmentCount === 1 ? "" : "s") : ""
     ].filter(Boolean).join(" + ");
+    const key = item.card.id + "_" + item.dueDate.getFullYear() + "_" + item.dueDate.getMonth() + "_" + item.dueDate.getDate();
+    const isOpen = !!S.upcomingPaymentsCards[key];
 
     return `
-      <div class="upcoming-payment-row">
-        <div class="upcoming-payment-card">
+      <div class="upcoming-payment-card-group ${isOpen ? "is-open" : ""}">
+        <button class="upcoming-payment-card-toggle" type="button" data-a="upcomingCardToggle" data-v="${key}" aria-expanded="${isOpen ? "true" : "false"}">
           <span class="dot" style="background:${item.card.color}"></span>
-          <div>
+          <span class="upcoming-payment-card-copy">
             <b>${esc(item.card.name)}</b>
-            <span>Due ${fd(item.dueDate)} · ${details}</span>
-          </div>
-        </div>
-        <strong>${money(item.amount)}</strong>
+            <span>Due ${fd(item.dueDate)} · ${detailsLabel}</span>
+          </span>
+          <strong>${money(item.amount)}</strong>
+          <svg class="upcoming-chevron ${isOpen ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        ${isOpen ? `<div class="upcoming-payment-details">${renderDetails(item)}</div>` : ""}
       </div>
     `;
   }).join("");
@@ -1306,17 +1323,11 @@ function upcomingPaymentsView(selectedCard) {
 
     return `
       <div class="upcoming-payment-month ${isOpen ? "is-open" : ""}">
-        <button
-          class="upcoming-payment-month-toggle"
-          type="button"
-          data-a="upcomingMonthToggle"
-          data-v="${month.key}"
-          aria-expanded="${isOpen ? "true" : "false"}"
-        >
+        <button class="upcoming-payment-month-toggle" type="button" data-a="upcomingMonthToggle" data-v="${month.key}" aria-expanded="${isOpen ? "true" : "false"}">
           <span>${month.label}</span>
           <strong>${money(subtotal)}</strong>
           <svg class="upcoming-chevron ${isOpen ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 3.8072 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </button>
         ${isOpen ? `
@@ -2114,6 +2125,9 @@ if(a==='tab'){
   }
   else if(a==='upcomingMonthToggle'){
     S.upcomingPaymentsMonths[v]=!S.upcomingPaymentsMonths[v]
+  }
+  else if(a==='upcomingCardToggle'){
+    S.upcomingPaymentsCards[v]=!S.upcomingPaymentsCards[v]
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
