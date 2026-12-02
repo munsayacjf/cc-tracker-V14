@@ -112,7 +112,7 @@ let pendingLegacyPayload=null;
 let localSaveTimer=null;
 
 const ENCRYPTION_VERSION=1;
-const PBKDF2_ITERATIONS=310000;
+const PBKDF2_ITERATIONS=600000;
 const encoder=new TextEncoder();
 const decoder=new TextDecoder();
 
@@ -128,10 +128,10 @@ function base64ToBytes(value){
 function randomBytes(length){
   return crypto.getRandomValues(new Uint8Array(length));
 }
-async function deriveDataKey(secret,salt){
+async function deriveDataKey(secret,salt,iterations=PBKDF2_ITERATIONS){
   const material=await crypto.subtle.importKey("raw",encoder.encode(secret),"PBKDF2",false,["deriveKey"]);
   return crypto.subtle.deriveKey(
-    {name:"PBKDF2",salt,iterations:PBKDF2_ITERATIONS,hash:"SHA-256"},
+    {name:"PBKDF2",salt,iterations,hash:"SHA-256"},
     material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]
   );
 }
@@ -188,13 +188,13 @@ async function createEncryptedEnvelope(payload,password){
     salt:bytesToBase64(salt),
     iv:primary.iv,
     ciphertext:primary.ciphertext,
-    recovery:{salt:bytesToBase64(recoverySalt),iv:recovery.iv,ciphertext:recovery.ciphertext}
+    recovery:{salt:bytesToBase64(recoverySalt),iterations:PBKDF2_ITERATIONS,iv:recovery.iv,ciphertext:recovery.ciphertext}
   ,salt:bytesToBase64(salt),key,recoveryKey};
 }
 async function unlockEnvelope(envelope,password,recoveryMode){
   const source=recoveryMode?envelope.recovery:envelope;
   const salt=base64ToBytes(source.salt);
-  const key=await deriveDataKey(password,salt);
+  const key=await deriveDataKey(password,salt,source.iterations||PBKDF2_ITERATIONS);
   const payload=await decryptObject(source,key);
   return {payload,key};
 }
