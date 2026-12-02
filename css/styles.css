@@ -1471,3 +1471,71 @@ h1 {
   color:#1c1c1e;
   background:#fff;
 }
+
+
+/* Mobile search bar: prevent iOS input zoom and keep adornments inside the field */
+.home-search{
+  position:relative;
+  display:block;
+  min-height:54px;
+  padding:0;
+  overflow:visible;
+}
+.home-search .home-search-icon{
+  position:absolute;
+  z-index:2;
+  left:16px;
+  top:50%;
+  transform:translateY(-50%) rotate(-20deg);
+  pointer-events:none;
+}
+.home-search input,
+.home-search input[type="search"]{
+  display:block;
+  width:100%;
+  min-width:0;
+  height:54px;
+  box-sizing:border-box;
+  margin:0;
+  padding:0 76px 0 56px;
+  border:0;
+  border-radius:18px;
+  background:transparent;
+  font-size:16px;
+  line-height:normal;
+  -webkit-appearance:none;
+  appearance:none;
+  outline:none;
+}
+.home-search input:focus,
+.home-search input:focus-visible{
+  outline:none;
+  box-shadow:none;
+}
+.home-search:focus-within{
+  border-color:rgba(0,122,255,.55);
+}
+.home-search kbd{
+  position:absolute;
+  z-index:2;
+  top:50%;
+  right:12px;
+  transform:translateY(-50%);
+  flex:none;
+  pointer-events:none;
+}
+.home-search input::placeholder{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+@media(max-width:360px){
+  .home-search input,
+  .home-search input[type="search"]{
+    padding-left:52px;
+    padding-right:66px;
+    font-size:16px;
+  }
+  .home-search .home-search-icon{left:14px}
+  .home-search kbd{right:9px}
+}
