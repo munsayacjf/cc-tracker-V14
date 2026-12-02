@@ -1239,13 +1239,24 @@ function upcomingPaymentsData(selectedCard) {
     return entries;
   }).sort((a, b) => a.dueDate - b.dueDate);
 }
+function upcomingPaymentsMonthRange(offset) {
+  const start = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+  const end = new Date(today.getFullYear(), today.getMonth() + offset + 1, 1);
+  return { start, end };
+}
+function upcomingPaymentsForMonth(entries, offset) {
+  const range = upcomingPaymentsMonthRange(offset);
+  return entries.filter(item => item.dueDate >= range.start && item.dueDate < range.end);
+}
 function upcomingPaymentsTotal(selectedCard) {
-  return upcomingPaymentsData(selectedCard).reduce(
+  return upcomingPaymentsForMonth(upcomingPaymentsData(selectedCard), 0).reduce(
     (sum, item) => sum + (Number(item.amount) || 0),
     0
   );
 }
-
+function upcomingPaymentsCurrentMonthCount(selectedCard) {
+  return new Set(upcomingPaymentsForMonth(upcomingPaymentsData(selectedCard), 0).map(item => item.card.id)).size;
+}
 function upcomingPaymentsView(selectedCard) {
   const entries = upcomingPaymentsData(selectedCard);
   const total = entries.reduce((sum, item) => sum + item.amount, 0);
