@@ -1077,17 +1077,34 @@ function calView(){
   </div>`:''}`:'');
   const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
   const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
-  // Include logged purchases (active + archived) and installment payments
-  // explicitly marked paid in the displayed month.
-  const purchaseSpending=[...S.buys,...S.archiveBuys].filter(b=>b.date.startsWith(monthKey)&&cardOf(b.card)&&(!fc||b.card===fc.id));
-  const installmentSpending=[...S.inst,...S.archiveInst].flatMap(i=>{
-    if(!cardOf(i.card)||(fc&&i.card!==fc.id))return [];
-    const monthly=+i.monthly||(+i.totalPayable||+i.total)/+i.term;
-    const paid=Array.isArray(i.paidMonths)?i.paidMonths:[];
-    return installmentMonths(i).flatMap((dt,n)=>paid[n]&&iso(dt).slice(0,7)===monthKey?[{amount:monthly}]:[]);
+  // Calendar-month spending remains tied to the month shown in the calendar.
+  const calendarPurchases=[...S.buys,...S.archiveBuys].filter(buy=>
+    buy.date.startsWith(monthKey)&&cardOf(buy.card)&&(!fc||buy.card===fc.id)
+  );
+  const calendarInstallments=[...S.inst,...S.archiveInst].flatMap(plan=>{
+    if(!cardOf(plan.card)||(fc&&plan.card!==fc.id))return [];
+    const monthly=+plan.monthly||(+plan.totalPayable||+plan.total)/+plan.term;
+    const paid=Array.isArray(plan.paidMonths)?plan.paidMonths:[];
+    return installmentMonths(plan).flatMap((date,index)=>
+      paid[index]&&iso(date).slice(0,7)===monthKey?[{amount:monthly}]:[]
+    );
   });
-  const totalSpent=purchaseSpending.reduce((sum,b)=>sum+(+b.amt||0),0)+installmentSpending.reduce((sum,p)=>sum+p.amount,0);
-  const spendingCount=purchaseSpending.length+installmentSpending.length;
+  const calendarMonthTotal=calendarPurchases.reduce((sum,buy)=>sum+(+buy.amt||0),0)
+    +calendarInstallments.reduce((sum,item)=>sum+item.amount,0);
+
+  // Statement-cycle spending uses each card's active cycle as of today,
+  // independent of the calendar month currently being viewed.
+  const cardsInScope=fc?[fc]:S.cards;
+  const activeCyclePurchases=cardsInScope.flatMap(card=>{
+    const statement=stmt(card,today).s;
+    const previousCutoff=mk(statement.getFullYear(),statement.getMonth()-1,card.cut);
+    const cycleStart=new Date(previousCutoff.getFullYear(),previousCutoff.getMonth(),previousCutoff.getDate()+1);
+    return [...S.buys,...S.archiveBuys].filter(buy=>
+      buy.card===card.id&&pd(buy.date)>=cycleStart&&pd(buy.date)<=statement
+    );
+  });
+  const statementCycleTotal=activeCyclePurchases.reduce((sum,buy)=>sum+(+buy.amt||0),0);
+  const statementCycleCount=activeCyclePurchases.length;
   const monthLabel=MO[mo]+' '+y;
   const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
   const firstName=(S.name.trim()||cloudUser?.user_metadata?.full_name||cloudUser?.email?.split('@')[0]||'').trim().split(/\s+/)[0];
@@ -1147,9 +1164,23 @@ function calView(){
       <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
       <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
   </section>
-  <section class="spending-hero"><div class="spending-hero-top"><span>${monthLabel}</span><span class="spending-live-dot"></span></div>
-    <span class="spending-label">Total Spending</span><strong class="spending-total">${money(totalSpent)}</strong>
-    <div class="spending-meta"><span class="spending-meta-pill">${spendingCount} transaction${spendingCount===1?'':'s'}</span><span>${fc?esc(fc.name):S.cards.length+' cards'} included</span></div></section>
+  <section class="spending-hero">
+    <div class="spending-hero-top">
+      <span>Active billing cycles</span>
+      <span class="spending-live-dot"></span>
+    </div>
+    <span class="spending-label">Statement Cycle Spending</span>
+    <strong class="spending-total">${money(statementCycleTotal)}</strong>
+    <div class="spending-meta">
+      <span class="spending-meta-pill">${statementCycleCount} purchase${statementCycleCount===1?'':'s'}</span>
+      <span>${fc?esc(fc.name)+' cycle':S.cards.length+' cards included'}</span>
+    </div>
+    <div class="spending-cycle-secondary">
+      <span>Calendar month · ${monthLabel}</span>
+      <strong>${money(calendarMonthTotal)}</strong>
+    </div>
+    <span class="spending-cycle-note">Each card uses its own current statement period.</span>
+  </section>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
