@@ -1226,20 +1226,15 @@ function calView(){
   </div>`:''}`:'');
   const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
   const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
-  // Calendar-month spending remains tied to the month shown in the calendar.
+  // Calendar-month purchases only. Installment payments are tracked separately
+  // in the Installments section so they are not mixed into purchase spending.
   const calendarPurchases=[...S.buys,...S.archiveBuys].filter(buy=>
     buy.date.startsWith(monthKey)&&cardOf(buy.card)&&(!fc||buy.card===fc.id)
   );
-  const calendarInstallments=[...S.inst,...S.archiveInst].flatMap(plan=>{
-    if(!cardOf(plan.card)||(fc&&plan.card!==fc.id))return [];
-    const monthly=+plan.monthly||(+plan.totalPayable||+plan.total)/+plan.term;
-    const paid=Array.isArray(plan.paidMonths)?plan.paidMonths:[];
-    return installmentMonths(plan).flatMap((date,index)=>
-      paid[index]&&iso(date).slice(0,7)===monthKey?[{amount:monthly}]:[]
-    );
-  });
-  const calendarMonthTotal=calendarPurchases.reduce((sum,buy)=>sum+(+buy.amt||0),0)
-    +calendarInstallments.reduce((sum,item)=>sum+item.amount,0);
+  const calendarMonthTotal=calendarPurchases.reduce(
+    (sum,buy)=>sum+(+buy.amt||0),
+    0
+  );
 
   // Statement-cycle spending uses each card's active cycle as of today,
   // independent of the calendar month currently being viewed.
@@ -1325,10 +1320,10 @@ function calView(){
       <span>${fc?esc(fc.name)+' cycle':S.cards.length+' cards included'}</span>
     </div>
     <div class="spending-cycle-secondary">
-      <span>Calendar month · ${monthLabel}</span>
+      <span>Calendar month purchases · ${monthLabel}</span>
       <strong>${money(calendarMonthTotal)}</strong>
     </div>
-    <span class="spending-cycle-note">Each card uses its own current statement period.</span>
+    <span class="spending-cycle-note">Purchases only · installments are tracked separately.</span>
   </section>
  <div class="chips">${chips}</div>
  ${hero}
