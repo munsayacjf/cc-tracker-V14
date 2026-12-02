@@ -6,10 +6,57 @@ let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
 // ─────────────────────────────────────────────────────────────
 // SUPABASE AUTHENTICATION AND CLOUD SYNC
 // ─────────────────────────────────────────────────────────────
-function authMsg(msg){
-  const el=document.getElementById('auth-status');
-  if(el)el.textContent=msg||''
+let authStep='email';
+
+function authNotice(title,message,tone='success'){
+  const modal=document.getElementById('auth-feedback');
+  if(!modal)return;
+  document.getElementById('auth-feedback-title').textContent=title;
+  document.getElementById('auth-feedback-message').textContent=message;
+  document.getElementById('auth-feedback-icon').textContent=tone==='error'?'!':'✓';
+  modal.dataset.tone=tone;
+  modal.hidden=false;
 }
+
+function authMsg(msg){
+  const status=document.getElementById('auth-status');
+  if(status)status.textContent=msg||'';
+  if(!msg)return;
+  const progress=/loading|checking|redirecting|signing in|creating account/i.test(msg);
+  if(!progress && msg!=='Log in or create an account.'){
+    authNotice(/failed|error|invalid|enter |password|not found|expired/i.test(msg)?'Something went wrong':'Notice',msg,/failed|error|invalid|enter |password|not found|expired/i.test(msg)?'error':'success');
+  }
+}
+
+function setAuthStep(step){
+  authStep=step;
+  const cover=document.getElementById('auth-cover');
+  const emailStep=document.getElementById('auth-email-step');
+  const passwordStep=document.getElementById('auth-password-step');
+  const divider=document.getElementById('auth-divider');
+  const title=document.getElementById('auth-title');
+  const description=document.getElementById('auth-description');
+  cover.dataset.step=step;
+  emailStep.hidden=step!=='email';
+  passwordStep.hidden=step!=='password';
+  divider.hidden=step!=='email';
+  title.textContent=step==='email'?'Welcome back':'Enter your password';
+  description.textContent=step==='email'
+    ?'Sign in to access your personal cloud tracker.'
+    :'Enter your password to continue to your account.';
+  if(step==='password'){
+    document.getElementById('auth-email-chip').textContent=document.getElementById('auth-email').value.trim();
+    document.getElementById('auth-password').focus();
+  }else{
+    document.getElementById('auth-email').focus();
+  }
+}
+
+function closeAuthNotice(){
+  const modal=document.getElementById('auth-feedback');
+  if(modal)modal.hidden=true;
+}
+
 function showAuth(show){
   const el=document.getElementById('auth-cover');
   if(el)el.style.display=show?'flex':'none'
@@ -1433,98 +1480,137 @@ document.addEventListener('touchend',e=>{
 // ─────────────────────────────────────────────────────────────
 // AUTHENTICATION EVENT HANDLERS
 // ─────────────────────────────────────────────────────────────
-document.getElementById('auth-google').onclick=async()=>{
-  authMsg('Redirecting to Google…');
-  const{
-    error
+
+document.getElementById('auth-continue').onclick=()=>{
+  const email=document.getElementById('auth-email').value.trim();
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    authNotice('Check your email','Enter a valid email address to continue.','error');
+    return;
   }
-  =await cloudClient.auth.signInWithOAuth({
-    provider:'google',options:{
-      redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'
-    }
-  }
-  );
-  if(error)authMsg(error.message)
-}
-;
+  document.getElementById('auth-status').textContent='';
+  setAuthStep('password');
+};
+
+document.getElementById('auth-back').onclick=()=>{
+  document.getElementById('auth-password').value='';
+  document.getElementById('auth-status').textContent='';
+  setAuthStep('email');
+};
+
+document.getElementById('auth-password').addEventListener('keydown',event=>{
+  if(event.key==='Enter')document.getElementById('auth-login').click();
+});
+
 document.getElementById('auth-login').onclick=async()=>{
-  const email=document.getElementById('auth-email').value.trim(),
-  password=document.getElementById('auth-password').value;
-  if(!email||!password){
-    authMsg('Enter your email and password.');
-    return
+  const email=document.getElementById('auth-email').value.trim();
+  const password=document.getElementById('auth-password').value;
+  if(!password){
+    authNotice('Password required','Enter your password to sign in.','error');
+    return;
   }
+
   authMsg('Signing in…');
-  const{
-    data,
-    error
-  }
-  =await cloudClient.auth.signInWithPassword({
-    email,password
-  }
-  );
+  const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
   if(error){
     authMsg(error.message);
-    return
+    return;
   }
-  await loadCloudForUser(data.user)
-}
-;
+
+  await loadCloudForUser(data.user);
+  if(cloudReady){
+    authNotice('Welcome back','You have successfully signed in to your CC Tracker account.','success');
+  }
+};
+
 document.getElementById('auth-signup').onclick=async()=>{
-  const email=document.getElementById('auth-email').value.trim(),
-  password=document.getElementById('auth-password').value;
-  if(!email||password.length<6){
-    authMsg('Enter an email and password of at least 6 characters.');
-    return
+  const email=document.getElementById('auth-email').value.trim();
+  const password=document.getElementById('auth-password').value;
+  if(password.length<6){
+    authNotice('Password too short','Your password must contain at least 6 characters.','error');
+    return;
   }
+
   authMsg('Creating account…');
-  const{
-    data,
-    error
-  }
-  =await cloudClient.auth.signUp({
-    email,password,options:{
-      emailRedirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'
-    }
-  }
-  );
+  const {data,error}=await cloudClient.auth.signUp({
+    email,
+    password,
+    options:{emailRedirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}
+  });
+
   if(error){
     authMsg(error.message);
-    return
+    return;
   }
-  authMsg(data.session?'Account created. Loading…':'Account created. Check your email to confirm, then log in.');
-  if(data.session)await loadCloudForUser(data.user)
-}
-;
+
+  if(data.session){
+    await loadCloudForUser(data.user);
+    if(cloudReady)authNotice('Account created','Your account is ready and your cloud tracker has been initialized.','success');
+  }else{
+    authNotice('Check your inbox','We sent a confirmation link to '+email+'. Confirm your email, then return here to log in.','success');
+  }
+};
+
 document.getElementById('auth-reset').onclick=async()=>{
   const email=document.getElementById('auth-email').value.trim();
   if(!email){
-    authMsg('Enter your email first.');
-    return
+    authNotice('Email required','Go back and enter your email address first.','error');
+    return;
   }
-  const{
-    error
-  }
-  =await cloudClient.auth.resetPasswordForEmail(email,{
+
+  const {error}=await cloudClient.auth.resetPasswordForEmail(email,{
     redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'
+  });
+  if(error){
+    authMsg(error.message);
+  }else{
+    authNotice('Reset email sent','Check '+email+' for a password reset link.','success');
   }
-  );
-  authMsg(error?error.message:'Password reset email sent.')
-}
-;
-document.addEventListener('click',async e=>{
-  if(e.target.id==='cloud-logout'){
-    await cloudClient.auth.signOut();cloudUser=null;cloudReady=false;showAuth(true);authMsg('Signed out.')
+};
+
+document.getElementById('auth-google').onclick=async()=>{
+  authMsg('Redirecting to Google…');
+  const {error}=await cloudClient.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}
+  });
+  if(error)authMsg(error.message);
+};
+
+document.getElementById('auth-feedback-close').onclick=closeAuthNotice;
+document.querySelector('[data-auth-dismiss]').onclick=closeAuthNotice;
+
+document.addEventListener('click',async event=>{
+  if(event.target.id==='cloud-logout'){
+    await cloudClient.auth.signOut();
+    cloudUser=null;
+    cloudReady=false;
+    setAuthStep('email');
+    showAuth(true);
+    authNotice('Signed out','You have safely signed out of your account.','success');
   }
-}
-);
-cloudClient.auth.onAuthStateChange((event,session)=>{
+});
+
+cloudClient.auth.onAuthStateChange(async(event,session)=>{
   if(event==='SIGNED_OUT'){
-    cloudUser=null;cloudReady=false;showAuth(true)
+    cloudUser=null;
+    cloudReady=false;
+    setAuthStep('email');
+    showAuth(true);
+  }else if(session && event==='SIGNED_IN' && !cloudReady){
+    await loadCloudForUser(session.user);
+    if(cloudReady && authStep==='email'){
+      authNotice('Welcome back','Your Google account is connected and your cloud tracker is ready.','success');
+    }
   }
-  else if(session&&event==='SIGNED_IN'&&!cloudReady){
-    loadCloudForUser(session.user)
-  }
-}
-);
+});
+
+// Bring the four card illustrations to life after the initial stacked pose.
+window.addEventListener('DOMContentLoaded',()=>{
+  requestAnimationFrame(()=>{
+    window.setTimeout(()=>{
+      document.getElementById('auth-card-stack')?.classList.add('cards-scattered');
+    },650);
+  });
+});
+
 initCloudSession();
