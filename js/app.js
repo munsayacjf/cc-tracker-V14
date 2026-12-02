@@ -975,11 +975,7 @@ function profView(){
     <span class="sub">Your settings and data</span>
     </div>
     </div>
- <div class="glass pad col" style="align-items:center;gap:14px">
-    <div class="av" id="av">${esc((S.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
-  <label class="fld" style="width:100%">Name<input id="pf-name" value="${esc(S.name)}" placeholder="Your name">
-    </label>
-    </div>
+
  ${cloudUser?`<div class="glass pad col"><div class="row" style="align-items:center"><div class="av" style="width:48px;height:48px;font-size:20px">${
     esc((S.name||cloudUser.email||'A').trim().charAt(0).toUpperCase())
   }
