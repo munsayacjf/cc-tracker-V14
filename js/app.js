@@ -2642,7 +2642,17 @@ if(a==='tab'){
           if(backup.format!=='cc-tracker-encrypted-backup'||!backup.salt||!backup.iv||!backup.ciphertext){
             throw new Error('This is not an encrypted V14 backup.');
           }
-          const payload=await decryptObject(backup,activeDataKey);
+          let payload;
+          const backupPassword=prompt('Enter the encryption password used when this backup was created. Select Cancel to use its recovery key.');
+          if(backupPassword!==null){
+            const unlocked=await unlockEnvelope(backup,backupPassword,false);
+            payload=unlocked.payload;
+          }else{
+            const backupRecovery=prompt('Enter the recovery key that was generated when this backup was created.');
+            if(!backupRecovery)throw new Error('Recovery key was not entered.');
+            const unlocked=await unlockEnvelope(backup,backupRecovery,true);
+            payload=unlocked.payload;
+          }
           if(!payload||!Array.isArray(payload.cards)||!Array.isArray(payload.buys)||!Array.isArray(payload.inst)){
             throw new Error('The backup data is incomplete or invalid.');
           }
