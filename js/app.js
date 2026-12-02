@@ -385,7 +385,8 @@ const S={
   )(),
   moreCards:false,
   monthExpanded:false,
-  upcomingPaymentsExpanded:false,
+  upcomingPaymentsExpanded:true,
+  upcomingPaymentsMonths:{},
   search:'',
   instExpanded:{
   }
@@ -1265,15 +1266,20 @@ function upcomingPaymentsView(selectedCard) {
   const expanded = S.upcomingPaymentsExpanded;
   const next = visibleEntries[0];
   const cardCount = new Set(visibleEntries.map(item => item.card.id)).size;
-  const monthTitle = offset => {
+
+  const monthInfo = offset => {
     const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-    return date.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    const title = date.toLocaleDateString("en-PH", { month: "long", year: "numeric" });
+    return { key, title, label: title + (offset === 0 ? " · This month" : " · Next month") };
   };
+
   const renderRows = items => items.map(item => {
     const details = [
-      item.purchaseCount ? item.purchaseCount + ' purchase' + (item.purchaseCount === 1 ? '' : 's') : '',
-      item.installmentCount ? item.installmentCount + ' installment' + (item.installmentCount === 1 ? '' : 's') : ''
-    ].filter(Boolean).join(' + ');
+      item.purchaseCount ? item.purchaseCount + " purchase" + (item.purchaseCount === 1 ? "" : "s") : "",
+      item.installmentCount ? item.installmentCount + " installment" + (item.installmentCount === 1 ? "" : "s") : ""
+    ].filter(Boolean).join(" + ");
+
     return `
       <div class="upcoming-payment-row">
         <div class="upcoming-payment-card">
@@ -1286,30 +1292,49 @@ function upcomingPaymentsView(selectedCard) {
         <strong>${money(item.amount)}</strong>
       </div>
     `;
-  }).join('');
+  }).join("");
+
   const renderMonth = (items, offset) => {
-    const title = monthTitle(offset) + (offset === 0 ? ' · This month' : ' · Next month');
+    const month = monthInfo(offset);
     const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+    const isOpen = !!S.upcomingPaymentsMonths[month.key];
+
     return `
-      <div class="upcoming-payment-month">
-        <div class="upcoming-payment-month-heading">
-          <b>${title}</b>
+      <div class="upcoming-payment-month ${isOpen ? "is-open" : ""}">
+        <button
+          class="upcoming-payment-month-toggle"
+          type="button"
+          data-a="upcomingMonthToggle"
+          data-v="${month.key}"
+          aria-expanded="${isOpen ? "true" : "false"}"
+        >
+          <span>${month.label}</span>
           <strong>${money(subtotal)}</strong>
-        </div>
-        ${items.length ? renderRows(items) : '<div class="upcoming-payments-empty">No payments due this month.</div>'}
+          <svg class="upcoming-chevron ${isOpen ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        ${isOpen ? `
+          <div class="upcoming-payment-month-content">
+            ${items.length ? renderRows(items) : '<div class="upcoming-payments-empty">No payments due this month.</div>'}
+          </div>
+        ` : ""}
       </div>
     `;
   };
+
   return `
     <section class="upcoming-payments">
       <div class="upcoming-payments-summary">
         <div>
           <b>Upcoming Payments</b>
-          <span>${cardCount} card${cardCount === 1 ? '' : 's'} with payments this month or next</span>
+          <span>${cardCount} card${cardCount === 1 ? "" : "s"} with payments this month or next</span>
         </div>
-        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? 'true' : 'false'}">
-          <span>${next ? 'Next: ' + esc(next.card.name) + ' · ' + fd(next.dueDate) : 'No payments this month or next'}</span>
-          <i class="chev">${expanded ? '⌃' : '⌄'}</i>
+        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? "true" : "false"}">
+          <span>${next ? "Next: " + esc(next.card.name) + " · " + fd(next.dueDate) : "No payments this month or next"}</span>
+          <svg class="upcoming-chevron ${expanded ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
         </button>
       </div>
       ${expanded ? `
@@ -1318,7 +1343,7 @@ function upcomingPaymentsView(selectedCard) {
           ${renderMonth(nextEntries, 1)}
           <span class="upcoming-payments-note">Includes statement-cycle purchases and the next unpaid installment due in each month.</span>
         </div>
-      ` : ''}
+      ` : ""}
     </section>
   `;
 }
@@ -2081,6 +2106,9 @@ if(a==='tab'){
   }
   else if(a==='upcomingToggle'){
     S.upcomingPaymentsExpanded=!S.upcomingPaymentsExpanded
+  }
+  else if(a==='upcomingMonthToggle'){
+    S.upcomingPaymentsMonths[v]=!S.upcomingPaymentsMonths[v]
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
