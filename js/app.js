@@ -385,6 +385,7 @@ const S={
   )(),
   moreCards:false,
   monthExpanded:false,
+  upcomingPaymentsExpanded:false,
   search:'',
   instExpanded:{
   }
@@ -1170,6 +1171,73 @@ function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases) {
   `;
 }
 
+
+function upcomingPaymentsData(selectedCard) {
+  const purchases = [...S.buys, ...S.archiveBuys];
+  return (selectedCard ? [selectedCard] : S.cards).map(card => {
+    const statement = stmt(card, today);
+    const previousCutoff = mk(statement.s.getFullYear(), statement.s.getMonth() - 1, card.cut);
+    const cycleStart = new Date(previousCutoff.getFullYear(), previousCutoff.getMonth(), previousCutoff.getDate() + 1);
+    const cyclePurchases = purchases.filter(buy => {
+      const date = pd(buy.date);
+      return buy.card === card.id && date >= cycleStart && date <= statement.s;
+    });
+    return {
+      card,
+      amount: cyclePurchases.reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0),
+      dueDate: statement.due,
+      count: cyclePurchases.length
+    };
+  }).filter(item => item.amount > 0).sort((a, b) => a.dueDate - b.dueDate);
+}
+function upcomingPaymentsTotal(selectedCard) {
+  return upcomingPaymentsData(selectedCard).reduce((sum, item) => sum + item.amount, 0);
+}
+function upcomingPaymentsView(selectedCard) {
+  const cards = upcomingPaymentsData(selectedCard);
+  const total = cards.reduce((sum, item) => sum + item.amount, 0);
+  const next = cards[0];
+  const expanded = S.upcomingPaymentsExpanded;
+  const rows = cards.map(item => `
+    <div class="upcoming-payment-row">
+      <div class="upcoming-payment-card">
+        <span class="dot" style="background:${item.card.color}"></span>
+        <div>
+          <b>${esc(item.card.name)}</b>
+          <span>Due ${fd(item.dueDate)} · ${item.count} purchase${item.count === 1 ? '' : 's'}</span>
+        </div>
+      </div>
+      <strong>${money(item.amount)}</strong>
+    </div>
+  `).join('');
+
+  return `
+    <section class="upcoming-payments">
+      <div class="upcoming-payments-summary">
+        <div>
+          <b>Upcoming Payments</b>
+          <span>${cards.length} card${cards.length === 1 ? '' : 's'} with logged purchases</span>
+        </div>
+        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? 'true' : 'false'}">
+          <span>${next ? 'Next: ' + esc(next.card.name) + ' · ' + fd(next.dueDate) : 'No upcoming payments'}</span>
+          <i class="chev">${expanded ? '⌃' : '⌄'}</i>
+        </button>
+      </div>
+      ${expanded ? `
+        <div class="upcoming-payments-list">
+          ${rows || '<div class="upcoming-payments-empty">No purchases in the active statement cycles.</div>'}
+          ${cards.length ? `
+            <div class="upcoming-payments-total">
+              <span>Estimated total to pay</span>
+              <strong>${money(total)}</strong>
+            </div>
+            <span class="upcoming-payments-note">Estimated from logged purchases · Each card has its own due date.</span>
+          ` : ''}
+        </div>
+      ` : ''}
+    </section>
+  `;
+}
 function calView(){
   const y=S.m.getFullYear(),
   mo=S.m.getMonth(),
@@ -1308,23 +1376,19 @@ function calView(){
       <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
       <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
   </section>
-  <section class="spending-hero">
+  <section class="spending-hero bills-summary">
     <div class="spending-hero-top">
-      <span>Active billing cycles</span>
+      <span>Total to pay · ${fc ? esc(fc.name) : 'All cards'}</span>
       <span class="spending-live-dot"></span>
     </div>
-    <span class="spending-label">Statement Cycle Spending</span>
-    <strong class="spending-total">${money(statementCycleTotal)}</strong>
+    <span class="spending-label">Estimated statement total</span>
+    <strong class="spending-total">${money(upcomingPaymentsTotal(fc))}</strong>
     <div class="spending-meta">
-      <span class="spending-meta-pill">${statementCycleCount} purchase${statementCycleCount===1?'':'s'}</span>
-      <span>${fc?esc(fc.name)+' cycle':S.cards.length+' cards included'}</span>
+      <span class="spending-meta-pill">${upcomingPaymentsData(fc).length} card${upcomingPaymentsData(fc).length === 1 ? '' : 's'} with purchases</span>
+      <span>Due dates vary by card</span>
     </div>
-    <div class="spending-cycle-secondary">
-      <span>Calendar month purchases · ${monthLabel}</span>
-      <strong>${money(calendarMonthTotal)}</strong>
-    </div>
-    <span class="spending-cycle-note">Purchases only · installments are tracked separately.</span>
   </section>
+ ${upcomingPaymentsView(fc)}
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
@@ -1929,6 +1993,9 @@ if(a==='tab'){
   }
   else if(a==='monthExpand'){
     S.monthExpanded=!S.monthExpanded
+  }
+  else if(a==='upcomingToggle'){
+    S.upcomingPaymentsExpanded=!S.upcomingPaymentsExpanded
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
