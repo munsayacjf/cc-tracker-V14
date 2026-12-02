@@ -1193,7 +1193,6 @@ document.addEventListener('click',e=>{
   }
   else if(a==='categoryFilter'){S.categoryFilter=v}
   else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
-  else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
   else if(a==='more'){
     S.moreCards=!S.moreCards
   }
@@ -1488,7 +1487,6 @@ document.addEventListener('change',e=>{
   if(e.target.id==='forecastMonths'){
     S.forecastMonths=+e.target.value;render()
   }
-  else if(e.target.id==='analyticsMonth'){S.analyticsMonth=e.target.value||iso(today).slice(0,7);render()}
   else if(e.target.id==='analyticsMonth'){S.analyticsMonth=e.target.value||iso(today).slice(0,7);render()}
   else if(e.target.id==='reconCard'){
     S.reconCard=e.target.value
