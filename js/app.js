@@ -68,10 +68,8 @@ function trackerPayload(){
     inst:S.inst,
     archiveBuys:S.archiveBuys,
     archiveInst:S.archiveInst,
-    reconciliations:S.reconciliations||[],
-    recurringExpenses:S.recurringExpenses||[],
-    savingsGoals:S.savingsGoals||[],
-    monthlyIncome:Number(S.monthlyIncome)||0,
+    reconciliations:S.reconciliations||[],categories:S.categories||DEFAULT_CATEGORIES,customCategories:S.customCategories||[],
+    recurringExpenses:S.recurringExpenses||[],savingsGoals:S.savingsGoals||[],monthlyIncome:Number(S.monthlyIncome)||0,
     name:S.name||''
   }
 }
@@ -84,9 +82,8 @@ function saveLocalOnly(){
     localStorage.setItem(KEY+'.archiveBuys',JSON.stringify(S.archiveBuys));
     localStorage.setItem(KEY+'.archiveInst',JSON.stringify(S.archiveInst));
     localStorage.setItem(KEY+'.reconciliations',JSON.stringify(payload.reconciliations));
-    localStorage.setItem(KEY+'.recurringExpenses',JSON.stringify(payload.recurringExpenses));
-    localStorage.setItem(KEY+'.savingsGoals',JSON.stringify(payload.savingsGoals));
-    localStorage.setItem(KEY+'.monthlyIncome',JSON.stringify(payload.monthlyIncome));
+    localStorage.setItem(KEY+'.categories',JSON.stringify(payload.categories));localStorage.setItem(KEY+'.customCategories',JSON.stringify(payload.customCategories));
+    localStorage.setItem(KEY+'.recurringExpenses',JSON.stringify(payload.recurringExpenses));localStorage.setItem(KEY+'.savingsGoals',JSON.stringify(payload.savingsGoals));localStorage.setItem(KEY+'.monthlyIncome',JSON.stringify(payload.monthlyIncome));
   }
   catch(e){
     S.storageError='Browser storage error'
@@ -98,10 +95,7 @@ function hydratePayload(d){
   S.inst=Array.isArray(d.inst)?d.inst:[];
   S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];
   S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];
-  S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];
-  S.recurringExpenses=Array.isArray(d.recurringExpenses)?d.recurringExpenses:[];
-  S.savingsGoals=Array.isArray(d.savingsGoals)?d.savingsGoals:[];
-  S.monthlyIncome=Number(d.monthlyIncome)||0;
+  S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];S.categories=Array.isArray(d.categories)?d.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(d.customCategories)?d.customCategories:[];S.recurringExpenses=Array.isArray(d.recurringExpenses)?d.recurringExpenses:[];S.savingsGoals=Array.isArray(d.savingsGoals)?d.savingsGoals:[];S.monthlyIncome=Number(d.monthlyIncome)||0;
   S.name=d.name||'';
   try{
     localStorage.setItem(KEY+'.name',S.name)
@@ -161,9 +155,7 @@ async function loadCloudForUser(user){
       S.archiveBuys=[];
       S.archiveInst=[];
       S.reconciliations=[];
-      S.recurringExpenses=[];
-      S.savingsGoals=[];
-      S.monthlyIncome=0;
+      S.categories=DEFAULT_CATEGORIES.slice();S.customCategories=[];
       S.name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.given_name||'';
       saveLocalOnly();
       const{
@@ -208,6 +200,7 @@ async function initCloudSession(){
 // CARD DEFAULTS AND SHARED UTILITIES
 // ─────────────────────────────────────────────────────────────
 const COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
+const DEFAULT_CATEGORIES=['Food & Dining','Shopping','Transportation','Bills & Utilities','Electronics','Health','Lifestyle','Travel','Installment','Others'];
 const SEED=[  {
   id:'rcbc',
   name:'RCBC CC',
@@ -347,43 +340,27 @@ const cardOf=id=>S.cards.find(c=>c.id===id);
 // ─────────────────────────────────────────────────────────────
 // CALENDAR AND PAYMENT VIEW BUILDERS
 // ─────────────────────────────────────────────────────────────
-const buyRow = buy => {
-  const card = cardOf(buy.card);
-
-  if (!card) {
-    return `
-      <div class="item ${buy.paid ? 'paid-row' : ''}">
-        <i class="dot" style="background:#8e8e93;width:14px;height:14px"></i>
-        <div class="t">
-          <b class="${buy.paid ? 'paid-text' : ''}">${esc(buy.note || 'Cash / bank expense')}</b>
-          <i>Cash / bank · ${fd(pd(buy.date))}${buy.paid ? ' · Paid' : ''}</i>
-          <i>${esc(buy.category || 'Uncategorised')}</i>
-        </div>
-        <div class="r">
-          <b>${buy.amt !== '' && buy.amt != null ? money(buy.amt) : '—'}</b>
-        </div>
-      </div>
-    `;
+const buyRow=b=>{
+  const c=cardOf(b.card);
+  if(!c)return'';
+  const{
+    due
   }
-
-  const { due } = stmt(card, pd(buy.date));
-
-  return `
-    <div class="item ${buy.paid ? 'paid-row' : ''}" data-a="pedit" data-v="${buy.id}" role="button" tabindex="0">
-      <i class="dot" style="background:${card.color};width:14px;height:14px"></i>
-      <div class="t">
-        <b class="${buy.paid ? 'paid-text' : ''}">${esc(buy.note || card.name)}</b>
-        <i>${esc(card.name)} · ${fd(pd(buy.date))}${buy.paid ? ' · Paid' : ''}</i>
-        <i>${esc(buy.category || 'Uncategorised')}</i>
-      </div>
-      <div class="r">
-        <b>${buy.amt !== '' && buy.amt != null ? money(buy.amt) : 'Pay ' + fd(due)}</b>
-        <i>${buy.amt !== '' && buy.amt != null ? 'Pay ' + fd(due) : ''}</i>
-      </div>
-      <button class="paid-toggle ${buy.paid ? '' : 'unpaid'}" data-a="togglePaid" data-v="${buy.id}" aria-label="${buy.paid ? 'Mark unpaid' : 'Mark paid'}">${buy.paid ? 'Paid ✓' : 'Mark paid'}</button>
+  =stmt(c,pd(b.date));
+  return `<div class="item ${b.paid?'paid-row':''}" data-a="pedit" data-v="${b.id}" role="button" tabindex="0">
+    <i class="dot" style="background:${c.color};width:14px;height:14px">
+    </i>
+    <div class="t">
+    <b class="${b.paid?'paid-text':''}">${esc(b.note||c.name)}</b>
+    <i>${esc(c.name)} · ${esc(b.category||'Others')} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i>
     </div>
-  `;
+    <div class="r">
+    <b>${b.amt!==''&&b.amt!=null?money(b.amt):'Pay '+fd(due)}</b>
+    <i>${b.amt!==''&&b.amt!=null?'Pay '+fd(due):''}</i>
+    </div>
+    <button class="paid-toggle ${b.paid?'':'unpaid'}" data-a="togglePaid" data-v="${b.id}" aria-label="${b.paid?'Mark unpaid':'Mark paid'}">${b.paid?'Paid ✓':'Mark paid'}</button>${b.paid?`<button class="ib archive-icon" style="width:32px;height:32px" data-a="archiveBuy" data-v="${b.id}" title="Archive completed payment" aria-label="Archive completed payment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`:''}</div>`
 }
+;
 // ─────────────────────────────────────────────────────────────
 // APPLICATION STATE AND INITIALIZATION
 // ─────────────────────────────────────────────────────────────
@@ -408,6 +385,7 @@ const S={
   )(),
   moreCards:false,
   monthExpanded:false,
+  search:'',
   instExpanded:{
   }
   ,
@@ -416,12 +394,7 @@ const S={
   archiveOpen:false,
   archiveFilter:'all',
   confirmAction:null,
-  reconciliations:loadExtra('reconciliations',[]),
-  recurringExpenses:loadExtra('recurringExpenses',[]),
-  savingsGoals:loadExtra('savingsGoals',[]),
-  monthlyIncome:loadExtra('monthlyIncome',0),
-  recurringEdit:null,
-  savingsEdit:null,
+  reconciliations:loadExtra('reconciliations',[]),categories:loadExtra('categories',DEFAULT_CATEGORIES),customCategories:loadExtra('customCategories',[]),analyticsMonth:iso(today).slice(0,7),recurringExpenses:loadExtra('recurringExpenses',[]),savingsGoals:loadExtra('savingsGoals',[]),monthlyIncome:loadExtra('monthlyIncome',0),recurringEdit:null,savingsEdit:null,
   reconCard:null,
   reconDate:'',
   reconTotal:'',
@@ -431,13 +404,10 @@ const S={
   }
   ,
   forecastMonths:3,
-  reportMonth:iso(today).slice(0,7),
   backupLast:loadExtra('backupLast',null),
   storageError:null
 }
 ;
-
-// ─────────────────────────────────────────────────────────────────────────────
 // PERSONAL FINANCE FEATURES — RECURRING, SAVINGS, HEALTH, CASH FLOW & REPORTS
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1018,6 +988,7 @@ function exportMonthlyReport() {
 }
 
 
+
 /* Core rule: a purchase on or before the cutoff day lands on that month's statement; after it, next month's. */ function stmt(c,d){
   let s=mk(d.getFullYear(),d.getMonth(),c.cut);
   if(s<d)s=mk(d.getFullYear(),d.getMonth()+1,c.cut);
@@ -1034,9 +1005,22 @@ const ICON={
   pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   prof:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>',
-  cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>'
+  cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>',analytics:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17M8 15v-4M13 15V7M18 15V3"/></svg>'
 }
 ;
+function searchSuggestions(query){
+  const q=query.trim().toLowerCase();
+  const pages=[{label:'Calendar',detail:'Cutoff dates and payment schedule',tab:'cal'},{label:'Analytics',detail:'Monthly spending and credit utilization',tab:'analytics'},{label:'Payments',detail:'Upcoming bills and installments',tab:'pay'},{label:'Cards',detail:'Manage your credit cards',tab:'cards'},{label:'Profile',detail:'Account, backup and settings',tab:'prof'}];
+  const pageMatches=pages.filter(p=>!q||p.label.toLowerCase().includes(q)||p.detail.toLowerCase().includes(q));
+  const cardMatches=S.cards.filter(c=>q&&c.name.toLowerCase().includes(q)).slice(0,4);
+  const transactionMatches=S.buys.filter(b=>{const c=cardOf(b.card);return q&&c&&(String(b.note||'').toLowerCase().includes(q)||c.name.toLowerCase().includes(q)||String(b.date).includes(q));}).slice(-4).reverse();
+  const results=[];
+  pageMatches.slice(0,4).forEach(p=>results.push('<button class="search-result" data-a="searchNav" data-v="'+p.tab+'"><span class="search-result-icon">↗</span><span><b>'+p.label+'</b><small>'+p.detail+'</small></span></button>'));
+  cardMatches.forEach(c=>results.push('<button class="search-result" data-a="searchCard" data-v="'+c.id+'"><i class="dot" style="background:'+c.color+'"></i><span><b>'+esc(c.name)+'</b><small>Open this card calendar</small></span></button>'));
+  transactionMatches.forEach(b=>{const c=cardOf(b.card);results.push('<button class="search-result" data-a="searchNav" data-v="pay"><span class="search-result-icon">₱</span><span><b>'+esc(b.note||c.name)+'</b><small>'+esc(c.name)+' · '+esc(b.date)+' · '+money(+b.amt||0)+'</small></span></button>');});
+  if(!q)return '';
+  return results.length?results.join(''):'<div class="search-empty">No matching pages, cards, or transactions.</div>';
+}
 function calView(){
   const y=S.m.getFullYear(),
   mo=S.m.getMonth(),
@@ -1093,6 +1077,20 @@ function calView(){
   </div>`:''}`:'');
   const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
   const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
+  // Include logged purchases (active + archived) and installment payments
+  // explicitly marked paid in the displayed month.
+  const purchaseSpending=[...S.buys,...S.archiveBuys].filter(b=>b.date.startsWith(monthKey)&&cardOf(b.card)&&(!fc||b.card===fc.id));
+  const installmentSpending=[...S.inst,...S.archiveInst].flatMap(i=>{
+    if(!cardOf(i.card)||(fc&&i.card!==fc.id))return [];
+    const monthly=+i.monthly||(+i.totalPayable||+i.total)/+i.term;
+    const paid=Array.isArray(i.paidMonths)?i.paidMonths:[];
+    return installmentMonths(i).flatMap((dt,n)=>paid[n]&&iso(dt).slice(0,7)===monthKey?[{amount:monthly}]:[]);
+  });
+  const totalSpent=purchaseSpending.reduce((sum,b)=>sum+(+b.amt||0),0)+installmentSpending.reduce((sum,p)=>sum+p.amount,0);
+  const spendingCount=purchaseSpending.length+installmentSpending.length;
+  const monthLabel=MO[mo]+' '+y;
+  const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
+  const firstName=(S.name.trim()||cloudUser?.user_metadata?.full_name||cloudUser?.email?.split('@')[0]||'').trim().split(/\s+/)[0];
   let hero='';
   if(fc){
     const selected=stmt(fc,S.sel),
@@ -1142,20 +1140,16 @@ function calView(){
     <span class="sub">${daysToCut>=0?daysToCut+' days until cutoff':'Cutoff passed for this statement'}. Select another date to see its payment outcome.</span>
     </div>`;
   }
-  return `<div class="col" style="gap:6px">
-    <h1 style="font-size:27px">Welcome back${S.name.trim()?`,
-  ${
-    esc(S.name.trim().split(/\s+/)[0])
-  }
-  `:''} 👋</h1>
-    <span class="sub">Here’s what’s coming up with your cards.</span>
-    </div>
-    <div class="head" style="align-items:center;margin-top:8px">
-    <div class="col" style="gap:3px">
-    <h1 style="font-size:21px">Calendar</h1>
-    <span class="sub">Upcoming payments at a glance</span>
-    </div>
-    </div>
+  return `<section class="home-top">
+    <div class="home-greeting"><div class="home-greeting-copy"><span class="sub">${greeting},</span><h1>${esc(firstName||'Welcome')} <span aria-hidden="true">👋</span></h1></div>
+      <button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div>
+    <div class="home-search"><span class="home-search-icon" aria-hidden="true">⌕</span>
+      <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
+      <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
+  </section>
+  <section class="spending-hero"><div class="spending-hero-top"><span>${monthLabel}</span><span class="spending-live-dot"></span></div>
+    <span class="spending-label">Total Spending</span><strong class="spending-total">${money(totalSpent)}</strong>
+    <div class="spending-meta"><span class="spending-meta-pill">${spendingCount} transaction${spendingCount===1?'':'s'}</span><span>${fc?esc(fc.name):S.cards.length+' cards'} included</span></div></section>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
@@ -1273,6 +1267,19 @@ function installmentView(){
   }
   ).join('');
 }
+function analyticsView(){
+ const month=S.analyticsMonth||iso(today).slice(0,7),[yy,mm]=month.split('-').map(Number),prevKey=iso(new Date(yy,mm-2,1)).slice(0,7);
+ const purchases=[...S.buys,...S.archiveBuys].filter(b=>b.date?.startsWith(month)&&cardOf(b.card)),paid=[...S.inst,...S.archiveInst].flatMap(i=>{if(!cardOf(i.card))return[];const m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term);return installmentMonths(i).flatMap((d,n)=>i.paidMonths?.[n]&&iso(d).slice(0,7)===month?[{amount:m,category:'Installment'}]:[])}),entries=[...purchases.map(b=>({amount:+b.amt||0,category:b.category||'Others'})),...paid],total=entries.reduce((s,x)=>s+x.amount,0);
+ const prev=[...S.buys,...S.archiveBuys].filter(b=>b.date?.startsWith(prevKey)&&cardOf(b.card)).reduce((s,b)=>s+(+b.amt||0),0)+[...S.inst,...S.archiveInst].flatMap(i=>installmentMonths(i).map((d,n)=>({d,i,n}))).filter(x=>x.i.paidMonths?.[x.n]&&iso(x.d).slice(0,7)===prevKey).reduce((s,x)=>s+(+x.i.monthly||(+x.i.totalPayable||+x.i.total)/Math.max(1,+x.i.term)),0);
+ const change=prev?(total-prev)/prev*100:null,cats=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),'Installment'])].map(name=>({name,total:entries.filter(x=>x.category===name).reduce((s,x)=>s+x.amount,0)})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total),palette=['#007aff','#34c759','#ff9500','#af52de','#ff3b30','#5ac8fa','#ff2d55','#8e8e93'];
+ const trend=Array.from({length:6},(_,n)=>{const d=new Date(yy,mm-1-5+n,1),k=iso(d).slice(0,7),p=[...S.buys,...S.archiveBuys].filter(b=>b.date?.startsWith(k)&&cardOf(b.card)).reduce((s,b)=>s+(+b.amt||0),0),i=[...S.inst,...S.archiveInst].flatMap(x=>installmentMonths(x).map((dt,j)=>({dt,x,j}))).filter(x=>x.x.paidMonths?.[x.j]&&iso(x.dt).slice(0,7)===k).reduce((s,x)=>s+(+x.x.monthly||(+x.x.totalPayable||+x.x.total)/Math.max(1,+x.x.term)),0);return{label:MO[d.getMonth()],value:p+i}});
+ const maxTrend=Math.max(1,...trend.map(x=>x.value)),latest=S.cards.map(c=>({c,r:S.reconciliations.filter(x=>x.card===c.id).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]})),known=latest.filter(x=>x.r&&+x.c.limit>0),limit=known.reduce((s,x)=>s+(+x.c.limit||0),0),balance=known.reduce((s,x)=>s+(+x.r.actual||0),0),util=limit?balance/limit*100:0,plans=S.inst.filter(i=>cardOf(i.card)),remaining=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term))*Math.max(0,+i.term-(i.paidMonths||[]).filter(Boolean).length),0),commit=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term)),0);
+ return `<div class="head"><div class="col" style="gap:4px"><h1>Analytics</h1><span class="sub">Spending and credit overview</span></div></div>
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Monthly spending</b><input id="analyticsMonth" type="month" value="${esc(month)}" style="max-width:155px;padding:8px;border-radius:10px;background:rgba(120,120,128,.12)"></div><div class="col" style="gap:4px"><span class="sub">TOTAL SPENDING</span><strong style="font-size:32px;font-variant-numeric:tabular-nums">${money(total)}</strong><span class="sub">${entries.length} entries · ${change===null?'No previous-month comparison':(change>0?'+':'')+change.toFixed(1)+'% vs previous month'}</span></div><div class="analytics-bars">${trend.map(x=>`<div class="analytics-bar-col"><div class="analytics-bar" style="height:${Math.max(3,x.value/maxTrend*100)}%" title="${money(x.value)}"></div><small>${x.label}</small></div>`).join('')}</div><b>Category breakdown</b>${cats.length?cats.map((x,n)=>`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${money(x.total)}</b></div><div class="analytics-track"><span style="width:${total?x.total/total*100:0}%;background:${palette[n%palette.length]}"></span></div></div>`).join(''):'<div class="empty">No categorized spending for this month.</div>'}<span class="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</span></div>
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Credit utilization</b><button class="btn g" style="padding:7px 10px" data-a="searchNav" data-v="prof">Reconcile</button></div>${known.length?`<div class="util-ring" style="--util:${Math.min(100,util)}%"><div><b>${util.toFixed(1)}%</b><small>UTILIZED</small></div></div><div class="feature-grid"><div class="feature-stat"><small>Reconciled limits</small><b>${money(limit)}</b></div><div class="feature-stat"><small>Outstanding</small><b>${money(balance)}</b></div><div class="feature-stat"><small>Available</small><b>${money(Math.max(0,limit-balance))}</b></div><div class="feature-stat"><small>Cards reconciled</small><b>${known.length}/${S.cards.length}</b></div></div>${latest.map(x=>{const p=x.r&&+x.c.limit>0?+x.r.actual/+x.c.limit*100:null;return`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><b>${esc(x.c.name)}</b><span class="sub">${p===null?'No balance':p.toFixed(1)+'%'}</span></div><div class="analytics-track"><span style="width:${Math.min(100,p||0)}%;background:${p>=70?'#ff3b30':p>=35?'#ff9500':'#34c759'}"></span></div><span class="sub">${x.r?money(x.r.actual)+' · limit '+money(x.c.limit)+' · updated '+new Date(x.r.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</span></div>`}).join('')}`:'<div class="empty">Add each card’s credit limit, then save a statement reconciliation in Profile to establish its outstanding balance.</div>'}<span class="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</span></div>
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div><div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}<button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>${recurringView()}${paymentCalendarView()}${savingsGoalsView()}${financialHealthView()}${forecastView()}`;
+}
+
 function payView(){
   const it=[];
   S.cards.forEach(c=>{
@@ -1308,12 +1315,10 @@ function payView(){
     </div>
     </div>
  <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet.</div>'}</div>
- ${recurringView()}
- ${paymentCalendarView()}
  <div class="glass pad col" style="gap:0">
     <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
  <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
+    <b style="font-size:18px;padding-bottom:6px">Purchases</b><div class="chips"><button class="chip ${S.categoryFilter==='all'?'on':''}" data-a="categoryFilter" data-v="all">All</button>${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<button class="chip ${S.categoryFilter===x?'on':''}" data-a="categoryFilter" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>${S.buys.filter(b=>cardOf(b.card)&&(S.categoryFilter==='all'||(b.category||'Others')===S.categoryFilter)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">No purchases in this category.</div>'}</div>
  <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
 }
 function cardsView(){
@@ -1322,7 +1327,7 @@ function cardsView(){
     </i>
     <div class="t">
     <b>${esc(c.name)}</b>
-    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}${c.limit>0?' · Limit '+money(c.limit):''}</i>${c.note?`<i>${
+    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}</i>${c.note?`<i>${
     esc(c.note)
   }
   </i>`:''}</div>
@@ -1373,9 +1378,8 @@ function buySheet(){
     </div>
   <label class="fld">What was it<input id="p-note" value="${esc(p.note||'')}" placeholder="Optional">
     </label>
-  <label class="fld">Category
-    <input id="p-category" maxlength="40" value="${esc(p.category||'')}" placeholder="e.g. Food, Transport, Shopping">
-  </label>
+  <label class="fld">Category<select id="p-category">${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<option value="${esc(x)}" ${(p.category||'Others')===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <button class="btn g" type="button" data-a="addCategory">＋ Add custom category</button>
   <label class="row" style="padding:8px 0">
     <input id="p-install" type="checkbox" ${p.install?'checked':''} style="width:22px;height:22px">
     <b>Installment purchase</b>
@@ -1403,8 +1407,7 @@ function readBuy(){
   if(!g('p-amt'))return;
   S.pe.amt=g('p-amt').value;
   S.pe.date=g('p-date').value;
-  S.pe.note=g('p-note').value;
-  S.pe.category=g('p-category')?.value.trim()||'Uncategorised';
+  S.pe.note=g('p-note').value;S.pe.category=g('p-category')?.value||'Others';
   S.pe.install=!!g('p-install')?.checked;
   if(g('p-total'))S.pe.total=g('p-total').value;
   if(g('p-term'))S.pe.term=g('p-term').value;
@@ -1466,16 +1469,7 @@ function forecastView(){
       }
     }
     );
-    S.recurringExpenses.filter(item=>item.active!==false).forEach(item=>{
-      const amount=recurringMonthlyAmount(item);
-      total+=amount;
-      detail.push({
-        name:item.name,
-        card:cardOf(item.card)?.name||'Cash / bank',
-        amount,
-        source:'Recurring expense (monthly equivalent)'
-      });
-    });
+    S.recurringExpenses.filter(item=>item.active!==false).forEach(item=>{const amount=recurringMonthlyAmount(item);total+=amount;detail.push({name:item.name,card:cardOf(item.card)?.name||'Cash / bank',amount,source:'Recurring expense (monthly equivalent)'});});
     buckets.push({
       key,label,total,detail
     }
@@ -1493,20 +1487,12 @@ function forecastView(){
     </div>
     <div class="feature-grid">
     <div class="feature-stat">
-    <small>Projected obligations</small>
+    <small>Projected unpaid total</small>
     <b>${money(all)}</b>
     </div>
     <div class="feature-stat">
     <small>Horizon</small>
     <b>${months} months</b>
-    </div>
-    <div class="feature-stat">
-    <small>Estimated income</small>
-    <b>${S.monthlyIncome>0?money(S.monthlyIncome*months):'Not set'}</b>
-    </div>
-    <div class="feature-stat">
-    <small>Income less obligations</small>
-    <b>${S.monthlyIncome>0?money(S.monthlyIncome*months-all):'Not available'}</b>
     </div>
     </div>${buckets.map(x=>`<div class="forecast-month"><div class="forecast-row"><b>${
     esc(x.label)
@@ -1625,7 +1611,7 @@ function profView(){
   </b><span class="sub">${
     esc(cloudUser.email||'Signed in')
   }
-  </span><div><span class="badge">Cloud sync active</span></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
+  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col">
     <div class="stat">
   <div>
@@ -1655,10 +1641,6 @@ function profView(){
     S.archiveInst.length
   }
   completed installment plans</span><button class="btn g" data-a="archiveOpen">View archive</button></div>`}
- ${creditUtilizationView()}
- ${financialHealthView()}
- ${savingsGoalsView()}
- ${reportView()}
  ${forecastView()}
  ${S.reconOpen?reconView():`<div class="glass pad col"><b style="font-size:18px">Statement reconciliation</b><span class="sub">Compare tracked purchases against the statement issued by your bank.</span><button class="btn g" data-a="reconOpen">Start reconciliation</button>${
     S.reconciliations.length?`<div class="col" style="gap:6px">
@@ -1747,9 +1729,9 @@ function sheet(){
   <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}">
     </label>
     </div>
-  <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit||''}" placeholder="Optional — enter your card limit"></label>
   <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional">
     </label>
+  <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit??''}" placeholder="Enter card limit"></label>
   <div class="sw">${COLORS.map(k=>`<button style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div>
   <span class="sub">Due day falls in the month after the cutoff when it is on or before the cutoff day, otherwise in the same month.</span>
   <div class="col" style="gap:10px">
@@ -1762,11 +1744,11 @@ function sheet(){
 // UI RENDERING AND INTERACTION HANDLERS
 // ─────────────────────────────────────────────────────────────
 function render(){
-  $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='prof'?profView():cardsView();
+  $('#app').innerHTML=S.tab==='cal'?calView():S.tab==='pay'?payView():S.tab==='analytics'?analyticsView():S.tab==='prof'?profView():cardsView();
   $('#tabs').innerHTML=[['cal',
   'Calendar'],
-  ['pay',
-  'Payments'],
+  ['analytics',
+  'Analytics'],
   '+',
   ['cards',
   'Cards'],
@@ -1783,84 +1765,22 @@ function readForm(){
   S.edit.name=g('f-name').value;
   S.edit.cut=+g('f-cut').value;
   S.edit.due=+g('f-due').value;
-  S.edit.limit=Number(g('f-limit')?.value)||0;
-  S.edit.note=g('f-note').value;
+  S.edit.note=g('f-note').value;S.edit.limit=Math.max(0,+g('f-limit')?.value||0);
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;  if(a==='recurringNew'){
-    S.recurringEdit = { name:'', amount:'', frequency:'monthly', nextDate:iso(today), reminderDays:3, category:'', card:null, active:true, history:[] };
-    render();
-    return;
-  }
-  else if(a==='recurringEdit'){
-    const item = S.recurringExpenses.find(entry => entry.id === v);
-    if(item) S.recurringEdit = { ...item, history:[...(item.history || [])] };
-    render();
-    return;
-  }
-  else if(a==='recurringClose'){
-    if(b.classList.contains('scrim') && e.target !== b) return;
-    S.recurringEdit = null;
-    render();
-    return;
-  }
-  else if(a==='recurringSave'){
-    if(saveRecurringExpense()) render();
-    return;
-  }
-  else if(a==='recurringPaid'){
-    markRecurringPaid(v);
-    render();
-    return;
-  }
-  else if(a==='recurringToggle'){
-    const item = S.recurringExpenses.find(entry => entry.id === v);
-    if(item) item.active = item.active === false;
-    save();
-    render();
-    return;
-  }
-  else if(a==='recurringDelete'){
-    if(!confirm('Delete this recurring schedule? Previously logged transactions will remain.')) return;
-    S.recurringExpenses = S.recurringExpenses.filter(entry => entry.id !== v);
-    save();
-    render();
-    return;
-  }
-  else if(a==='goalNew'){
-    S.savingsEdit = { name:'', current:0, target:'' };
-    render();
-    return;
-  }
-  else if(a==='goalEdit'){
-    const goal = S.savingsGoals.find(entry => entry.id === v);
-    if(goal) S.savingsEdit = { ...goal };
-    render();
-    return;
-  }
-  else if(a==='goalClose'){
-    if(b.classList.contains('scrim') && e.target !== b) return;
-    S.savingsEdit = null;
-    render();
-    return;
-  }
-  else if(a==='goalSave'){
-    if(saveSavingsGoal()) render();
-    return;
-  }
-  else if(a==='goalDelete'){
-    if(!S.savingsEdit) return;
-    S.savingsGoals = S.savingsGoals.filter(goal => goal.id !== S.savingsEdit.id);
-    S.savingsEdit = null;
-    save();
-    render();
-    return;
-  }
-  else if(a==='reportExport'){
-    exportMonthlyReport();
-    return;
-  }
-  if(a==='tab'){
+  const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;    if(a==='recurringNew'){S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),reminderDays:3,category:'',card:null,active:true,history:[]};render();return;}
+  else if(a==='recurringEdit'){const item=S.recurringExpenses.find(x=>x.id===v);if(item)S.recurringEdit={...item,history:[...(item.history||[])]};render();return;}
+  else if(a==='recurringClose'){if(b.classList.contains('scrim')&&e.target!==b)return;S.recurringEdit=null;render();return;}
+  else if(a==='recurringSave'){if(saveRecurringExpense())render();return;}
+  else if(a==='recurringPaid'){markRecurringPaid(v);render();return;}
+  else if(a==='recurringToggle'){const item=S.recurringExpenses.find(x=>x.id===v);if(item)item.active=item.active===false;save();render();return;}
+  else if(a==='recurringDelete'){if(!confirm('Delete this recurring schedule? Previously logged transactions will remain.'))return;S.recurringExpenses=S.recurringExpenses.filter(x=>x.id!==v);save();render();return;}
+  else if(a==='goalNew'){S.savingsEdit={name:'',current:0,target:''};render();return;}
+  else if(a==='goalEdit'){const goal=S.savingsGoals.find(x=>x.id===v);if(goal)S.savingsEdit={...goal};render();return;}
+  else if(a==='goalClose'){if(b.classList.contains('scrim')&&e.target!==b)return;S.savingsEdit=null;render();return;}
+  else if(a==='goalSave'){if(saveSavingsGoal())render();return;}
+  else if(a==='goalDelete'){if(!S.savingsEdit)return;S.savingsGoals=S.savingsGoals.filter(x=>x.id!==S.savingsEdit.id);S.savingsEdit=null;save();render();return;}
+if(a==='tab'){
     S.tab=v
   }
   else if(a==='sel'){
@@ -1869,11 +1789,19 @@ document.addEventListener('click',e=>{
   else if(a==='f'){
     S.f=v
   }
+  else if(a==='categoryFilter'){S.categoryFilter=v}
+  else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
   else if(a==='more'){
     S.moreCards=!S.moreCards
   }
   else if(a==='monthExpand'){
     S.monthExpanded=!S.monthExpanded
+  }
+  else if(a==='searchNav'){
+    S.search='';S.tab=v
+  }
+  else if(a==='searchCard'){
+    S.search='';S.f=v;S.tab='cal'
   }
   else if(a==='yr'){
     S.m=new Date(S.m.getFullYear()+ +v,S.m.getMonth(),1)
@@ -1886,7 +1814,7 @@ document.addEventListener('click',e=>{
   }
   else if(a==='edit'){
     S.edit=v==='new'?{
-      name:'',cut:'',due:'',color:COLORS[S.cards.length%COLORS.length],note:''
+      name:'',cut:'',due:'',limit:'',color:COLORS[S.cards.length%COLORS.length],note:''
     }
     :{
       ...S.cards.find(c=>c.id===v)
@@ -1900,7 +1828,7 @@ document.addEventListener('click',e=>{
       alert('Add a card first.');return
     }
     S.pe={
-      card:cardOf(S.f)?S.f:S.cards[0].id,amt:'',date:iso(today),note:''
+      card:cardOf(S.f)?S.f:S.cards[0].id,amt:'',date:iso(today),note:'',category:'Others'
     }
   }
   else if(a==='archiveOpen'){
@@ -1979,7 +1907,7 @@ document.addEventListener('click',e=>{
     }
     else if(q.type==='snapRestore'){
       const snaps=loadExtra('autosnapshots',[]),snap=snaps.at(-1)?.data;if(snap){
-        S.cards=snap.cards||[];S.buys=snap.buys||[];S.inst=snap.inst||[];S.archiveBuys=snap.archiveBuys||[];S.archiveInst=snap.archiveInst||[];S.reconciliations=snap.reconciliations||[];S.recurringExpenses=snap.recurringExpenses||[];S.savingsGoals=snap.savingsGoals||[];S.monthlyIncome=Number(snap.monthlyIncome)||0
+        S.cards=snap.cards||[];S.buys=snap.buys||[];S.inst=snap.inst||[];S.archiveBuys=snap.archiveBuys||[];S.archiveInst=snap.archiveInst||[];S.reconciliations=snap.reconciliations||[]
       }
     }
     S.confirmAction=null;save();render();return
@@ -2086,11 +2014,11 @@ document.addEventListener('click',e=>{
     if(!confirm('Reset all cards and purchases?'))return;S.cards=SEED.map(c=>({
       ...c
     }
-    ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.reconciliations=[];S.recurringExpenses=[];S.savingsGoals=[];S.monthlyIncome=0;S.f='all';save()
+    ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.recurringExpenses=[];S.savingsGoals=[];S.monthlyIncome=0;S.f='all';save()
   }
   else if(a==='exp'){
     const backup={
-      version:4,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,recurringExpenses:S.recurringExpenses,savingsGoals:S.savingsGoals,monthlyIncome:S.monthlyIncome
+      version:4,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,categories:S.categories,customCategories:S.customCategories,recurringExpenses:S.recurringExpenses,savingsGoals:S.savingsGoals,monthlyIncome:S.monthlyIncome
     }
     ;const u=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{
       type:'application/json'
@@ -2113,7 +2041,7 @@ document.addEventListener('click',e=>{
             at:new Date().toISOString(),data:pre
           }
           );localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)));if(!Array.isArray(j)){
-            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.recurringExpenses=Array.isArray(j.recurringExpenses)?j.recurringExpenses:[];S.savingsGoals=Array.isArray(j.savingsGoals)?j.savingsGoals:[];S.monthlyIncome=Number(j.monthlyIncome)||0
+            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.categories=Array.isArray(j.categories)?j.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(j.customCategories)?j.customCategories:[];S.recurringExpenses=Array.isArray(j.recurringExpenses)?j.recurringExpenses:[];S.savingsGoals=Array.isArray(j.savingsGoals)?j.savingsGoals:[];S.monthlyIncome=Number(j.monthlyIncome)||0
           }
           S.cards=d.map(c=>({
             id:c.id||'c'+Math.random().toString(36).slice(2),name:c.name,cut:+c.cut,due:+c.due,color:c.color||COLORS[0],note:c.note||''
@@ -2132,14 +2060,11 @@ document.addEventListener('click',e=>{
 }
 );
 document.addEventListener('input',e=>{
-  if(e.target.id === 'report-month'){
-    S.reportMonth = e.target.value || iso(today).slice(0,7);
-    render();
-    return;
-  }
-  if(e.target.id === 'monthly-income'){
-    S.monthlyIncome = Math.max(0, Number(e.target.value) || 0);
-    save();
+  if(e.target.id==='monthly-income'){S.monthlyIncome=Math.max(0,Number(e.target.value)||0);save();return;}
+  if(e.target.id==='home-search-input'){
+    S.search=e.target.value;
+    const results=document.getElementById('home-search-results');
+    if(results)results.innerHTML=searchSuggestions(S.search);
     return;
   }
   if(e.target.id==='pf-name'){
@@ -2161,6 +2086,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='forecastMonths'){
     S.forecastMonths=+e.target.value;render()
   }
+  else if(e.target.id==='analyticsMonth'){S.analyticsMonth=e.target.value||iso(today).slice(0,7);render()}
   else if(e.target.id==='reconCard'){
     S.reconCard=e.target.value
   }
@@ -2184,6 +2110,16 @@ document.addEventListener('change',e=>{
   }
 }
 );
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+    if(S.tab!=='cal'){S.tab='cal';render();}
+    e.preventDefault();document.getElementById('home-search-input')?.focus();
+  }
+  if(e.key==='Escape'&&document.activeElement?.id==='home-search-input'){
+    S.search='';const input=document.getElementById('home-search-input');if(input)input.value='';
+    const results=document.getElementById('home-search-results');if(results)results.innerHTML='';input?.blur();
+  }
+});
 // Touch swipe navigation on the calendar grid (horizontal gestures only).
 let swipeX=null,swipeY=null;
 document.addEventListener('touchstart',e=>{
@@ -2298,7 +2234,10 @@ document.getElementById('auth-google').onclick=async()=>{
   authMsg('Redirecting to Google…');
   const {error}=await cloudClient.auth.signInWithOAuth({
     provider:'google',
-    options:{redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}
+    options:{
+      redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/',
+      queryParams:{prompt:'select_account'}
+    }
   });
   if(error)authMsg(error.message);
 };
