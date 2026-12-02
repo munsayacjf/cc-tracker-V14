@@ -111,6 +111,53 @@ let pendingCloudRecord=null;
 let pendingLegacyPayload=null;
 let localSaveTimer=null;
 
+const DEVICE_KEY_DB="cc-tracker-device-keys";
+function openDeviceKeyDb(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(DEVICE_KEY_DB,1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("keys");
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function getRememberedDeviceKey(userId){
+  try{
+    const db=await openDeviceKeyDb();
+    return await new Promise((resolve,reject)=>{
+      const request=db.transaction("keys","readonly").objectStore("keys").get(userId);
+      request.onsuccess=()=>{db.close();resolve(request.result?.key||null);};
+      request.onerror=()=>{db.close();reject(request.error);};
+    });
+  }catch(error){console.warn("Device key lookup unavailable",error);return null;}
+}
+async function rememberDeviceKey(userId,key){
+  try{
+    const db=await openDeviceKeyDb();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction("keys","readwrite");
+      tx.objectStore("keys").put({key,savedAt:Date.now()},userId);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error);
+      tx.onabort=()=>reject(tx.error);
+    });
+    db.close();
+    return true;
+  }catch(error){console.warn("Could not remember this device key",error);return false;}
+}
+async function forgetDeviceKey(userId){
+  try{
+    const db=await openDeviceKeyDb();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction("keys","readwrite");
+      tx.objectStore("keys").delete(userId);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error);
+    });
+    db.close();
+  }catch(error){console.warn("Could not clear device key",error);}
+}
+
+
 const ENCRYPTION_VERSION=1;
 const PBKDF2_ITERATIONS=600000;
 const encoder=new TextEncoder();
@@ -297,7 +344,26 @@ async function loadCloudForUser(user){
     if(stored&&stored.__ccEncrypted){
       pendingCloudUser=user;
       pendingCloudRecord=stored;
-      showEncryptionPanel("unlock");
+      const deviceKey=await getRememberedDeviceKey(user.id);
+      if(deviceKey){
+        try{
+          const payload=await decryptObject(stored,deviceKey);
+          activeDataKey=deviceKey;
+          activeEnvelopeSalt=stored.salt;
+          activeRecoveryEnvelope=stored.recovery;
+          hydratePayload(payload);
+          encryptionReady=true;
+          cloudReady=true;
+          hideEncryptionPanel();
+          showAuth(false);
+          render();
+          return;
+        }catch(deviceUnlockError){
+          console.warn("Saved device key could not unlock this account",deviceUnlockError);
+          await forgetDeviceKey(user.id);
+        }
+      }
+      showEncryptionPanel("unlock","This device needs to be unlocked once. After that, Google sign-in will open your tracker automatically on this device.");
       return;
     }
     if(stored){
@@ -336,6 +402,7 @@ async function completeEncryptionSetup(){
   activeRecoveryKey=created.recoveryKey;
   hydratePayload(payload);
   await persistEncryptedPayload(payload);
+  await rememberDeviceKey(pendingCloudUser.id,activeDataKey);
   const recovery=document.getElementById("encryption-recovery-result");
   document.getElementById("encryption-recovery-value").textContent=activeRecoveryKey;
   recovery.hidden=false;
@@ -374,6 +441,7 @@ async function unlockExistingEnvelope(recoveryMode){
     activeEnvelopeSalt=pendingCloudRecord.salt;
     activeRecoveryEnvelope=pendingCloudRecord.recovery;
     hydratePayload(unlocked.payload);
+    await rememberDeviceKey(pendingCloudUser.id,activeDataKey);
     encryptionReady=true;
     cloudReady=true;
     hideEncryptionPanel();
@@ -2682,11 +2750,8 @@ document.addEventListener('input',e=>{
     return;
   }
   if(e.target.id==='pf-name'){
-    S.name=e.target.value;try{
-      localStorage.setItem(KEY+'.name',S.name)
-    }
-    catch(x){
-    }
+    S.name=e.target.value;
+    if(cloudUser&&encryptionReady)save();
     const a=document.getElementById('av');if(a)a.textContent=(S.name.trim().charAt(0).toUpperCase()||'?');return
   }
   if(S.pe&&e.target.id&&e.target.id.startsWith('p-')){
