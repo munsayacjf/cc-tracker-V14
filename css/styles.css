@@ -2110,3 +2110,28 @@ h1 {
     text-align: left;
   }
 }
+
+
+/* Group upcoming payments by due month */
+.upcoming-payment-month + .upcoming-payment-month {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.upcoming-payment-month-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0 6px;
+}
+.upcoming-payment-month-heading b {
+  font-size: 14px;
+}
+.upcoming-payment-month-heading strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.upcoming-payment-month .upcoming-payment-row:first-of-type {
+  border-top: 0;
+}
