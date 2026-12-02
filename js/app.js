@@ -209,6 +209,7 @@ function saveLocalOnly(){
       const encrypted=await encryptObject(trackerPayload(),activeDataKey);
       localStorage.setItem(KEY+".encrypted",JSON.stringify(encrypted));
       [KEY,KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome"].forEach(key=>localStorage.removeItem(key));
+      localStorage.removeItem(KEY+".autosnapshots");
     }catch(error){
       S.storageError="Encrypted browser save failed";
     }
@@ -2637,8 +2638,7 @@ if(a==='tab'){
           if(backup.format!=='cc-tracker-encrypted-backup'||!backup.salt||!backup.iv||!backup.ciphertext){
             throw new Error('This is not an encrypted V14 backup.');
           }
-          const unlocked=await unlockEnvelope(backup,document.getElementById('encryption-password').value,false);
-          const payload=unlocked.payload;
+          const payload=await decryptObject(backup,activeDataKey);
           if(!payload||!Array.isArray(payload.cards)||!Array.isArray(payload.buys)||!Array.isArray(payload.inst)){
             throw new Error('The backup data is incomplete or invalid.');
           }
