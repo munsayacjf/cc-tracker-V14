@@ -380,6 +380,7 @@ const S={
   )(),
   moreCards:false,
   monthExpanded:false,
+  search:'',
   instExpanded:{
   }
   ,
@@ -421,6 +422,19 @@ const ICON={
   cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>'
 }
 ;
+function searchSuggestions(query){
+  const q=query.trim().toLowerCase();
+  const pages=[{label:'Calendar',detail:'Cutoff dates and payment schedule',tab:'cal'},{label:'Payments',detail:'Upcoming bills and installments',tab:'pay'},{label:'Cards',detail:'Manage your credit cards',tab:'cards'},{label:'Profile',detail:'Account, backup and settings',tab:'prof'}];
+  const pageMatches=pages.filter(p=>!q||p.label.toLowerCase().includes(q)||p.detail.toLowerCase().includes(q));
+  const cardMatches=S.cards.filter(c=>q&&c.name.toLowerCase().includes(q)).slice(0,4);
+  const transactionMatches=S.buys.filter(b=>{const c=cardOf(b.card);return q&&c&&(String(b.note||'').toLowerCase().includes(q)||c.name.toLowerCase().includes(q)||String(b.date).includes(q));}).slice(-4).reverse();
+  const results=[];
+  pageMatches.slice(0,4).forEach(p=>results.push('<button class="search-result" data-a="searchNav" data-v="'+p.tab+'"><span class="search-result-icon">↗</span><span><b>'+p.label+'</b><small>'+p.detail+'</small></span></button>'));
+  cardMatches.forEach(c=>results.push('<button class="search-result" data-a="searchCard" data-v="'+c.id+'"><i class="dot" style="background:'+c.color+'"></i><span><b>'+esc(c.name)+'</b><small>Open this card calendar</small></span></button>'));
+  transactionMatches.forEach(b=>{const c=cardOf(b.card);results.push('<button class="search-result" data-a="searchNav" data-v="pay"><span class="search-result-icon">₱</span><span><b>'+esc(b.note||c.name)+'</b><small>'+esc(c.name)+' · '+esc(b.date)+' · '+money(+b.amt||0)+'</small></span></button>');});
+  if(!q)return '';
+  return results.length?results.join(''):'<div class="search-empty">No matching pages, cards, or transactions.</div>';
+}
 function calView(){
   const y=S.m.getFullYear(),
   mo=S.m.getMonth(),
@@ -477,6 +491,11 @@ function calView(){
   </div>`:''}`:'');
   const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
   const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
+  const spending=S.buys.filter(b=>b.date.startsWith(monthKey)&&cardOf(b.card)&&(!fc||b.card===fc.id));
+  const totalSpent=spending.reduce((sum,b)=>sum+(+b.amt||0),0);
+  const monthLabel=MO[mo]+' '+y;
+  const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
+  const firstName=(S.name.trim()||cloudUser?.user_metadata?.full_name||cloudUser?.email?.split('@')[0]||'').trim().split(/\s+/)[0];
   let hero='';
   if(fc){
     const selected=stmt(fc,S.sel),
@@ -526,20 +545,16 @@ function calView(){
     <span class="sub">${daysToCut>=0?daysToCut+' days until cutoff':'Cutoff passed for this statement'}. Select another date to see its payment outcome.</span>
     </div>`;
   }
-  return `<div class="col" style="gap:6px">
-    <h1 style="font-size:27px">Welcome back${S.name.trim()?`,
-  ${
-    esc(S.name.trim().split(/\s+/)[0])
-  }
-  `:''} 👋</h1>
-    <span class="sub">Here’s what’s coming up with your cards.</span>
-    </div>
-    <div class="head" style="align-items:center;margin-top:8px">
-    <div class="col" style="gap:3px">
-    <h1 style="font-size:21px">Calendar</h1>
-    <span class="sub">Upcoming payments at a glance</span>
-    </div>
-    </div>
+  return `<section class="home-top">
+    <div class="home-greeting"><div class="home-greeting-copy"><span class="sub">${greeting},</span><h1>${esc(firstName||'Welcome')} <span aria-hidden="true">👋</span></h1></div>
+      <button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div>
+    <div class="home-search"><span class="home-search-icon" aria-hidden="true">⌕</span>
+      <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
+      <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
+  </section>
+  <section class="spending-hero"><div class="spending-hero-top"><span>${monthLabel}</span><span class="spending-live-dot"></span></div>
+    <span class="spending-label">Total Spending</span><strong class="spending-total">${money(totalSpent)}</strong>
+    <div class="spending-meta"><span class="spending-meta-pill">${spending.length} transaction${spending.length===1?'':'s'}</span><span>${fc?esc(fc.name):S.cards.length+' cards'} included</span></div></section>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
@@ -1154,6 +1169,12 @@ document.addEventListener('click',e=>{
   else if(a==='monthExpand'){
     S.monthExpanded=!S.monthExpanded
   }
+  else if(a==='searchNav'){
+    S.search='';S.tab=v
+  }
+  else if(a==='searchCard'){
+    S.search='';S.f=v;S.tab='cal'
+  }
   else if(a==='yr'){
     S.m=new Date(S.m.getFullYear()+ +v,S.m.getMonth(),1)
   }
@@ -1411,6 +1432,12 @@ document.addEventListener('click',e=>{
 }
 );
 document.addEventListener('input',e=>{
+  if(e.target.id==='home-search-input'){
+    S.search=e.target.value;
+    const results=document.getElementById('home-search-results');
+    if(results)results.innerHTML=searchSuggestions(S.search);
+    return;
+  }
   if(e.target.id==='pf-name'){
     S.name=e.target.value;try{
       localStorage.setItem(KEY+'.name',S.name)
@@ -1453,6 +1480,16 @@ document.addEventListener('change',e=>{
   }
 }
 );
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+    if(S.tab!=='cal'){S.tab='cal';render();}
+    e.preventDefault();document.getElementById('home-search-input')?.focus();
+  }
+  if(e.key==='Escape'&&document.activeElement?.id==='home-search-input'){
+    S.search='';const input=document.getElementById('home-search-input');if(input)input.value='';
+    const results=document.getElementById('home-search-results');if(results)results.innerHTML='';input?.blur();
+  }
+});
 // Touch swipe navigation on the calendar grid (horizontal gestures only).
 let swipeX=null,swipeY=null;
 document.addEventListener('touchstart',e=>{
