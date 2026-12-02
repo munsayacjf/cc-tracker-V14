@@ -985,7 +985,7 @@ function profView(){
   </b><span class="sub">${
     esc(cloudUser.email||'Signed in')
   }
-  </span><span class="badge">Cloud sync active</span></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
+  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col">
     <div class="stat">
   <div>
