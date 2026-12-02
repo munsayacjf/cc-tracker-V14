@@ -201,6 +201,9 @@ async function unlockEnvelope(envelope,password,recoveryMode){
 function setEncryptionError(message){
   document.getElementById("encryption-error").textContent=message;
 }
+function purgePlaintextLocalData(){
+  [KEY,KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome",KEY+".autosnapshots"].forEach(key=>localStorage.removeItem(key));
+}
 function saveLocalOnly(){
   if(!cloudUser||!encryptionReady||!activeDataKey)return;
   clearTimeout(localSaveTimer);
@@ -228,6 +231,7 @@ function hydratePayload(d){
   S.savingsGoals=Array.isArray(d.savingsGoals)?d.savingsGoals:[];
   S.monthlyIncome=Number(d.monthlyIncome)||0;
   S.name=d.name||"";
+  purgePlaintextLocalData();
   encryptionReady=true;
   saveLocalOnly();
 }
