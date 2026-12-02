@@ -1239,6 +1239,13 @@ function upcomingPaymentsData(selectedCard) {
     return entries;
   }).sort((a, b) => a.dueDate - b.dueDate);
 }
+function upcomingPaymentsTotal(selectedCard) {
+  return upcomingPaymentsData(selectedCard).reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0
+  );
+}
+
 function upcomingPaymentsView(selectedCard) {
   const entries = upcomingPaymentsData(selectedCard);
   const total = entries.reduce((sum, item) => sum + item.amount, 0);
