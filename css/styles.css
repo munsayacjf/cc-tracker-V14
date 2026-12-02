@@ -1772,3 +1772,76 @@ h1 {
 
 /* Recurring expenses — compact V14 styling */
 .recurring-panel{gap:14px}.recurring-row{display:flex;align-items:center;gap:9px;padding:12px 0;border-top:1px solid var(--line);min-width:0}.recurring-row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.recurring-row .t b{font-size:14px}.recurring-row .t i,.recurring-row .t small{font-style:normal;font-size:11px;color:var(--sub);overflow-wrap:anywhere}.recurring-row .r{gap:4px;min-width:76px}.recurring-row .r b{font-size:13px}.recurring-row .paid-toggle{padding:7px 9px;font-size:11px}.recurring-mark{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;background:rgba(0,122,255,.12);color:var(--blue);font-size:18px}.recurring-panel .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet select{width:100%;min-height:46px;padding:12px 14px;border-radius:12px;background:rgba(120,120,128,.12);font:inherit;color:var(--ink);border:0}@media(max-width:390px){.recurring-row{gap:6px}.recurring-row .paid-toggle{padding:6px 7px;font-size:10px}.recurring-row .r{min-width:64px}.recurring-row .t b{font-size:13px}}
+
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   FINANCIAL FEATURES — RECURRING EXPENSES, GOALS, HEALTH AND REPORTS
+   ───────────────────────────────────────────────────────────────────────────── */
+.recurring-manage-list {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.recurring-manage-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.recurring-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.savings-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.goal-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(120, 120, 128, .15);
+}
+.goal-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+}
+.health-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 15px;
+  border-radius: 16px;
+  background: rgba(120, 120, 128, .1);
+}
+.health-score strong {
+  font-size: 38px;
+  line-height: 1;
+}
+.health-score span {
+  color: var(--sub);
+  font-size: 12px;
+}
+.report-category {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.recurring-item .r {
+  gap: 6px;
+}
+@media (max-width: 380px) {
+  .recurring-actions .paid-toggle {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .health-score {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
