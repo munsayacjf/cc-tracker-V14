@@ -563,7 +563,7 @@ function calView(){
   </section>
   <section class="spending-hero"><div class="spending-hero-top"><span>${monthLabel}</span><span class="spending-live-dot"></span></div>
     <span class="spending-label">Total Spending</span><strong class="spending-total">${money(totalSpent)}</strong>
-    <div class="spending-meta"><span class="spending-meta-pill">${spending.length} transaction${spending.length===1?'':'s'}</span><span>${fc?esc(fc.name):S.cards.length+' cards'} included</span></div></section>
+    <div class="spending-meta"><span class="spending-meta-pill">${spendingCount} transaction${spendingCount===1?'':'s'}</span><span>${fc?esc(fc.name):S.cards.length+' cards'} included</span></div></section>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
