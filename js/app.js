@@ -1174,70 +1174,126 @@ function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases) {
 
 function upcomingPaymentsData(selectedCard) {
   const purchases = [...S.buys, ...S.archiveBuys];
-  return (selectedCard ? [selectedCard] : S.cards).map(card => {
+  const cards = selectedCard ? [selectedCard] : S.cards;
+
+  return cards.flatMap(card => {
     const statement = stmt(card, today);
     const previousCutoff = mk(statement.s.getFullYear(), statement.s.getMonth() - 1, card.cut);
-    const cycleStart = new Date(previousCutoff.getFullYear(), previousCutoff.getMonth(), previousCutoff.getDate() + 1);
+    const cycleStart = new Date(
+      previousCutoff.getFullYear(),
+      previousCutoff.getMonth(),
+      previousCutoff.getDate() + 1
+    );
+
     const cyclePurchases = purchases.filter(buy => {
       const date = pd(buy.date);
       return buy.card === card.id && date >= cycleStart && date <= statement.s;
     });
-    return {
-      card,
-      amount: cyclePurchases.reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0),
-      dueDate: statement.due,
-      count: cyclePurchases.length
-    };
-  }).filter(item => item.amount > 0).sort((a, b) => a.dueDate - b.dueDate);
-}
-function upcomingPaymentsTotal(selectedCard) {
-  return upcomingPaymentsData(selectedCard).reduce((sum, item) => sum + item.amount, 0);
+
+    const entries = [];
+    const purchaseAmount = cyclePurchases.reduce(
+      (sum, buy) => sum + (Number(buy.amt) || 0),
+      0
+    );
+
+    if (purchaseAmount > 0) {
+      entries.push({
+        card,
+        amount: purchaseAmount,
+        dueDate: statement.due,
+        purchaseCount: cyclePurchases.length,
+        installmentCount: 0,
+        type: "purchase"
+      });
+    }
+
+    S.inst.filter(plan => plan.card === card.id).forEach(plan => {
+      const schedule = installmentMonths(plan);
+      const paid = Array.isArray(plan.paidMonths) ? plan.paidMonths : [];
+      const nextIndex = schedule.findIndex((date, index) => !paid[index]);
+      if (nextIndex < 0) return;
+
+      const monthly = Number(plan.monthly)
+        || (Number(plan.totalPayable) || Number(plan.total)) / Math.max(1, Number(plan.term));
+      if (!(monthly > 0)) return;
+
+      const installmentDate = schedule[nextIndex];
+      const installmentDue = stmt(card, installmentDate).due;
+      const existing = entries.find(entry => +entry.dueDate === +installmentDue);
+
+      if (existing) {
+        existing.amount += monthly;
+        existing.installmentCount += 1;
+      } else {
+        entries.push({
+          card,
+          amount: monthly,
+          dueDate: installmentDue,
+          purchaseCount: 0,
+          installmentCount: 1,
+          type: "installment"
+        });
+      }
+    });
+
+    return entries;
+  }).sort((a, b) => a.dueDate - b.dueDate);
 }
 function upcomingPaymentsView(selectedCard) {
-  const cards = upcomingPaymentsData(selectedCard);
-  const total = cards.reduce((sum, item) => sum + item.amount, 0);
-  const next = cards[0];
+  const entries = upcomingPaymentsData(selectedCard);
+  const total = entries.reduce((sum, item) => sum + item.amount, 0);
+  const next = entries[0];
   const expanded = S.upcomingPaymentsExpanded;
-  const rows = cards.map(item => `
-    <div class="upcoming-payment-row">
-      <div class="upcoming-payment-card">
-        <span class="dot" style="background:${item.card.color}"></span>
-        <div>
-          <b>${esc(item.card.name)}</b>
-          <span>Due ${fd(item.dueDate)} · ${item.count} purchase${item.count === 1 ? '' : 's'}</span>
+  const cardCount = new Set(entries.map(item => item.card.id)).size;
+
+  const rows = entries.map(item => {
+    const details = [
+      item.purchaseCount ? item.purchaseCount + " purchase" + (item.purchaseCount === 1 ? "" : "s") : "",
+      item.installmentCount ? item.installmentCount + " installment" + (item.installmentCount === 1 ? "" : "s") : ""
+    ].filter(Boolean).join(" + ");
+
+    return `
+      <div class="upcoming-payment-row">
+        <div class="upcoming-payment-card">
+          <span class="dot" style="background:${item.card.color}"></span>
+          <div>
+            <b>${esc(item.card.name)}</b>
+            <span>Due ${fd(item.dueDate)} · ${details}</span>
+          </div>
         </div>
+        <strong>${money(item.amount)}</strong>
       </div>
-      <strong>${money(item.amount)}</strong>
-    </div>
-  `).join('');
+    `;
+  }).join("");
 
   return `
     <section class="upcoming-payments">
       <div class="upcoming-payments-summary">
         <div>
           <b>Upcoming Payments</b>
-          <span>${cards.length} card${cards.length === 1 ? '' : 's'} with logged purchases</span>
+          <span>${cardCount} card${cardCount === 1 ? "" : "s"} with upcoming payments</span>
         </div>
-        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? 'true' : 'false'}">
-          <span>${next ? 'Next: ' + esc(next.card.name) + ' · ' + fd(next.dueDate) : 'No upcoming payments'}</span>
-          <i class="chev">${expanded ? '⌃' : '⌄'}</i>
+        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? "true" : "false"}">
+          <span>${next ? "Next: " + esc(next.card.name) + " · " + fd(next.dueDate) : "No upcoming payments"}</span>
+          <i class="chev">${expanded ? "⌃" : "⌄"}</i>
         </button>
       </div>
       ${expanded ? `
         <div class="upcoming-payments-list">
-          ${rows || '<div class="upcoming-payments-empty">No purchases in the active statement cycles.</div>'}
-          ${cards.length ? `
+          ${rows || '<div class="upcoming-payments-empty">No upcoming card payments or installments.</div>'}
+          ${entries.length ? `
             <div class="upcoming-payments-total">
               <span>Estimated total to pay</span>
               <strong>${money(total)}</strong>
             </div>
-            <span class="upcoming-payments-note">Estimated from logged purchases · Each card has its own due date.</span>
-          ` : ''}
+            <span class="upcoming-payments-note">Includes active-cycle purchases and the next unpaid installment for each plan.</span>
+          ` : ""}
         </div>
-      ` : ''}
+      ` : ""}
     </section>
   `;
 }
+
 function calView(){
   const y=S.m.getFullYear(),
   mo=S.m.getMonth(),
@@ -1384,7 +1440,7 @@ function calView(){
     <span class="spending-label">Estimated statement total</span>
     <strong class="spending-total">${money(upcomingPaymentsTotal(fc))}</strong>
     <div class="spending-meta">
-      <span class="spending-meta-pill">${upcomingPaymentsData(fc).length} card${upcomingPaymentsData(fc).length === 1 ? '' : 's'} with purchases</span>
+      <span class="spending-meta-pill">${new Set(upcomingPaymentsData(fc).map(item => item.card.id)).size} card${upcomingPaymentsData(fc).length === 1 ? '' : 's'} with purchases</span>
       <span>Due dates vary by card</span>
     </div>
   </section>
