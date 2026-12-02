@@ -1346,12 +1346,12 @@ h1 {
 }
 
 #auth-cover .auth-card-stack.cards-scattered img.auth-card-art--bdo{
-  transform:translate(calc(-50% - 76px),-30px) rotate(-10deg) scale(.94);
+  transform:translate(calc(-50% - 76px),-55px) rotate(-10deg) scale(.94);
   animation:auth-float-bdo 6.8s ease-in-out 1.35s infinite;
 }
 
 #auth-cover .auth-card-stack.cards-scattered img.auth-card-art--unionbank{
-  transform:translate(calc(-50% + 76px),-42px) rotate(10deg) scale(.96);
+  transform:translate(calc(-50% + 76px),-67px) rotate(10deg) scale(.96);
   animation:auth-float-unionbank 7.2s ease-in-out 1.6s infinite;
 }
 
@@ -1366,13 +1366,13 @@ h1 {
 }
 
 @keyframes auth-float-bdo{
-  0%,100%{transform:translate(calc(-50% - 76px),-30px) rotate(-10deg) scale(.94)}
-  50%{transform:translate(calc(-50% - 76px),-38px) rotate(-10deg) scale(.94)}
+  0%,100%{transform:translate(calc(-50% - 76px),-55px) rotate(-10deg) scale(.94)}
+  50%{transform:translate(calc(-50% - 76px),-63px) rotate(-10deg) scale(.94)}
 }
 
 @keyframes auth-float-unionbank{
-  0%,100%{transform:translate(calc(-50% + 76px),-42px) rotate(10deg) scale(.96)}
-  50%{transform:translate(calc(-50% + 76px),-34px) rotate(10deg) scale(.96)}
+  0%,100%{transform:translate(calc(-50% + 76px),-67px) rotate(10deg) scale(.96)}
+  50%{transform:translate(calc(-50% + 76px),-59px) rotate(10deg) scale(.96)}
 }
 
 @keyframes auth-float-rcbc{
@@ -1480,13 +1480,13 @@ h1 {
 }
 
 @keyframes auth-float-bdo-mobile{
-  0%,100%{transform:translate(calc(-50% - 62px),-25px) rotate(-9deg) scale(.94)}
-  50%{transform:translate(calc(-50% - 62px),-32px) rotate(-9deg) scale(.94)}
+  0%,100%{transform:translate(calc(-50% - 62px),-55px) rotate(-9deg) scale(.94)}
+  50%{transform:translate(calc(-50% - 62px),-63px) rotate(-9deg) scale(.94)}
 }
 
 @keyframes auth-float-unionbank-mobile{
-  0%,100%{transform:translate(calc(-50% + 62px),-36px) rotate(9deg) scale(.96)}
-  50%{transform:translate(calc(-50% + 62px),-29px) rotate(9deg) scale(.96)}
+  0%,100%{transform:translate(calc(-50% + 62px),-67px) rotate(9deg) scale(.96)}
+  50%{transform:translate(calc(-50% + 62px),-59px) rotate(9deg) scale(.96)}
 }
 
 @keyframes auth-float-rcbc-mobile{
