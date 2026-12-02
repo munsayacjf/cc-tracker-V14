@@ -1,8 +1,38 @@
 const FRESH_MODE=new URLSearchParams(location.search).get('fresh')==='1';
-const KEY='cardcalendar.v1'+(FRESH_MODE?'.fresh':'') ,MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const STORAGE_BASE='cardcalendar.v1'+(FRESH_MODE?'.fresh':'');
+let KEY=STORAGE_BASE+'.guest';
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const SUPABASE_URL='https://mmtprogptncshnvojugb.supabase.co', SUPABASE_KEY='sb_publishable_yv-2MeHVPZubGiviOnCDEw_ovPzvQnm';
 const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
+
+function setAccountStorageScope(userId){
+  KEY=STORAGE_BASE+(userId?'.user.'+userId:'.guest');
+}
+
+function resetTrackerForAccount(user){
+  S.cards=[];
+  S.buys=[];
+  S.inst=[];
+  S.archiveBuys=[];
+  S.archiveInst=[];
+  S.reconciliations=[];
+  S.categories=DEFAULT_CATEGORIES.slice();
+  S.customCategories=[];
+  S.recurringExpenses=[];
+  S.savingsGoals=[];
+  S.monthlyIncome=0;
+  S.name=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.given_name||'';
+  S.backupLast=null;
+  S.reconCard=null;
+  S.reconDate='';
+  S.reconTotal='';
+  S.reconCsv=[];
+  S.reconChecks={};
+  S.upcomingPaymentsMonths={};
+  S.upcomingPaymentsCards={};
+  saveLocalOnly();
+}
 // ─────────────────────────────────────────────────────────────
 // SUPABASE AUTHENTICATION AND CLOUD SYNC
 // ─────────────────────────────────────────────────────────────
@@ -136,6 +166,7 @@ function scheduleCloudSave(){
 }
 async function loadCloudForUser(user){
   cloudUser=user;
+  setAccountStorageScope(user.id);
   authMsg('Loading your cloud data…');
   showAuth(true);
   try{
@@ -149,15 +180,7 @@ async function loadCloudForUser(user){
       hydratePayload(data.data)
     }
     else{
-      S.cards=[];
-      S.buys=[];
-      S.inst=[];
-      S.archiveBuys=[];
-      S.archiveInst=[];
-      S.reconciliations=[];
-      S.categories=DEFAULT_CATEGORIES.slice();S.customCategories=[];
-      S.name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.given_name||'';
-      saveLocalOnly();
+      resetTrackerForAccount(user);
       const{
         error:upErr
       }
@@ -2587,6 +2610,8 @@ document.addEventListener('click',async event=>{
     await cloudClient.auth.signOut();
     cloudUser=null;
     cloudReady=false;
+    setAccountStorageScope(null);
+    resetTrackerForAccount(null);
     setAuthStep('email');
     showAuth(true);
     authNotice('Signed out','You have safely signed out of your account.','success');
@@ -2597,6 +2622,8 @@ cloudClient.auth.onAuthStateChange(async(event,session)=>{
   if(event==='SIGNED_OUT'){
     cloudUser=null;
     cloudReady=false;
+    setAccountStorageScope(null);
+    resetTrackerForAccount(null);
     setAuthStep('email');
     showAuth(true);
   }else if(session && event==='SIGNED_IN' && !cloudReady){
