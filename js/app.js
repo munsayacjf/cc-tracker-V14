@@ -1463,10 +1463,10 @@ function calView(){
   </section>
   <section class="spending-hero bills-summary">
     <div class="spending-hero-top">
-      <span>Total to pay · ${fc ? esc(fc.name) : 'All cards'}</span>
+      <span>Total to pay · ${fc ? esc(fc.name) + ' · ' : ''}${new Date(today.getFullYear(), today.getMonth(), 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</span>
       <span class="spending-live-dot"></span>
     </div>
-    <span class="spending-label">Estimated statement total</span>
+    <span class="spending-label">Due this month</span>
     <strong class="spending-total">${money(upcomingPaymentsTotal(fc))}</strong>
     <div class="spending-meta">
       <span class="spending-meta-pill">${upcomingPaymentsCurrentMonthCount(fc)} card${upcomingPaymentsCurrentMonthCount(fc) === 1 ? '' : 's'} due this month</span>
