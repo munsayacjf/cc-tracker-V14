@@ -89,7 +89,8 @@ h1 {
 .row {
   display:flex;
   align-items:center;
-  gap:10px
+  gap:10px;
+  justify-content:space-between;
 }
 .sp {
   flex:1
@@ -1387,36 +1388,265 @@ h1 {
 }
 
 /* HOME DASHBOARD REDESIGN — header, search and monthly spending summary */
-.home-top{display:flex;flex-direction:column;gap:18px}
-.home-greeting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 0}
-.home-greeting-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.home-greeting-copy .sub{font-size:14px}
-.home-greeting-copy h1{font-size:27px;line-height:1.08;letter-spacing:-.7px}
-.profile-shortcut{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);box-shadow:0 5px 18px rgba(0,0,0,.06)}
-.profile-shortcut svg{width:21px;height:21px}
-.home-search{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:rgba(255,255,255,.72);box-shadow:0 7px 24px rgba(0,0,0,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
-.home-search-icon{font-size:28px;line-height:1;color:#62626b;transform:rotate(-20deg)}
-.home-search input{width:100%;min-width:0;height:50px;font-size:14px;background:transparent}
-.home-search input::placeholder{color:#8e8e93}
-.home-search kbd{flex:none;padding:5px 7px;border-radius:8px;background:rgba(120,120,128,.1);color:#777780;font-size:11px}
-.search-results{position:absolute;top:calc(100% + 8px);left:0;right:0;display:flex;flex-direction:column;gap:2px;padding:7px;border:1px solid rgba(255,255,255,.9);border-radius:16px;background:rgba(250,250,252,.97);box-shadow:0 14px 35px rgba(0,0,0,.13);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.search-results:empty{display:none}
-.search-result{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border-radius:11px;text-align:left}
-.search-result:active{background:rgba(120,120,128,.12)}
-.search-result>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
-.search-result b{font-size:13px;font-weight:600}
-.search-result small{font-size:11px;color:var(--sub)}
-.search-result-icon{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;background:rgba(120,120,128,.12);font-size:16px}
-.search-empty{padding:12px;font-size:12px;color:var(--sub);text-align:center}
-.spending-hero{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:24px;background:linear-gradient(135deg,#202126,#111216);color:#fff;box-shadow:0 14px 30px rgba(18,20,27,.16)}
-.spending-hero-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;color:rgba(255,255,255,.72);font-size:12px}
-.spending-live-dot{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 0 4px rgba(52,199,89,.13)}
-.spending-label{font-size:14px;color:rgba(255,255,255,.65)}
-.spending-total{font-size:clamp(30px,8vw,40px);line-height:1.08;letter-spacing:-1.2px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.spending-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;color:rgba(255,255,255,.68);font-size:12px}
-.spending-meta-pill{padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff}
-@media(min-width:700px){.app{max-width:620px;padding-left:22px;padding-right:22px}.home-greeting-copy h1{font-size:30px}.spending-hero{padding:24px}}
-@media(max-width:360px){.home-greeting-copy h1{font-size:24px}.home-search{gap:7px;padding:0 11px}.home-search input{font-size:12px}.home-search kbd{display:none}.spending-hero{padding:17px}}
+.home-top {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.home-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+
+.home-greeting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.home-greeting-copy .sub {
+  font-size: 14px;
+}
+
+.home-greeting-copy h1 {
+  font-size: 27px;
+  line-height: 1.08;
+  letter-spacing: -.7px;
+}
+
+.profile-shortcut {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .06);
+}
+
+.profile-shortcut svg {
+  width: 21px;
+  height: 21px;
+}
+
+.home-search {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 7px 24px rgba(0, 0, 0, .045);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.home-search-icon {
+  font-size: 28px;
+  line-height: 1;
+  color: #62626b;
+  transform: rotate(-20deg);
+}
+
+.home-search input {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  font-size: 14px;
+  background: transparent;
+}
+
+.home-search input::placeholder {
+  color: #8e8e93;
+}
+
+.home-search kbd {
+  flex: none;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(120, 120, 128, .1);
+  color: #777780;
+  font-size: 11px;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 16px;
+  background: rgba(250, 250, 252, .97);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, .13);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.search-results:empty {
+  display: none;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 11px;
+  text-align: left;
+}
+
+.search-result:active {
+  background: rgba(120, 120, 128, .12);
+}
+
+.search-result > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.search-result b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.search-result small {
+  font-size: 11px;
+  color: var(--sub);
+}
+
+.search-result-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(120, 120, 128, .12);
+  font-size: 16px;
+}
+
+.search-empty {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--sub);
+  text-align: center;
+}
+
+.spending-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #202126, #111216);
+  color: #fff;
+  box-shadow: 0 14px 30px rgba(18, 20, 27, .16);
+}
+
+.spending-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: rgba(255, 255, 255, .72);
+  font-size: 12px;
+}
+
+.spending-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34c759;
+  box-shadow: 0 0 0 4px rgba(52, 199, 89, .13);
+}
+
+.spending-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, .65);
+}
+
+.spending-total {
+  overflow-wrap: anywhere;
+  font-size: clamp(30px, 8vw, 40px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  letter-spacing: -1.2px;
+}
+
+.spending-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  color: rgba(255, 255, 255, .68);
+  font-size: 12px;
+}
+
+.spending-meta-pill {
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+}
+
+@media (min-width: 700px) {
+  .app {
+    max-width: 620px;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .home-greeting-copy h1 {
+    font-size: 30px;
+  }
+
+  .spending-hero {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-greeting-copy h1 {
+    font-size: 24px;
+  }
+
+  .home-search {
+    gap: 7px;
+    padding: 0 11px;
+  }
+
+  .home-search input {
+    font-size: 12px;
+  }
+
+  .home-search kbd {
+    display: none;
+  }
+
+  .spending-hero {
+    padding: 17px;
+  }
+}
 
 /* Analytics and compact installment dashboard */
 .analytics-bars{height:112px;display:flex;align-items:flex-end;gap:10px;padding:8px 2px 0;border-bottom:1px solid var(--line)}
