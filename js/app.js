@@ -69,7 +69,8 @@ function trackerPayload(){
     archiveBuys:S.archiveBuys,
     archiveInst:S.archiveInst,
     reconciliations:S.reconciliations||[],categories:S.categories||DEFAULT_CATEGORIES,customCategories:S.customCategories||[],
-    name:S.name||''
+    name:S.name||'',
+    recurringExpenses:S.recurringExpenses||[]
   }
 }
 function saveLocalOnly(){
@@ -82,6 +83,7 @@ function saveLocalOnly(){
     localStorage.setItem(KEY+'.archiveInst',JSON.stringify(S.archiveInst));
     localStorage.setItem(KEY+'.reconciliations',JSON.stringify(payload.reconciliations));
     localStorage.setItem(KEY+'.categories',JSON.stringify(payload.categories));localStorage.setItem(KEY+'.customCategories',JSON.stringify(payload.customCategories));
+    localStorage.setItem(KEY+'.recurringExpenses',JSON.stringify(payload.recurringExpenses));
   }
   catch(e){
     S.storageError='Browser storage error'
@@ -95,6 +97,7 @@ function hydratePayload(d){
   S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];
   S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];S.categories=Array.isArray(d.categories)?d.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(d.customCategories)?d.customCategories:[];
   S.name=d.name||'';
+  S.recurringExpenses=Array.isArray(d.recurringExpenses)?d.recurringExpenses:[];
   try{
     localStorage.setItem(KEY+'.name',S.name)
   }
@@ -403,7 +406,9 @@ const S={
   ,
   forecastMonths:3,
   backupLast:loadExtra('backupLast',null),
-  storageError:null
+  storageError:null,
+  recurringExpenses:loadExtra('recurringExpenses',[]),
+  recurringEdit:null
 }
 ;
 /* Core rule: a purchase on or before the cutoff day lands on that month's statement; after it, next month's. */ function stmt(c,d){
@@ -697,6 +702,28 @@ function analyticsView(){
  <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div><div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}<button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>${forecastView()}`;
 }
 
+
+function recurringNextDate(date,frequency){
+  const d=pd(date);
+  if(frequency==='weekly')d.setDate(d.getDate()+7);
+  else if(frequency==='quarterly')d.setMonth(d.getMonth()+3);
+  else if(frequency==='yearly')d.setFullYear(d.getFullYear()+1);
+  else d.setMonth(d.getMonth()+1);
+  return iso(d);
+}
+function recurringView(){
+  const active=S.recurringExpenses.filter(x=>x.status==='active').sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+  const monthly=active.reduce((s,x)=>s+(+x.amount||0)*(x.frequency==='weekly'?52/12:x.frequency==='quarterly'?1/3:x.frequency==='yearly'?1/12:1),0);
+  const week=active.filter(x=>diff(pd(x.nextDate),today)>=0&&diff(pd(x.nextDate),today)<=7);
+  const next30=active.filter(x=>diff(pd(x.nextDate),today)>=0&&diff(pd(x.nextDate),today)<=30);
+  let h='<section class="glass pad col recurring-panel"><div class="row"><div class="col"><b style="font-size:18px">Recurring expenses</b><span class="sub">Manual confirmation · no automatic transactions</span></div><span class="sp"></span><button class="btn" data-a="recNew">+ Add</button></div>';
+  h+='<div class="feature-grid"><div class="feature-stat"><small>Monthly commitment</small><b>'+money(monthly)+'</b></div><div class="feature-stat"><small>Due this week</small><b>'+money(week.reduce((s,x)=>s+(+x.amount||0),0))+'</b></div><div class="feature-stat"><small>Next 30 days</small><b>'+money(next30.reduce((s,x)=>s+(+x.amount||0),0))+'</b></div><div class="feature-stat"><small>Active expenses</small><b>'+active.length+'</b></div></div><b>Upcoming charges</b>';
+  if(!active.length)h+='<div class="empty">No active recurring expenses. Add one to track bills and subscriptions.</div>';
+  active.forEach(x=>{const days=diff(pd(x.nextDate),today);h+='<div class="recurring-row"><div class="recurring-mark">↻</div><div class="t"><b>'+esc(x.name)+'</b><i>'+esc(x.category)+' · '+esc(x.frequency)+' · '+esc(cardOf(x.card)?.name||'No card')+'</i><small>Due '+fd(pd(x.nextDate))+' · reminder '+(x.reminderDays??3)+' days before</small></div><div class="r"><b>'+money(x.amount)+'</b><span class="badge '+(days<=3?'red':days<=7?'or':'')+'">'+(days<0?'Overdue':days===0?'Today':days+' days')+'</span></div><button class="paid-toggle" data-a="recPaid" data-v="'+x.id+'">Mark paid</button><button class="ib" data-a="recEdit" data-v="'+x.id+'">✎</button><button class="ib" data-a="recSkip" data-v="'+x.id+'" title="Skip this occurrence">↷</button></div>'});
+  S.recurringExpenses.filter(x=>x.status==='paused').forEach(x=>{h+='<div class="item"><div class="t"><b>'+esc(x.name)+'</b><i>Paused · '+money(x.amount)+'</i></div><button class="paid-toggle unpaid" data-a="recResume" data-v="'+x.id+'">Resume</button><button class="ib" data-a="recEdit" data-v="'+x.id+'">✎</button></div>'});
+  return h+'</section>';
+}
+
 function payView(){
   const it=[];
   S.cards.forEach(c=>{
@@ -736,6 +763,7 @@ function payView(){
     <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
  <div class="glass pad col" style="gap:0">
     <b style="font-size:18px;padding-bottom:6px">Purchases</b><div class="chips"><button class="chip ${S.categoryFilter==='all'?'on':''}" data-a="categoryFilter" data-v="all">All</button>${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<button class="chip ${S.categoryFilter===x?'on':''}" data-a="categoryFilter" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>${S.buys.filter(b=>cardOf(b.card)&&(S.categoryFilter==='all'||(b.category||'Others')===S.categoryFilter)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">No purchases in this category.</div>'}</div>
+ ${recurringView()}
  <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
 }
 function cardsView(){
@@ -1129,6 +1157,20 @@ function sheet(){
     </div>
     </div>
     </div>`;
+
+  if(S.recurringEdit){
+    const r=S.recurringEdit,cats=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])];
+    let h='<div class="scrim" data-a="recClose"><div class="sheet"><b style="font-size:20px">'+(r.id?'Edit recurring expense':'New recurring expense')+'</b>';
+    h+='<label class="fld">Name<input id="re-name" value="'+esc(r.name||'')+'" placeholder="e.g. Netflix"></label><div class="two"><label class="fld">Amount (₱)<input id="re-amount" type="number" min="0" step="0.01" value="'+(r.amount??'')+'"></label><label class="fld">Frequency<select id="re-frequency">';
+    ['weekly','monthly','quarterly','yearly'].forEach(f=>{h+='<option value="'+f+'" '+((r.frequency||'monthly')===f?'selected':'')+'>'+f.charAt(0).toUpperCase()+f.slice(1)+'</option>'});
+    h+='</select></label></div><label class="fld">Next charge date<input id="re-date" type="date" value="'+esc(r.nextDate||iso(today))+'"></label><label class="fld">Payment card<select id="re-card">';
+    S.cards.forEach(c=>{h+='<option value="'+esc(c.id)+'" '+(r.card===c.id?'selected':'')+'>'+esc(c.name)+'</option>'});
+    h+='</select></label><label class="fld">Category<select id="re-category">';
+    cats.forEach(c=>{h+='<option '+((r.category||'Bills & Utilities')===c?'selected':'')+'>'+esc(c)+'</option>'});
+    h+='</select></label><label class="fld">Reminder (days before)<input id="re-reminder" type="number" min="0" max="30" value="'+(r.reminderDays??3)+'"></label><div class="col"><button class="btn" data-a="recSave">Save recurring expense</button>';
+    if(r.id)h+='<button class="btn g" data-a="recPause">Pause / resume</button><button class="btn d" data-a="recDelete">Delete recurring expense</button>';
+    return h+'<button class="btn g" data-a="recClose">Cancel</button></div></div></div>';
+  }
   if(S.pe)return buySheet();
   if(!S.edit)return '';
   const c=S.edit;
@@ -1185,6 +1227,16 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;  if(a==='tab'){
     S.tab=v
   }
+
+  else if(a==='recNew'){if(!S.cards.length){alert('Add a card before creating a recurring expense.');return}S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),card:S.cards[0].id,category:'Bills & Utilities',reminderDays:3,status:'active',history:[]}}
+  else if(a==='recEdit'){const r=S.recurringExpenses.find(x=>x.id===v);if(r)S.recurringEdit={...r}}
+  else if(a==='recClose'){if(b.classList.contains('scrim')&&e.target!==b)return;S.recurringEdit=null}
+  else if(a==='recSave'){const r=S.recurringEdit;if(!r)return;r.name=document.getElementById('re-name').value.trim();r.amount=+document.getElementById('re-amount').value;r.frequency=document.getElementById('re-frequency').value;r.nextDate=document.getElementById('re-date').value;r.card=document.getElementById('re-card').value;r.category=document.getElementById('re-category').value;r.reminderDays=Math.max(0,Math.min(30,+(document.getElementById('re-reminder').value||3)));if(!r.name||!(r.amount>0)||!r.nextDate||!cardOf(r.card)){alert('Complete the name, amount, date and payment card.');return}if(r.id)S.recurringExpenses=S.recurringExpenses.map(x=>x.id===r.id?r:x);else{r.id='re'+Date.now();r.status='active';r.history=[];S.recurringExpenses.push(r)}S.recurringEdit=null;save();render();return}
+  else if(a==='recPaid'){const r=S.recurringExpenses.find(x=>x.id===v);if(!r||r.status!=='active')return;const date=r.nextDate,key=r.id+'_'+date;if(S.buys.some(x=>x.recurringOccurrence===key)){alert('This occurrence is already recorded.');return}const t={id:'b'+Date.now(),card:r.card,amt:+r.amount,date:date,note:r.name,category:r.category,paid:true,recurringId:r.id,recurringOccurrence:key};S.buys.push(t);r.history=r.history||[];r.history.push({date:date,status:'paid',transactionId:t.id});r.nextDate=recurringNextDate(date,r.frequency);save();render();return}
+  else if(a==='recSkip'){const r=S.recurringExpenses.find(x=>x.id===v);if(!r)return;r.history=r.history||[];r.history.push({date:r.nextDate,status:'skipped'});r.nextDate=recurringNextDate(r.nextDate,r.frequency);save();render();return}
+  else if(a==='recPause'){const r=S.recurringExpenses.find(x=>x.id===S.recurringEdit?.id);if(!r)return;r.status=r.status==='paused'?'active':'paused';S.recurringEdit=null;save();render();return}
+  else if(a==='recResume'){const r=S.recurringExpenses.find(x=>x.id===v);if(r)r.status='active';save();render();return}
+  else if(a==='recDelete'){const id=S.recurringEdit?.id;if(!id||!confirm('Delete this schedule? Existing transactions will remain.'))return;S.recurringExpenses=S.recurringExpenses.filter(x=>x.id!==id);S.recurringEdit=null;save();render();return}
   else if(a==='sel'){
     const[y,m,d]=v.split(',').map(Number);S.sel=new Date(y,m,d)
   }
@@ -1416,11 +1468,11 @@ document.addEventListener('click',e=>{
     if(!confirm('Reset all cards and purchases?'))return;S.cards=SEED.map(c=>({
       ...c
     }
-    ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.f='all';save()
+    ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.recurringExpenses=[];S.f='all';save()
   }
   else if(a==='exp'){
     const backup={
-      version:3,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,categories:S.categories,customCategories:S.customCategories
+      version:4,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,categories:S.categories,customCategories:S.customCategories,recurringExpenses:S.recurringExpenses
     }
     ;const u=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{
       type:'application/json'
@@ -1443,7 +1495,7 @@ document.addEventListener('click',e=>{
             at:new Date().toISOString(),data:pre
           }
           );localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)));if(!Array.isArray(j)){
-            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.categories=Array.isArray(j.categories)?j.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(j.customCategories)?j.customCategories:[]
+            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.categories=Array.isArray(j.categories)?j.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(j.customCategories)?j.customCategories:[];S.recurringExpenses=Array.isArray(j.recurringExpenses)?j.recurringExpenses:[]
           }
           S.cards=d.map(c=>({
             id:c.id||'c'+Math.random().toString(36).slice(2),name:c.name,cut:+c.cut,due:+c.due,color:c.color||COLORS[0],note:c.note||''
