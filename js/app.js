@@ -249,7 +249,7 @@ function setEncryptionError(message){
   document.getElementById("encryption-error").textContent=message;
 }
 function purgePlaintextLocalData(){
-  [KEY,KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome",KEY+".autosnapshots"].forEach(key=>localStorage.removeItem(key));
+  [KEY,KEY+".name",KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome",KEY+".autosnapshots"].forEach(key=>localStorage.removeItem(key));
 }
 function saveLocalOnly(){
   if(!cloudUser||!encryptionReady||!activeDataKey)return;
