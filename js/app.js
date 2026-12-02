@@ -175,13 +175,6 @@ function base64ToBytes(value){
 function randomBytes(length){
   return crypto.getRandomValues(new Uint8Array(length));
 }
-async function deriveDataKey(secret,salt,iterations=PBKDF2_ITERATIONS){
-  const material=await crypto.subtle.importKey("raw",encoder.encode(secret),"PBKDF2",false,["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    {name:"PBKDF2",salt,iterations,hash:"SHA-256"},
-    material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]
-  );
-}
 async function encryptObject(value,key){
   const iv=randomBytes(12);
   const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,encoder.encode(JSON.stringify(value)));
@@ -193,60 +186,6 @@ async function decryptObject(record,key){
     key,base64ToBytes(record.ciphertext)
   );
   return JSON.parse(decoder.decode(decrypted));
-}
-function makeRecoveryKey(){
-  const bytes=randomBytes(24);
-  return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase().match(/.{1,4}/g).join("-");
-}
-function showEncryptionPanel(mode,message){
-  const panel=document.getElementById("encryption-cover");
-  panel.dataset.mode=mode;
-  panel.style.display="flex";
-  document.getElementById("encryption-title").textContent=mode==="setup"?"Protect your financial data":"Unlock your encrypted data";
-  document.getElementById("encryption-description").textContent=message||(
-    mode==="setup"?"Create a separate encryption password. It protects your financial data from anyone who can access the database.":"Enter your encryption password to decrypt your private tracker."
-  );
-  document.getElementById("encryption-password").value="";
-  document.getElementById("encryption-confirm").value="";
-  document.getElementById("encryption-recovery").value="";
-  document.getElementById("encryption-confirm-wrap").hidden=mode!=="setup";
-  document.getElementById("encryption-recovery-wrap").hidden=true;
-  document.getElementById("encryption-recovery-result").hidden=true;
-  document.getElementById("encryption-recovery-confirm").hidden=true;
-  document.getElementById("encryption-submit").textContent=mode==="setup"?"Create encryption key":"Unlock tracker";
-  document.getElementById("encryption-error").textContent="";
-}
-function hideEncryptionPanel(){
-  document.getElementById("encryption-cover").style.display="none";
-}
-async function createEncryptedEnvelope(payload,password){
-  const salt=randomBytes(16);
-  const key=await deriveDataKey(password,salt);
-  const primary=await encryptObject(payload,key);
-  const recoveryKey=makeRecoveryKey();
-  const recoverySalt=randomBytes(16);
-  const recoveryCryptoKey=await deriveDataKey(recoveryKey,recoverySalt);
-  const recovery=await encryptObject(payload,recoveryCryptoKey);
-  return {
-    __ccEncrypted:true,
-    version:ENCRYPTION_VERSION,
-    kdf:"PBKDF2-SHA256",
-    iterations:PBKDF2_ITERATIONS,
-    salt:bytesToBase64(salt),
-    iv:primary.iv,
-    ciphertext:primary.ciphertext,
-    recovery:{salt:bytesToBase64(recoverySalt),iterations:PBKDF2_ITERATIONS,iv:recovery.iv,ciphertext:recovery.ciphertext}
-  ,salt:bytesToBase64(salt),key,recoveryKey};
-}
-async function unlockEnvelope(envelope,password,recoveryMode){
-  const source=recoveryMode?envelope.recovery:envelope;
-  const salt=base64ToBytes(source.salt);
-  const key=await deriveDataKey(password,salt,source.iterations||PBKDF2_ITERATIONS);
-  const payload=await decryptObject(source,key);
-  return {payload,key};
-}
-function setEncryptionError(message){
-  document.getElementById("encryption-error").textContent=message;
 }
 function purgePlaintextLocalData(){
   [KEY,KEY+".name",KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome",KEY+".autosnapshots"].forEach(key=>localStorage.removeItem(key));
@@ -290,12 +229,11 @@ async function cloudSaveNow(){
     const envelope={
       __ccEncrypted:true,
       version:ENCRYPTION_VERSION,
-      keyMode:activeRecoveryEnvelope===null?"device":"password",
+      keyMode:"device",
       kdf:"AES-256-GCM",
       salt:activeEnvelopeSalt,
       iv:encrypted.iv,
-      ciphertext:encrypted.ciphertext,
-      recovery:activeRecoveryEnvelope
+      ciphertext:encrypted.ciphertext
     };
     const {error}=await cloudClient.from("cc_tracker_data").upsert({
       user_id:cloudUser.id,data:envelope
@@ -315,12 +253,11 @@ async function persistEncryptedPayload(payload){
   const envelope={
     __ccEncrypted:true,
     version:ENCRYPTION_VERSION,
-    keyMode:activeRecoveryEnvelope===null?"device":"password",
+    keyMode:"device",
     kdf:"AES-256-GCM",
     salt:activeEnvelopeSalt,
     iv:encrypted.iv,
-    ciphertext:encrypted.ciphertext,
-    recovery:activeRecoveryEnvelope
+    ciphertext:encrypted.ciphertext
   };
   const {error}=await cloudClient.from("cc_tracker_data").upsert({
     user_id:cloudUser.id,data:envelope
@@ -335,51 +272,41 @@ async function loadCloudForUser(user){
   activeEnvelopeSalt=null;
   activeRecoveryEnvelope=null;
   setAccountStorageScope(user.id);
-  authMsg("Loading your encrypted tracker…");
+  authMsg("Loading your private tracker…");
   showAuth(true);
   try{
     const {data,error}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     const stored=data?.data||null;
     if(stored&&stored.__ccEncrypted){
-      pendingCloudUser=user;
-      pendingCloudRecord=stored;
       const deviceKey=await getRememberedDeviceKey(user.id);
       if(deviceKey){
         try{
           const payload=await decryptObject(stored,deviceKey);
           activeDataKey=deviceKey;
           activeEnvelopeSalt=stored.salt;
-          activeRecoveryEnvelope=stored.recovery;
+          activeRecoveryEnvelope=null;
           hydratePayload(payload);
           encryptionReady=true;
           cloudReady=true;
-          hideEncryptionPanel();
           showAuth(false);
           render();
           return;
-        }catch(deviceUnlockError){
-          console.warn("Saved device key could not unlock this account",deviceUnlockError);
+        }catch(error){
+          console.warn("Stored device key could not unlock this account; starting fresh.",error);
           await forgetDeviceKey(user.id);
         }
       }
-      if(stored.keyMode==="device"){
-        authMsg("This encrypted account was created on another device. Its key is not stored on this browser. Use the original device to export/transfer your encrypted backup.");
-        return;
-      }
-      showEncryptionPanel("unlock","This is an older encrypted account. Enter its existing encryption password once on this device; future sign-ins will unlock automatically.");
+      // Legacy password-encrypted accounts are intentionally reset per user approval.
+      await forgetDeviceKey(user.id);
+      resetTrackerForAccount(user);
+      await createAutomaticEncryptedAccount(user,trackerPayload());
       return;
     }
     if(stored){
-      pendingCloudUser=user;
-      pendingCloudRecord=null;
-      pendingLegacyPayload=stored;
       await createAutomaticEncryptedAccount(user,stored);
       return;
     }
-    pendingCloudUser=user;
-    pendingCloudRecord=null;
-    pendingLegacyPayload=null;
     resetTrackerForAccount(user);
     await createAutomaticEncryptedAccount(user,trackerPayload());
   }catch(error){
@@ -392,7 +319,6 @@ async function createAutomaticEncryptedAccount(user,payload){
   activeDataKey=key;
   activeEnvelopeSalt=bytesToBase64(randomBytes(16));
   activeRecoveryEnvelope=null;
-  activeRecoveryKey=null;
   hydratePayload(payload);
   await persistEncryptedPayload(payload);
   const remembered=await rememberDeviceKey(user.id,key);
@@ -403,104 +329,6 @@ async function createAutomaticEncryptedAccount(user,payload){
   showAuth(false);
   render();
 }
-async function completeEncryptionSetup(){
-  const password=document.getElementById("encryption-password").value;
-  const confirm=document.getElementById("encryption-confirm").value;
-  if(password.length<12){
-    setEncryptionError("Use at least 12 characters for your encryption password.");
-    return;
-  }
-  if(password!==confirm){
-    setEncryptionError("The passwords do not match.");
-    return;
-  }
-  if(!pendingLegacyPayload)resetTrackerForAccount(pendingCloudUser);
-  const payload=pendingLegacyPayload||trackerPayload();
-  const created=await createEncryptedEnvelope(payload,password);
-  activeDataKey=created.key;
-  activeEnvelopeSalt=created.salt;
-  activeRecoveryEnvelope=created.recovery;
-  activeRecoveryKey=created.recoveryKey;
-  hydratePayload(payload);
-  await persistEncryptedPayload(payload);
-  await rememberDeviceKey(pendingCloudUser.id,activeDataKey);
-  const recovery=document.getElementById("encryption-recovery-result");
-  document.getElementById("encryption-recovery-value").textContent=activeRecoveryKey;
-  recovery.hidden=false;
-  document.getElementById("encryption-recovery-confirm").hidden=false;
-  document.getElementById("encryption-submit").hidden=true;
-  document.getElementById("encryption-recovery-done").hidden=false;
-  document.getElementById("encryption-password").disabled=true;
-  document.getElementById("encryption-confirm").disabled=true;
-  document.getElementById("encryption-description").textContent="Save this recovery key somewhere safe. It is the only way to recover your data if you forget the encryption password.";
-  document.getElementById("encryption-error").textContent="Your data is encrypted and saved. Confirm that you saved the recovery key to continue.";
-  cloudReady=true;
-}
-async function finishEncryptionSetup(){
-  if(!document.getElementById("encryption-recovery-saved").checked){
-    setEncryptionError("Please confirm that you saved your recovery key.");
-    return;
-  }
-  encryptionReady=true;
-  saveLocalOnly();
-  hideEncryptionPanel();
-  showAuth(false);
-  render();
-}
-async function unlockExistingEnvelope(recoveryMode){
-  const secret=recoveryMode?document.getElementById("encryption-recovery").value.trim():document.getElementById("encryption-password").value;
-  if(!secret){setEncryptionError("Enter your encryption password or recovery key.");return;}
-  try{
-    const unlocked=await unlockEnvelope(pendingCloudRecord,secret,recoveryMode);
-    if(recoveryMode){
-      pendingLegacyPayload=unlocked.payload;
-      pendingCloudRecord=null;
-      showEncryptionPanel("setup","Your recovery key worked. Create a new encryption password and save the new recovery key to secure your tracker again.");
-      return;
-    }
-    activeDataKey=unlocked.key;
-    activeEnvelopeSalt=pendingCloudRecord.salt;
-    activeRecoveryEnvelope=pendingCloudRecord.recovery;
-    hydratePayload(unlocked.payload);
-    await rememberDeviceKey(pendingCloudUser.id,activeDataKey);
-    encryptionReady=true;
-    cloudReady=true;
-    hideEncryptionPanel();
-    showAuth(false);
-    render();
-  }catch(error){
-    setEncryptionError("Unable to unlock. Check your password or recovery key and try again.");
-  }
-}
-document.getElementById("encryption-submit").addEventListener("click",async()=>{
-  const mode=document.getElementById("encryption-cover").dataset.mode;
-  const button=document.getElementById("encryption-submit");
-  button.disabled=true;
-  try{
-    if(mode==="setup")await completeEncryptionSetup();
-    else await unlockExistingEnvelope(false);
-  }catch(error){
-    setEncryptionError("Encryption could not be completed: "+(error.message||error));
-  }finally{
-    button.disabled=false;
-  }
-});
-document.getElementById("encryption-recovery-use").addEventListener("click",()=>{
-  document.getElementById("encryption-recovery-wrap").hidden=false;
-  document.getElementById("encryption-password-wrap").hidden=true;
-  document.getElementById("encryption-recovery-use").hidden=true;
-  document.getElementById("encryption-recovery-cancel").hidden=false;
-});
-document.getElementById("encryption-recovery-cancel").addEventListener("click",()=>{
-  document.getElementById("encryption-recovery-wrap").hidden=true;
-  document.getElementById("encryption-password-wrap").hidden=false;
-  document.getElementById("encryption-recovery-use").hidden=false;
-  document.getElementById("encryption-recovery-cancel").hidden=true;
-});
-document.getElementById("encryption-recovery-unlock").addEventListener("click",async()=>{
-  await unlockExistingEnvelope(true);
-});
-document.getElementById("encryption-recovery-done").addEventListener("click",finishEncryptionSetup);
 function scheduleCloudSave(){
   if(!cloudUser||!cloudReady)return;
   clearTimeout(cloudTimer);
@@ -2731,17 +2559,8 @@ if(a==='tab'){
           if(backup.format!=='cc-tracker-encrypted-backup'||!backup.salt||!backup.iv||!backup.ciphertext){
             throw new Error('This is not an encrypted V14 backup.');
           }
-          let payload;
-          const backupPassword=prompt('Enter the encryption password used when this backup was created. Select Cancel to use its recovery key.');
-          if(backupPassword!==null){
-            const unlocked=await unlockEnvelope(backup,backupPassword,false);
-            payload=unlocked.payload;
-          }else{
-            const backupRecovery=prompt('Enter the recovery key that was generated when this backup was created.');
-            if(!backupRecovery)throw new Error('Recovery key was not entered.');
-            const unlocked=await unlockEnvelope(backup,backupRecovery,true);
-            payload=unlocked.payload;
-          }
+          if(!activeDataKey)throw new Error('Your device encryption key is unavailable. Restore this backup on the device that created it.');
+          const payload=await decryptObject(backup,activeDataKey);
           if(!payload||!Array.isArray(payload.cards)||!Array.isArray(payload.buys)||!Array.isArray(payload.inst)){
             throw new Error('The backup data is incomplete or invalid.');
           }
@@ -2751,7 +2570,7 @@ if(a==='tab'){
           render();
           authNotice('Backup restored','Your encrypted backup has been restored to this account.','success');
         }catch(error){
-          alert('Backup could not be restored. It may belong to another encryption password or be damaged. '+(error.message||''));
+          alert('Backup could not be restored on this device. '+(error.message||''));
         }
       };
       reader.readAsText(input.files[0]);
