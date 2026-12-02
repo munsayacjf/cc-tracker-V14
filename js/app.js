@@ -280,28 +280,29 @@ async function loadCloudForUser(user){
     const stored=data?.data||null;
     if(stored&&stored.__ccEncrypted){
       const deviceKey=await getRememberedDeviceKey(user.id);
-      if(deviceKey){
-        try{
-          const payload=await decryptObject(stored,deviceKey);
-          activeDataKey=deviceKey;
-          activeEnvelopeSalt=stored.salt;
-          activeRecoveryEnvelope=null;
-          hydratePayload(payload);
-          encryptionReady=true;
-          cloudReady=true;
-          showAuth(false);
-          render();
-          return;
-        }catch(error){
-          console.warn("Stored device key could not unlock this account; starting fresh.",error);
-          await forgetDeviceKey(user.id);
-        }
+      if(!deviceKey){
+        // Fail closed: never replace an encrypted cloud record just because this device lacks its key.
+        cloudReady=false;
+        authMsg("This account's data is encrypted with a key saved on another device. Open the original device and use its backup or secure device-transfer option. No cloud data has been changed.");
+        return;
       }
-      // Legacy password-encrypted accounts are intentionally reset per user approval.
-      await forgetDeviceKey(user.id);
-      resetTrackerForAccount(user);
-      await createAutomaticEncryptedAccount(user,trackerPayload());
-      return;
+      try{
+        const payload=await decryptObject(stored,deviceKey);
+        activeDataKey=deviceKey;
+        activeEnvelopeSalt=stored.salt;
+        activeRecoveryEnvelope=null;
+        hydratePayload(payload);
+        encryptionReady=true;
+        cloudReady=true;
+        showAuth(false);
+        render();
+        return;
+      }catch(error){
+        console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
+        cloudReady=false;
+        authMsg("This device cannot decrypt this account's cloud data. No cloud data has been changed. Use the device that last successfully opened this tracker.");
+        return;
+      }
     }
     if(stored){
       await createAutomaticEncryptedAccount(user,stored);
