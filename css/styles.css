@@ -1898,3 +1898,87 @@ h1 {
   border-radius: 8px;
   background: var(--blue);
 }
+
+
+/* Mobile statement-cycle purchase history */
+.cycle-purchases-card {
+  gap: 12px;
+}
+.cycle-purchases-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cycle-purchases-title > div,
+.cycle-card-copy,
+.cycle-purchase-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+.cycle-purchases-title > div b {
+  font-size: 17px;
+}
+.cycle-purchases-title > div span,
+.cycle-purchases-meta,
+.cycle-card-copy span,
+.cycle-purchase-copy span,
+.cycle-empty {
+  color: var(--sub);
+  font-size: 12px;
+}
+.cycle-purchases-title > strong {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.cycle-purchases-meta {
+  margin-top: -8px;
+}
+.cycle-card-group {
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+}
+.cycle-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 7px;
+}
+.cycle-card-heading > strong {
+  margin-left: auto;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.cycle-card-copy b,
+.cycle-purchase-copy b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cycle-purchase-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.cycle-purchase-row.archived {
+  cursor: default;
+  opacity: .72;
+}
+.cycle-purchase-copy {
+  flex: 1;
+}
+.cycle-purchase-row > strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cycle-empty {
+  padding: 10px 0 3px;
+}
+.selected-date-outcome {
+  gap: 8px;
+}
