@@ -189,7 +189,7 @@ async function createEncryptedEnvelope(payload,password){
     iv:primary.iv,
     ciphertext:primary.ciphertext,
     recovery:{salt:bytesToBase64(recoverySalt),iv:recovery.iv,ciphertext:recovery.ciphertext}
-  ,key,recoveryKey};
+  ,salt:bytesToBase64(salt),key,recoveryKey};
 }
 async function unlockEnvelope(envelope,password,recoveryMode){
   const source=recoveryMode?envelope.recovery:envelope;
@@ -321,6 +321,7 @@ async function completeEncryptionSetup(){
     setEncryptionError("The passwords do not match.");
     return;
   }
+  if(!pendingLegacyPayload)resetTrackerForAccount(pendingCloudUser);
   const payload=pendingLegacyPayload||trackerPayload();
   const created=await createEncryptedEnvelope(payload,password);
   activeDataKey=created.key;
@@ -334,6 +335,7 @@ async function completeEncryptionSetup(){
   recovery.hidden=false;
   document.getElementById("encryption-recovery-confirm").hidden=false;
   document.getElementById("encryption-submit").hidden=true;
+  document.getElementById("encryption-recovery-done").hidden=false;
   document.getElementById("encryption-password").disabled=true;
   document.getElementById("encryption-confirm").disabled=true;
   document.getElementById("encryption-description").textContent="Save this recovery key somewhere safe. It is the only way to recover your data if you forget the encryption password.";
