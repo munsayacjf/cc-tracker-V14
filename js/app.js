@@ -412,44 +412,6 @@ function scheduleCloudSave(){
   clearTimeout(cloudTimer);
   cloudTimer=setTimeout(cloudSaveNow,700)
 }
-async function loadCloudForUser(user){
-  cloudUser=user;
-  setAccountStorageScope(user.id);
-  authMsg('Loading your cloud data…');
-  showAuth(true);
-  try{
-    const{
-      data,
-      error
-    }
-    =await cloudClient.from('cc_tracker_data').select('data').eq('user_id',user.id).maybeSingle();
-    if(error)throw error;
-    if(data&&data.data){
-      hydratePayload(data.data)
-    }
-    else{
-      resetTrackerForAccount(user);
-      const{
-        error:upErr
-      }
-      =await cloudClient.from('cc_tracker_data').upsert({
-        user_id:user.id,data:trackerPayload()
-      }
-      ,{
-        onConflict:'user_id'
-      }
-      );
-      if(upErr)throw upErr
-    }
-    cloudReady=true;
-    showAuth(false);
-    render()
-  }
-  catch(e){
-    cloudReady=false;
-    authMsg('Cloud load failed: '+(e.message||e))
-  }
-}
 async function initCloudSession(){
   showAuth(true);
   authMsg('Checking session…');
@@ -2369,7 +2331,7 @@ function readForm(){
   S.edit.due=+g('f-due').value;
   S.edit.note=g('f-note').value;S.edit.limit=Math.max(0,+g('f-limit')?.value||0);
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;    if(a==='recurringNew'){S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),reminderDays:3,category:'',card:null,active:true,history:[]};render();return;}
   else if(a==='recurringEdit'){const item=S.recurringExpenses.find(x=>x.id===v);if(item)S.recurringEdit={...item,history:[...(item.history||[])]};render();return;}
   else if(a==='recurringClose'){if(b.classList.contains('scrim')&&e.target!==b)return;S.recurringEdit=null;render();return;}
@@ -2627,44 +2589,72 @@ if(a==='tab'){
     ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.recurringExpenses=[];S.savingsGoals=[];S.monthlyIncome=0;S.f='all';save()
   }
   else if(a==='exp'){
-    const backup={
-      version:4,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,categories:S.categories,customCategories:S.customCategories,recurringExpenses:S.recurringExpenses,savingsGoals:S.savingsGoals,monthlyIncome:S.monthlyIncome
+    if(!cloudUser||!encryptionReady||!activeDataKey){
+      alert('Unlock your encrypted account before exporting a backup.');
+      return;
     }
-    ;const u=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{
-      type:'application/json'
+    try{
+      const encrypted=await encryptObject(trackerPayload(),activeDataKey);
+      const backup={
+        format:'cc-tracker-encrypted-backup',
+        version:ENCRYPTION_VERSION,
+        exportedAt:new Date().toISOString(),
+        kdf:'PBKDF2-SHA256',
+        iterations:PBKDF2_ITERATIONS,
+        salt:activeEnvelopeSalt,
+        iv:encrypted.iv,
+        ciphertext:encrypted.ciphertext,
+        recovery:activeRecoveryEnvelope
+      };
+      const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='cc-tracker-encrypted-backup-'+iso(today)+'.json';
+      link.click();
+      URL.revokeObjectURL(url);
+      S.backupLast=new Date().toISOString();
+      localStorage.setItem(KEY+'.backupLast',JSON.stringify(S.backupLast));
+      render();
+    }catch(error){
+      alert('Could not create encrypted backup: '+(error.message||error));
     }
-    )),l=document.createElement('a');l.href=u;l.download='card-calendar-backup-'+iso(today)+'.json';l.click();URL.revokeObjectURL(u);S.backupLast=new Date().toISOString();try{
-      localStorage.setItem(KEY+'.backupLast',JSON.stringify(S.backupLast))
-    }
-    catch(e){
-    }
-    render();return
+    return;
   }
   else if(a==='imp'){
-    const i=document.createElement('input');i.type='file';i.accept='application/json';   i.onchange=()=>{
-      const r=new FileReader();r.onload=()=>{
-        try{
-          const j=JSON.parse(r.result),d=Array.isArray(j)?j:j.cards;if(!Array.isArray(d)||!d.every(c=>c.name&&c.cut&&c.due))throw 0;const pre={
-            cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations
-          }
-          ;const snaps=loadExtra('autosnapshots',[]);snaps.push({
-            at:new Date().toISOString(),data:pre
-          }
-          );localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)));if(!Array.isArray(j)){
-            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.categories=Array.isArray(j.categories)?j.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(j.customCategories)?j.customCategories:[];S.recurringExpenses=Array.isArray(j.recurringExpenses)?j.recurringExpenses:[];S.savingsGoals=Array.isArray(j.savingsGoals)?j.savingsGoals:[];S.monthlyIncome=Number(j.monthlyIncome)||0
-          }
-          S.cards=d.map(c=>({
-            id:c.id||'c'+Math.random().toString(36).slice(2),name:c.name,cut:+c.cut,due:+c.due,color:c.color||COLORS[0],note:c.note||''
-          }
-          ));save();render()
-        }
-        catch(x){
-          alert('That file is not a valid backup.')
-        }
-      }
-      ;r.readAsText(i.files[0])
+    if(!cloudUser||!encryptionReady||!activeDataKey){
+      alert('Unlock your encrypted account before restoring a backup.');
+      return;
     }
-    ;i.click();return
+    const input=document.createElement('input');
+    input.type='file';
+    input.accept='application/json';
+    input.onchange=()=>{
+      if(!input.files||!input.files[0])return;
+      const reader=new FileReader();
+      reader.onload=async()=>{
+        try{
+          const backup=JSON.parse(reader.result);
+          if(backup.format!=='cc-tracker-encrypted-backup'||!backup.salt||!backup.iv||!backup.ciphertext){
+            throw new Error('This is not an encrypted V14 backup.');
+          }
+          const unlocked=await unlockEnvelope(backup,document.getElementById('encryption-password').value,false);
+          const payload=unlocked.payload;
+          if(!payload||!Array.isArray(payload.cards)||!Array.isArray(payload.buys)||!Array.isArray(payload.inst)){
+            throw new Error('The backup data is incomplete or invalid.');
+          }
+          if(!confirm('Restore this encrypted backup? Your current tracker data will be replaced.'))return;
+          hydratePayload(payload);
+          await persistEncryptedPayload(payload);
+          render();
+          authNotice('Backup restored','Your encrypted backup has been restored to this account.','success');
+        }catch(error){
+          alert('Backup could not be restored. It may belong to another encryption password or be damaged. '+(error.message||''));
+        }
+      };
+      reader.readAsText(input.files[0]);
+    };
+    input.click();
+    return;
   }
   render();
 }
@@ -2860,6 +2850,13 @@ document.addEventListener('click',async event=>{
     await cloudClient.auth.signOut();
     cloudUser=null;
     cloudReady=false;
+    encryptionReady=false;
+    activeDataKey=null;
+    activeRecoveryKey=null;
+    activeEnvelopeSalt=null;
+    activeRecoveryEnvelope=null;
+    pendingCloudRecord=null;
+    pendingLegacyPayload=null;
     setAccountStorageScope(null);
     resetTrackerForAccount(null);
     setAuthStep('email');
@@ -2872,6 +2869,13 @@ cloudClient.auth.onAuthStateChange(async(event,session)=>{
   if(event==='SIGNED_OUT'){
     cloudUser=null;
     cloudReady=false;
+    encryptionReady=false;
+    activeDataKey=null;
+    activeRecoveryKey=null;
+    activeEnvelopeSalt=null;
+    activeRecoveryEnvelope=null;
+    pendingCloudRecord=null;
+    pendingLegacyPayload=null;
     setAccountStorageScope(null);
     resetTrackerForAccount(null);
     setAuthStep('email');
