@@ -1982,3 +1982,131 @@ h1 {
 .selected-date-outcome {
   gap: 8px;
 }
+
+
+/* Compact upcoming-payment dropdown on the mobile dashboard */
+.bills-summary {
+  gap: 8px;
+}
+.bills-summary .spending-meta {
+  margin-top: 2px;
+}
+.upcoming-payments {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--card, rgba(255,255,255,.78));
+  border: 1px solid var(--line, rgba(120,120,130,.12));
+  box-shadow: 0 5px 18px rgba(25,25,35,.035);
+}
+.upcoming-payments-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.upcoming-payments-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.upcoming-payments-summary > div b {
+  font-size: 15px;
+}
+.upcoming-payments-summary > div span,
+.upcoming-payments-toggle,
+.upcoming-payment-card span,
+.upcoming-payments-note,
+.upcoming-payments-empty {
+  color: var(--sub);
+  font-size: 12px;
+}
+.upcoming-payments-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  max-width: 58%;
+  padding: 7px 0 7px 8px;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  cursor: pointer;
+}
+.upcoming-payments-toggle > span {
+  overflow-wrap: anywhere;
+}
+.upcoming-payments-toggle .chev {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-style: normal;
+  color: var(--text);
+}
+.upcoming-payments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.upcoming-payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+}
+.upcoming-payment-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.upcoming-payment-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.upcoming-payment-card b {
+  font-size: 14px;
+}
+.upcoming-payment-row > strong {
+  flex: 0 0 auto;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.upcoming-payments-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.upcoming-payments-note {
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.upcoming-payments-empty {
+  padding: 12px 0;
+}
+@media (max-width: 380px) {
+  .upcoming-payments-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .upcoming-payments-toggle {
+    max-width: 100%;
+    padding-left: 0;
+    text-align: left;
+  }
+}
