@@ -1218,7 +1218,7 @@ function upcomingPaymentsData(selectedCard) {
       if (!(monthly > 0)) return;
 
       const installmentDate = schedule[nextIndex];
-      const installmentDue = stmt(card, installmentDate).due;
+      const installmentDue = mk(installmentDate.getFullYear(), installmentDate.getMonth(), card.due);
       const existing = entries.find(entry => +entry.dueDate === +installmentDue);
 
       if (existing) {
