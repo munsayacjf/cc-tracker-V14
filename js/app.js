@@ -347,23 +347,43 @@ const cardOf=id=>S.cards.find(c=>c.id===id);
 // ─────────────────────────────────────────────────────────────
 // CALENDAR AND PAYMENT VIEW BUILDERS
 // ─────────────────────────────────────────────────────────────
-const buyRow=b=>{
-  const c=cardOf(b.card);
-  const due=c?stmt(c,pd(b.date)).due:null;
-  return `<div class="item ${b.paid?'paid-row':''}" data-a="pedit" data-v="${b.id}" role="button" tabindex="0">
-    <i class="dot" style="background:${c?.color||'#8e8e93'};width:14px;height:14px">
-    </i>
-    <div class="t">
-    <b class="${b.paid?'paid-text':''}">${esc(b.note||c?.name||'Cash / bank expense')}</b>
-    <i>${esc(c?.name||'Cash / bank')} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i>
+const buyRow = buy => {
+  const card = cardOf(buy.card);
+
+  if (!card) {
+    return `
+      <div class="item ${buy.paid ? 'paid-row' : ''}">
+        <i class="dot" style="background:#8e8e93;width:14px;height:14px"></i>
+        <div class="t">
+          <b class="${buy.paid ? 'paid-text' : ''}">${esc(buy.note || 'Cash / bank expense')}</b>
+          <i>Cash / bank · ${fd(pd(buy.date))}${buy.paid ? ' · Paid' : ''}</i>
+          <i>${esc(buy.category || 'Uncategorised')}</i>
+        </div>
+        <div class="r">
+          <b>${buy.amt !== '' && buy.amt != null ? money(buy.amt) : '—'}</b>
+        </div>
+      </div>
+    `;
+  }
+
+  const { due } = stmt(card, pd(buy.date));
+
+  return `
+    <div class="item ${buy.paid ? 'paid-row' : ''}" data-a="pedit" data-v="${buy.id}" role="button" tabindex="0">
+      <i class="dot" style="background:${card.color};width:14px;height:14px"></i>
+      <div class="t">
+        <b class="${buy.paid ? 'paid-text' : ''}">${esc(buy.note || card.name)}</b>
+        <i>${esc(card.name)} · ${fd(pd(buy.date))}${buy.paid ? ' · Paid' : ''}</i>
+        <i>${esc(buy.category || 'Uncategorised')}</i>
+      </div>
+      <div class="r">
+        <b>${buy.amt !== '' && buy.amt != null ? money(buy.amt) : 'Pay ' + fd(due)}</b>
+        <i>${buy.amt !== '' && buy.amt != null ? 'Pay ' + fd(due) : ''}</i>
+      </div>
+      <button class="paid-toggle ${buy.paid ? '' : 'unpaid'}" data-a="togglePaid" data-v="${buy.id}" aria-label="${buy.paid ? 'Mark unpaid' : 'Mark paid'}">${buy.paid ? 'Paid ✓' : 'Mark paid'}</button>
     </div>
-    <div class="r">
-    <b>${b.amt!==''&&b.amt!=null?money(b.amt):due?'Pay '+fd(due):'—'}</b>
-    <i>${b.amt!==''&&b.amt!=null&&due?'Pay '+fd(due):''}</i>
-    </div>
-    <button class="paid-toggle ${b.paid?'':'unpaid'}" data-a="togglePaid" data-v="${b.id}" aria-label="${b.paid?'Mark unpaid':'Mark paid'}">${b.paid?'Paid ✓':'Mark paid'}</button>${b.paid?`<button class="ib archive-icon" style="width:32px;height:32px" data-a="archiveBuy" data-v="${b.id}" title="Archive completed payment" aria-label="Archive completed payment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`:''}</div>`
+  `;
 }
-;
 // ─────────────────────────────────────────────────────────────
 // APPLICATION STATE AND INITIALIZATION
 // ─────────────────────────────────────────────────────────────
