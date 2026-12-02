@@ -887,6 +887,7 @@ function financialHealthView() {
     .reduce((sum, item) => sum + recurringMonthlyAmount(item), 0);
   const income = Number(S.monthlyIncome) || 0;
   const monthlyCommitments = recurringMonthly + S.inst
+    .filter(plan => (plan.paidMonths || []).filter(Boolean).length < Number(plan.term))
     .reduce((sum, plan) => sum + (Number(plan.monthly) || 0), 0);
   const commitmentRatio = income > 0 ? monthlyCommitments / income * 100 : null;
   const score = income > 0 && savingsProgress !== null
