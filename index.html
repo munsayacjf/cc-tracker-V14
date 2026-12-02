@@ -64,41 +64,6 @@
   </main>
 </div>
 
-<div class="encryption-cover" id="encryption-cover" style="display:none" data-mode="setup">
-  <section class="encryption-card">
-    <div class="encryption-icon">🔐</div>
-    <h2 id="encryption-title">Protect your financial data</h2>
-    <p id="encryption-description">Create a separate encryption password.</p>
-    <div id="encryption-password-wrap">
-      <label for="encryption-password">Encryption password</label>
-      <input id="encryption-password" type="password" autocomplete="new-password" placeholder="At least 12 characters">
-    </div>
-    <div id="encryption-confirm-wrap">
-      <label for="encryption-confirm">Confirm encryption password</label>
-      <input id="encryption-confirm" type="password" autocomplete="new-password" placeholder="Re-enter password">
-    </div>
-    <div id="encryption-recovery-wrap" hidden>
-      <label for="encryption-recovery">Recovery key</label>
-      <input id="encryption-recovery" type="text" autocomplete="off" placeholder="Paste your recovery key">
-      <button class="auth-link" id="encryption-recovery-unlock" type="button">Unlock with recovery key</button>
-    </div>
-    <button class="auth-link" id="encryption-recovery-use" type="button">Forgot password? Use recovery key</button>
-    <button class="auth-link" id="encryption-recovery-cancel" type="button" hidden>Back to password</button>
-    <div class="encryption-recovery-result" id="encryption-recovery-result" hidden>
-      <b>Your recovery key</b>
-      <code id="encryption-recovery-value"></code>
-      <button class="auth-link" type="button" onclick="navigator.clipboard.writeText(document.getElementById('encryption-recovery-value').textContent)">Copy recovery key</button>
-    </div>
-    <label class="encryption-recovery-confirm" id="encryption-recovery-confirm" hidden>
-      <input id="encryption-recovery-saved" type="checkbox">
-      I saved my recovery key somewhere safe.
-    </label>
-    <p class="encryption-error" id="encryption-error" role="status"></p>
-    <button class="auth-primary" id="encryption-submit" type="button">Continue</button>
-    <button class="auth-primary" id="encryption-recovery-done" type="button" hidden>Continue to tracker</button>
-  </section>
-</div>
-
 <div class="auth-feedback" id="auth-feedback" hidden>
   <div class="auth-feedback-backdrop" data-auth-dismiss></div>
   <section class="auth-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-feedback-title" aria-describedby="auth-feedback-message">
