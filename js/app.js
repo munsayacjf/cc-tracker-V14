@@ -1021,6 +1021,155 @@ function searchSuggestions(query){
   if(!q)return '';
   return results.length?results.join(''):'<div class="search-empty">No matching pages, cards, or transactions.</div>';
 }
+
+function statementCyclePurchasesView(selectedCard, selectedDate) {
+  const cards = selectedCard ? [selectedCard] : S.cards;
+  const allPurchases = [...S.buys, ...S.archiveBuys];
+
+  const groups = cards.map(card => {
+    const statement = stmt(card, selectedDate);
+    const previousCutoff = mk(
+      statement.s.getFullYear(),
+      statement.s.getMonth() - 1,
+      card.cut
+    );
+    const cycleStart = new Date(
+      previousCutoff.getFullYear(),
+      previousCutoff.getMonth(),
+      previousCutoff.getDate() + 1
+    );
+
+    const purchases = allPurchases
+      .filter(buy => {
+        const date = pd(buy.date);
+        return buy.card === card.id && date >= cycleStart && date <= statement.s;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    return {
+      card,
+      cycleStart,
+      statementDate: statement.s,
+      dueDate: statement.due,
+      purchases,
+      total: purchases.reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0)
+    };
+  });
+
+  const visibleGroups = selectedCard
+    ? groups
+    : groups.filter(group => group.purchases.length > 0);
+
+  const total = groups.reduce((sum, group) => sum + group.total, 0);
+  const count = groups.reduce((sum, group) => sum + group.purchases.length, 0);
+
+  const groupMarkup = visibleGroups.map(group => {
+    const rows = group.purchases.map(buy => {
+      const archived = S.archiveBuys.some(item => item.id === buy.id);
+      const description = buy.note || group.card.name;
+
+      return `
+        <div
+          class="cycle-purchase-row ${archived ? 'archived' : ''}"
+          ${archived ? '' : `data-a="pedit" data-v="${buy.id}" role="button" tabindex="0"`}
+        >
+          <span class="dot" style="background:${group.card.color}"></span>
+          <div class="cycle-purchase-copy">
+            <b>${esc(description)}</b>
+            <span>${fd(pd(buy.date))} · ${esc(buy.category || 'Others')}${buy.paid ? ' · Paid' : ''}${archived ? ' · Archived' : ''}</span>
+          </div>
+          <strong>${money(buy.amt || 0)}</strong>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="cycle-card-group">
+        <div class="cycle-card-heading">
+          <span class="dot" style="background:${group.card.color}"></span>
+          <div class="cycle-card-copy">
+            <b>${esc(group.card.name)}</b>
+            <span>${fd(group.cycleStart)} – ${fd(group.statementDate)} · Due ${fd(group.dueDate)}</span>
+          </div>
+          <strong>${money(group.total)}</strong>
+        </div>
+        ${rows || '<div class="cycle-empty">No purchases logged in this statement cycle.</div>'}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <section class="glass pad col cycle-purchases-card">
+      <div class="cycle-purchases-title">
+        <div>
+          <b>Statement Cycle Purchases</b>
+          <span>${selectedCard ? esc(selectedCard.name) : 'All cards · Individual billing cycles'}</span>
+        </div>
+        <strong>${money(total)}</strong>
+      </div>
+      <div class="cycle-purchases-meta">
+        ${count} purchase${count === 1 ? '' : 's'} across ${groups.length} card${groups.length === 1 ? '' : 's'}
+      </div>
+      ${groupMarkup || '<div class="cycle-empty">No purchases logged in the selected statement cycles yet.</div>'}
+    </section>
+  `;
+}
+
+function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases) {
+  const heading = `
+    <b style="font-size:17px">${WD[selectedDate.getDay()]}, ${fd(selectedDate)}</b>
+    <span class="sub">${selectedCard ? 'Selected card purchase outcome' : 'Purchase outcomes for this date'}</span>
+  `;
+
+  if (selectedCard) {
+    const outcome = stmt(selectedCard, selectedDate);
+    return `
+      <section class="glass pad col selected-date-outcome" style="gap:4px">
+        ${heading}
+        <div class="item">
+          <i class="dot" style="background:${selectedCard.color};width:14px;height:14px"></i>
+          <div class="t">
+            <b>${esc(selectedCard.name)}</b>
+            <i>Statement closes ${fd(outcome.s)}</i>
+          </div>
+          <div class="r">
+            <b>Pay ${fd(outcome.due)}</b>
+            <i>${diff(outcome.due, selectedDate)} days after purchase</i>
+          </div>
+        </div>
+        ${loggedPurchases}
+      </section>
+    `;
+  }
+
+  const outcomes = S.cards.map(card => {
+    const outcome = stmt(card, selectedDate);
+    return `
+      <div class="item">
+        <i class="dot" style="background:${card.color};width:14px;height:14px"></i>
+        <div class="t">
+          <b>${esc(card.name)}</b>
+          <i>Statement closes ${fd(outcome.s)}</i>
+        </div>
+        <div class="r">
+          <b>Pay ${fd(outcome.due)}</b>
+          <i>${diff(outcome.due, selectedDate)} days after purchase</i>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <section class="glass pad col selected-date-outcome" style="gap:4px">
+      ${heading}
+      <div class="col" style="gap:0;margin-top:6px">
+        ${outcomes}
+        ${loggedPurchases}
+      </div>
+    </section>
+  `;
+}
+
 function calView(){
   const y=S.m.getFullYear(),
   mo=S.m.getMonth(),
@@ -1213,48 +1362,8 @@ function calView(){
     </div>
   ${fc?`<span class="cal-key">The card's purchase-window dates are lightly tinted. A ring marks its statement cutoff, and a square marks the payment due date.</span>`:`<span class="cal-key">Each card's cutoff/statement date is shown as a ring and its due date as a square. The colors match the card chips.</span>`}
  </div>
- <div class="glass pad col" style="gap:4px">
-  <b style="font-size:18px">${WD[S.sel.getDay()]}, ${fd(S.sel)}</b>
-    <span class="sub">${fc?'Selected card purchase outcome':'Purchase outcomes for this date'}</span>
-  ${fc?`<div class="col" style="gap:0;margin-top:6px"><div class="item"><i class="dot" style="background:${fc.color};width:14px;height:14px"></i><div class="t"><b>${
-    esc(fc.name)
-  }
-  </b><i>Statement closes ${
-    fd(stmt(fc,S.sel).s)
-  }
-  </i></div><div class="r"><b>Pay ${
-    fd(stmt(fc,S.sel).due)
-  }
-  </b><i>${
-    diff(stmt(fc,S.sel).due,S.sel)
-  }
-  days after purchase</i></div></div>${
-    dbl
-  }
-  </div>`:`<div class="col" style="gap:0;margin-top:6px">${
-    S.cards.map(c=>{
-      const {
-        s,due
-      }
-      =stmt(c,S.sel);return `<div class="item">
-    <i class="dot" style="background:${c.color};width:14px;height:14px">
-    </i>
-    <div class="t">
-    <b>${esc(c.name)}</b>
-    <i>Statement closes ${fd(s)}</i>
-    </div>
-    <div class="r">
-    <b>Pay ${fd(due)}</b>
-    <i>${diff(due,S.sel)} days after purchase</i>
-    </div>
-    </div>`
-    }
-    ).join('')
-  }
-  ${
-    dbl
-  }
-  </div>`}
+ ${statementCyclePurchasesView(fc, S.sel)}
+ ${selectedDateOutcomeView(fc, S.sel, dbl)}
  </div>`
 }
 function installmentMonths(i){
