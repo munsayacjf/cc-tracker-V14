@@ -349,21 +349,17 @@ const cardOf=id=>S.cards.find(c=>c.id===id);
 // ─────────────────────────────────────────────────────────────
 const buyRow=b=>{
   const c=cardOf(b.card);
-  if(!c)return'';
-  const{
-    due
-  }
-  =stmt(c,pd(b.date));
+  const due=c?stmt(c,pd(b.date)).due:null;
   return `<div class="item ${b.paid?'paid-row':''}" data-a="pedit" data-v="${b.id}" role="button" tabindex="0">
-    <i class="dot" style="background:${c.color};width:14px;height:14px">
+    <i class="dot" style="background:${c?.color||'#8e8e93'};width:14px;height:14px">
     </i>
     <div class="t">
-    <b class="${b.paid?'paid-text':''}">${esc(b.note||c.name)}</b>
-    <i>${esc(c.name)} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i>
+    <b class="${b.paid?'paid-text':''}">${esc(b.note||c?.name||'Cash / bank expense')}</b>
+    <i>${esc(c?.name||'Cash / bank')} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i>
     </div>
     <div class="r">
-    <b>${b.amt!==''&&b.amt!=null?money(b.amt):'Pay '+fd(due)}</b>
-    <i>${b.amt!==''&&b.amt!=null?'Pay '+fd(due):''}</i>
+    <b>${b.amt!==''&&b.amt!=null?money(b.amt):due?'Pay '+fd(due):'—'}</b>
+    <i>${b.amt!==''&&b.amt!=null&&due?'Pay '+fd(due):''}</i>
     </div>
     <button class="paid-toggle ${b.paid?'':'unpaid'}" data-a="togglePaid" data-v="${b.id}" aria-label="${b.paid?'Mark unpaid':'Mark paid'}">${b.paid?'Paid ✓':'Mark paid'}</button>${b.paid?`<button class="ib archive-icon" style="width:32px;height:32px" data-a="archiveBuy" data-v="${b.id}" title="Archive completed payment" aria-label="Archive completed payment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`:''}</div>`
 }
@@ -415,6 +411,7 @@ const S={
   }
   ,
   forecastMonths:3,
+  reportMonth:iso(today).slice(0,7),
   backupLast:loadExtra('backupLast',null),
   storageError:null
 }
@@ -629,10 +626,10 @@ function markRecurringPaid(id) {
     buy.recurringId === id && buy.recurringOccurrence === occurrence
   );
 
-  if (!alreadyLogged && item.card && cardOf(item.card)) {
+  if (!alreadyLogged) {
     S.buys.push({
       id: 'b' + Date.now(),
-      card: item.card,
+      card: item.card || null,
       amt: item.amount,
       date: occurrence,
       note: item.name,
@@ -807,6 +804,55 @@ function saveSavingsGoal() {
   return true;
 }
 
+
+function creditUtilizationView() {
+  const cards = S.cards.filter(card => Number(card.limit) > 0);
+  const totals = cards.map(card => {
+    const purchaseBalance = S.buys
+      .filter(buy => buy.card === card.id && !buy.paid)
+      .reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0);
+    const installmentBalance = S.inst
+      .filter(plan => plan.card === card.id)
+      .reduce((sum, plan) => {
+        const paidCount = (plan.paidMonths || []).filter(Boolean).length;
+        const remaining = Math.max(0, Number(plan.term) - paidCount);
+        return sum + remaining * (Number(plan.monthly) || 0);
+      }, 0);
+    const balance = purchaseBalance + installmentBalance;
+    return {
+      card,
+      balance,
+      utilization: Math.min(100, balance / Number(card.limit) * 100)
+    };
+  });
+
+  const totalLimit = totals.reduce((sum, item) => sum + Number(item.card.limit), 0);
+  const totalBalance = totals.reduce((sum, item) => sum + item.balance, 0);
+  const overall = totalLimit > 0 ? totalBalance / totalLimit * 100 : null;
+
+  return `
+    <section class="glass pad col">
+      <b style="font-size:18px">Credit utilization overview</b>
+      <span class="sub">Uses the credit limits you enter and unpaid balances tracked in this app. Bank balances may differ.</span>
+      <div class="feature-grid">
+        <div class="feature-stat"><small>Tracked balance</small><b>${money(totalBalance)}</b></div>
+        <div class="feature-stat"><small>Total available limits</small><b>${money(totalLimit)}</b></div>
+        <div class="feature-stat"><small>Overall utilization</small><b>${overall === null ? '—' : overall.toFixed(1) + '%'}</b></div>
+        <div class="feature-stat"><small>Cards with limits</small><b>${cards.length}</b></div>
+      </div>
+      ${totals.map(item => `
+        <div class="utilization-row">
+          <div class="row">
+            <div class="t"><b>${esc(item.card.name)}</b><i>${money(item.balance)} of ${money(item.card.limit)}</i></div>
+            <b>${item.utilization.toFixed(1)}%</b>
+          </div>
+          <div class="goal-track"><div class="goal-fill" style="width:${item.utilization.toFixed(1)}%"></div></div>
+        </div>
+      `).join('') || '<div class="empty">Add a credit limit to your card details to see utilization.</div>'}
+    </section>
+  `;
+}
+
 function financialHealthView() {
   const goals = S.savingsGoals;
   const goalTarget = goals.reduce((sum, goal) => sum + (Number(goal.target) || 0), 0);
@@ -853,7 +899,7 @@ function financialHealthView() {
 }
 
 function reportView() {
-  const monthKey = iso(today).slice(0, 7);
+  const monthKey = S.reportMonth || iso(today).slice(0, 7);
   const monthPurchases = S.buys.filter(buy => buy.date.startsWith(monthKey));
   const spending = monthPurchases.reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0);
   const paidCount = monthPurchases.filter(buy => buy.paid).length;
@@ -871,27 +917,50 @@ function reportView() {
       </div>
     `).join('');
 
-  const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const [selectedYear, selectedMonth] = monthKey.split('-').map(Number);
+  const previous = new Date(selectedYear, selectedMonth - 2, 1);
   const previousKey = iso(previous).slice(0, 7);
   const previousSpending = S.buys
     .filter(buy => buy.date.startsWith(previousKey))
     .reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0);
   const change = previousSpending > 0 ? (spending - previousSpending) / previousSpending * 100 : null;
+  const trend = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - (5 - index), 1);
+    const key = iso(date).slice(0, 7);
+    const amount = S.buys
+      .filter(buy => buy.date.startsWith(key))
+      .reduce((sum, buy) => sum + (Number(buy.amt) || 0), 0);
+    return { label: date.toLocaleDateString('en-PH', { month: 'short' }), amount };
+  });
+  const maxTrend = Math.max(1, ...trend.map(item => item.amount));
 
   return `
     <section class="glass pad col">
       <div class="row">
         <div class="col" style="gap:3px">
           <b style="font-size:18px">Reports & insights</b>
-          <span class="sub">${today.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</span>
+          <span class="sub">${new Date(selectedYear, selectedMonth - 1, 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</span>
         </div>
         <button class="paid-toggle unpaid" data-a="reportExport">Export CSV</button>
       </div>
+      <label class="fld">Report month
+        <input id="report-month" type="month" value="${monthKey}">
+      </label>
       <div class="feature-grid">
         <div class="feature-stat"><small>Tracked spending</small><b>${money(spending)}</b></div>
         <div class="feature-stat"><small>Change vs last month</small><b>${change === null ? '—' : (change > 0 ? '+' : '') + change.toFixed(1) + '%'}</b></div>
         <div class="feature-stat"><small>Transactions</small><b>${monthPurchases.length}</b></div>
         <div class="feature-stat"><small>Marked paid</small><b>${paidCount}</b></div>
+      </div>
+      <b>Six-month spending trend</b>
+      <div class="spending-trend">
+        ${trend.map(item => `
+          <div class="trend-column">
+            <span>${money(item.amount)}</span>
+            <div class="trend-track"><div class="trend-fill" style="height:${Math.max(3, item.amount / maxTrend * 100)}%"></div></div>
+            <small>${item.label}</small>
+          </div>
+        `).join('')}
       </div>
       <b>Spending by category</b>
       ${categories || '<div class="empty">No categorised spending for this month yet.</div>'}
@@ -903,13 +972,13 @@ function reportView() {
 function exportMonthlyReport() {
   const rows = [['Date', 'Description', 'Card', 'Category', 'Amount PHP', 'Paid']];
   S.buys
-    .filter(buy => cardOf(buy.card))
+    .slice()
     .sort((a, b) => a.date.localeCompare(b.date))
     .forEach(buy => {
       rows.push([
         buy.date,
         buy.note || '',
-        cardOf(buy.card).name,
+        cardOf(buy.card)?.name || 'Cash / bank',
         buy.category || '',
         Number(buy.amt) || 0,
         buy.paid ? 'Yes' : 'No'
@@ -1223,7 +1292,7 @@ function payView(){
  <div class="glass pad col" style="gap:0">
     <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
  <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.filter(b=>cardOf(b.card)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
+    <b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
  <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
 }
 function cardsView(){
@@ -1232,7 +1301,7 @@ function cardsView(){
     </i>
     <div class="t">
     <b>${esc(c.name)}</b>
-    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}</i>${c.note?`<i>${
+    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}${c.limit>0?' · Limit '+money(c.limit):''}</i>${c.note?`<i>${
     esc(c.note)
   }
   </i>`:''}</div>
@@ -1565,6 +1634,7 @@ function profView(){
     S.archiveInst.length
   }
   completed installment plans</span><button class="btn g" data-a="archiveOpen">View archive</button></div>`}
+ ${creditUtilizationView()}
  ${financialHealthView()}
  ${savingsGoalsView()}
  ${reportView()}
@@ -1656,6 +1726,7 @@ function sheet(){
   <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}">
     </label>
     </div>
+  <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit||''}" placeholder="Optional — enter your card limit"></label>
   <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional">
     </label>
   <div class="sw">${COLORS.map(k=>`<button style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div>
@@ -1691,6 +1762,7 @@ function readForm(){
   S.edit.name=g('f-name').value;
   S.edit.cut=+g('f-cut').value;
   S.edit.due=+g('f-due').value;
+  S.edit.limit=Number(g('f-limit')?.value)||0;
   S.edit.note=g('f-note').value;
 }
 document.addEventListener('click',e=>{
@@ -2039,6 +2111,11 @@ document.addEventListener('click',e=>{
 }
 );
 document.addEventListener('input',e=>{
+  if(e.target.id === 'report-month'){
+    S.reportMonth = e.target.value || iso(today).slice(0,7);
+    render();
+    return;
+  }
   if(e.target.id === 'monthly-income'){
     S.monthlyIncome = Math.max(0, Number(e.target.value) || 0);
     save();
