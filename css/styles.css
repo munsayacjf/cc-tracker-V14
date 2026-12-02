@@ -2052,7 +2052,7 @@ h1 {
   gap: 0;
   margin-top: 12px;
   padding-top: 4px;
-  border-top: 1px solid var(--line);
+
 }
 .upcoming-payment-row {
   display: flex;
