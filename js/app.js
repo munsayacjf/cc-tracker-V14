@@ -1259,17 +1259,21 @@ function upcomingPaymentsCurrentMonthCount(selectedCard) {
 }
 function upcomingPaymentsView(selectedCard) {
   const entries = upcomingPaymentsData(selectedCard);
-  const total = entries.reduce((sum, item) => sum + item.amount, 0);
-  const next = entries[0];
+  const currentEntries = upcomingPaymentsForMonth(entries, 0);
+  const nextEntries = upcomingPaymentsForMonth(entries, 1);
+  const visibleEntries = [...currentEntries, ...nextEntries];
   const expanded = S.upcomingPaymentsExpanded;
-  const cardCount = new Set(entries.map(item => item.card.id)).size;
-
-  const rows = entries.map(item => {
+  const next = visibleEntries[0];
+  const cardCount = new Set(visibleEntries.map(item => item.card.id)).size;
+  const monthTitle = offset => {
+    const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    return date.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+  };
+  const renderRows = items => items.map(item => {
     const details = [
-      item.purchaseCount ? item.purchaseCount + " purchase" + (item.purchaseCount === 1 ? "" : "s") : "",
-      item.installmentCount ? item.installmentCount + " installment" + (item.installmentCount === 1 ? "" : "s") : ""
-    ].filter(Boolean).join(" + ");
-
+      item.purchaseCount ? item.purchaseCount + ' purchase' + (item.purchaseCount === 1 ? '' : 's') : '',
+      item.installmentCount ? item.installmentCount + ' installment' + (item.installmentCount === 1 ? '' : 's') : ''
+    ].filter(Boolean).join(' + ');
     return `
       <div class="upcoming-payment-row">
         <div class="upcoming-payment-card">
@@ -1282,32 +1286,39 @@ function upcomingPaymentsView(selectedCard) {
         <strong>${money(item.amount)}</strong>
       </div>
     `;
-  }).join("");
-
+  }).join('');
+  const renderMonth = (items, offset) => {
+    const title = monthTitle(offset) + (offset === 0 ? ' · This month' : ' · Next month');
+    const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+    return `
+      <div class="upcoming-payment-month">
+        <div class="upcoming-payment-month-heading">
+          <b>${title}</b>
+          <strong>${money(subtotal)}</strong>
+        </div>
+        ${items.length ? renderRows(items) : '<div class="upcoming-payments-empty">No payments due this month.</div>'}
+      </div>
+    `;
+  };
   return `
     <section class="upcoming-payments">
       <div class="upcoming-payments-summary">
         <div>
           <b>Upcoming Payments</b>
-          <span>${cardCount} card${cardCount === 1 ? "" : "s"} with upcoming payments</span>
+          <span>${cardCount} card${cardCount === 1 ? '' : 's'} with payments this month or next</span>
         </div>
-        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? "true" : "false"}">
-          <span>${next ? "Next: " + esc(next.card.name) + " · " + fd(next.dueDate) : "No upcoming payments"}</span>
-          <i class="chev">${expanded ? "⌃" : "⌄"}</i>
+        <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-expanded="${expanded ? 'true' : 'false'}">
+          <span>${next ? 'Next: ' + esc(next.card.name) + ' · ' + fd(next.dueDate) : 'No payments this month or next'}</span>
+          <i class="chev">${expanded ? '⌃' : '⌄'}</i>
         </button>
       </div>
       ${expanded ? `
         <div class="upcoming-payments-list">
-          ${rows || '<div class="upcoming-payments-empty">No upcoming card payments or installments.</div>'}
-          ${entries.length ? `
-            <div class="upcoming-payments-total">
-              <span>Estimated total to pay</span>
-              <strong>${money(total)}</strong>
-            </div>
-            <span class="upcoming-payments-note">Includes active-cycle purchases and the next unpaid installment for each plan.</span>
-          ` : ""}
+          ${renderMonth(currentEntries, 0)}
+          ${renderMonth(nextEntries, 1)}
+          <span class="upcoming-payments-note">Includes statement-cycle purchases and the next unpaid installment due in each month.</span>
         </div>
-      ` : ""}
+      ` : ''}
     </section>
   `;
 }
@@ -1458,7 +1469,7 @@ function calView(){
     <span class="spending-label">Estimated statement total</span>
     <strong class="spending-total">${money(upcomingPaymentsTotal(fc))}</strong>
     <div class="spending-meta">
-      <span class="spending-meta-pill">${new Set(upcomingPaymentsData(fc).map(item => item.card.id)).size} card${upcomingPaymentsData(fc).length === 1 ? '' : 's'} with purchases</span>
+      <span class="spending-meta-pill">${upcomingPaymentsCurrentMonthCount(fc)} card${upcomingPaymentsCurrentMonthCount(fc) === 1 ? '' : 's'} due this month</span>
       <span>Due dates vary by card</span>
     </div>
   </section>
