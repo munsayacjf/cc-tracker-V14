@@ -2556,19 +2556,24 @@ if(a==='tab'){
       reader.onload=async()=>{
         try{
           const backup=JSON.parse(reader.result);
-          if(backup.format!=='cc-tracker-encrypted-backup'||!backup.salt||!backup.iv||!backup.ciphertext){
-            throw new Error('This is not an encrypted V14 backup.');
+          let payload;
+          if(backup&&backup.version===2&&Array.isArray(backup.cards)&&Array.isArray(backup.buys)&&Array.isArray(backup.inst)){
+            // Restore the older plain JSON export, then immediately re-encrypt it with this device's AES-256 key.
+            payload=backup;
+          }else if(backup&&backup.format==='cc-tracker-encrypted-backup'&&backup.salt&&backup.iv&&backup.ciphertext){
+            if(!activeDataKey)throw new Error('Your device encryption key is unavailable. Restore this backup on the device that created it.');
+            payload=await decryptObject(backup,activeDataKey);
+          }else{
+            throw new Error('Unsupported backup format. Select a V2 CC Tracker JSON backup or a current encrypted backup.');
           }
-          if(!activeDataKey)throw new Error('Your device encryption key is unavailable. Restore this backup on the device that created it.');
-          const payload=await decryptObject(backup,activeDataKey);
           if(!payload||!Array.isArray(payload.cards)||!Array.isArray(payload.buys)||!Array.isArray(payload.inst)){
             throw new Error('The backup data is incomplete or invalid.');
           }
-          if(!confirm('Restore this encrypted backup? Your current tracker data will be replaced.'))return;
+          if(!confirm('Restore this backup? Your current tracker data will be replaced.'))return;
           hydratePayload(payload);
           await persistEncryptedPayload(payload);
           render();
-          authNotice('Backup restored','Your encrypted backup has been restored to this account.','success');
+          authNotice('Backup restored','Your backup has been restored and saved using this device’s encryption key.','success');
         }catch(error){
           alert('Backup could not be restored on this device. '+(error.message||''));
         }
