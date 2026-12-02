@@ -1613,7 +1613,10 @@ document.getElementById('auth-google').onclick=async()=>{
   authMsg('Redirecting to Google…');
   const {error}=await cloudClient.auth.signInWithOAuth({
     provider:'google',
-    options:{redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}
+    options:{
+      redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/',
+      queryParams:{prompt:'select_account'}
+    }
   });
   if(error)authMsg(error.message);
 };
