@@ -153,6 +153,7 @@ async function loadCloudForUser(user){
       S.archiveBuys=[];
       S.archiveInst=[];
       S.reconciliations=[];
+      S.categories=DEFAULT_CATEGORIES.slice();S.customCategories=[];
       S.name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.given_name||'';
       saveLocalOnly();
       const{
@@ -734,7 +735,7 @@ function payView(){
  <div class="glass pad col" style="gap:0">
     <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
  <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.filter(b=>cardOf(b.card)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
+    <b style="font-size:18px;padding-bottom:6px">Purchases</b><div class="chips"><button class="chip ${S.categoryFilter==='all'?'on':''}" data-a="categoryFilter" data-v="all">All</button>${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<button class="chip ${S.categoryFilter===x?'on':''}" data-a="categoryFilter" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>${S.buys.filter(b=>cardOf(b.card)&&(S.categoryFilter==='all'||(b.category||'Others')===S.categoryFilter)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">No purchases in this category.</div>'}</div>
  <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
 }
 function cardsView(){
@@ -1190,6 +1191,7 @@ document.addEventListener('click',e=>{
   else if(a==='f'){
     S.f=v
   }
+  else if(a==='categoryFilter'){S.categoryFilter=v}
   else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
   else if(a==='addCategory'){const name=prompt('Name your new category:');if(!name||!name.trim())return;const clean=name.trim().slice(0,32);if([...S.categories,...S.customCategories].some(x=>x.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return;}S.customCategories.push(clean);if(S.pe)S.pe.category=clean;save();render();return}
   else if(a==='more'){
@@ -1419,7 +1421,7 @@ document.addEventListener('click',e=>{
   }
   else if(a==='exp'){
     const backup={
-      version:2,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations
+      version:3,exportedAt:new Date().toISOString(),cards:S.cards,buys:S.buys,inst:S.inst,archiveBuys:S.archiveBuys,archiveInst:S.archiveInst,reconciliations:S.reconciliations,categories:S.categories,customCategories:S.customCategories
     }
     ;const u=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{
       type:'application/json'
@@ -1442,7 +1444,7 @@ document.addEventListener('click',e=>{
             at:new Date().toISOString(),data:pre
           }
           );localStorage.setItem(KEY+'.autosnapshots',JSON.stringify(snaps.slice(-5)));if(!Array.isArray(j)){
-            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[]
+            S.buys=Array.isArray(j.buys)?j.buys:[];S.inst=Array.isArray(j.inst)?j.inst:[];S.archiveBuys=Array.isArray(j.archiveBuys)?j.archiveBuys:[];S.archiveInst=Array.isArray(j.archiveInst)?j.archiveInst:[];S.reconciliations=Array.isArray(j.reconciliations)?j.reconciliations:[];S.categories=Array.isArray(j.categories)?j.categories:DEFAULT_CATEGORIES;S.customCategories=Array.isArray(j.customCategories)?j.customCategories:[]
           }
           S.cards=d.map(c=>({
             id:c.id||'c'+Math.random().toString(36).slice(2),name:c.name,cut:+c.cut,due:+c.due,color:c.color||COLORS[0],note:c.note||''
