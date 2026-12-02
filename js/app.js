@@ -295,7 +295,18 @@ const buyRow=b=>{
     due
   }
   =stmt(c,pd(b.date));
-  return `<div class="item ${b.paid?'paid-row':''}" data-a="pedit" data-v="${b.id}" role="button" tabindex="0"><i class="dot" style="background:${c.color};width:14px;height:14px"></i><div class="t"><b class="${b.paid?'paid-text':''}">${esc(b.note||c.name)}</b><i>${esc(c.name)} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i></div><div class="r"><b>${b.amt!==''&&b.amt!=null?money(b.amt):'Pay '+fd(due)}</b><i>${b.amt!==''&&b.amt!=null?'Pay '+fd(due):''}</i></div><button class="paid-toggle ${b.paid?'':'unpaid'}" data-a="togglePaid" data-v="${b.id}" aria-label="${b.paid?'Mark unpaid':'Mark paid'}">${b.paid?'Paid ✓':'Mark paid'}</button>${b.paid?`<button class="ib archive-icon" style="width:32px;height:32px" data-a="archiveBuy" data-v="${b.id}" title="Archive completed payment" aria-label="Archive completed payment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`:''}</div>`
+  return `<div class="item ${b.paid?'paid-row':''}" data-a="pedit" data-v="${b.id}" role="button" tabindex="0">
+    <i class="dot" style="background:${c.color};width:14px;height:14px">
+    </i>
+    <div class="t">
+    <b class="${b.paid?'paid-text':''}">${esc(b.note||c.name)}</b>
+    <i>${esc(c.name)} · ${fd(pd(b.date))}${b.paid?' · Paid':''}</i>
+    </div>
+    <div class="r">
+    <b>${b.amt!==''&&b.amt!=null?money(b.amt):'Pay '+fd(due)}</b>
+    <i>${b.amt!==''&&b.amt!=null?'Pay '+fd(due):''}</i>
+    </div>
+    <button class="paid-toggle ${b.paid?'':'unpaid'}" data-a="togglePaid" data-v="${b.id}" aria-label="${b.paid?'Mark unpaid':'Mark paid'}">${b.paid?'Paid ✓':'Mark paid'}</button>${b.paid?`<button class="ib archive-icon" style="width:32px;height:32px" data-a="archiveBuy" data-v="${b.id}" title="Archive completed payment" aria-label="Archive completed payment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`:''}</div>`
 }
 ;
 // ─────────────────────────────────────────────────────────────
@@ -388,23 +399,31 @@ function calView(){
       startDay=prev.getDate()+1;
       const inWindow=(dt>=new Date(prev.getFullYear(),prev.getMonth(),prev.getDate()+1)&&dt<=s);
       if(inWindow)sty=`background:${fc.color}18`;
-      if(d===cutDay)inner+=`<i class="ring" style="border-color:${fc.color}"></i>`;
-      if(d===due.getDate()&&due.getMonth()===mo)inner+=`<i class="sq" style="background:${fc.color}"></i>`;
+      if(d===cutDay)inner+=`<i class="ring" style="border-color:${fc.color}">
+    </i>`;
+      if(d===due.getDate()&&due.getMonth()===mo)inner+=`<i class="sq" style="background:${fc.color}">
+    </i>`;
     }
     else{
-      const m=S.cards.map(c=>(c.cut===d?`<i class="ring" style="border-color:${c.color}" title="${esc(c.name)} cutoff"></i>`:'')+(c.due===d?`<i class="sq" style="background:${c.color}" title="${esc(c.name)} payment due"></i>`:'')).join('');
+      const m=S.cards.map(c=>(c.cut===d?`<i class="ring" style="border-color:${c.color}" title="${esc(c.name)} cutoff">
+    </i>`:'')+(c.due===d?`<i class="sq" style="background:${c.color}" title="${esc(c.name)} payment due">
+    </i>`:'')).join('');
       inner=m?`<div class="mk">${m}</div>`:''
     }
-    const pm=S.buys.filter(b=>b.date===iso(dt)&&cardOf(b.card)&&(!fc||b.card===fc.id)).map(b=>`<i class="dm" style="background:${cardOf(b.card).color}"></i>`).join('');
+    const pm=S.buys.filter(b=>b.date===iso(dt)&&cardOf(b.card)&&(!fc||b.card===fc.id)).map(b=>`<i class="dm" style="background:${cardOf(b.card).color}">
+    </i>`).join('');
     if(pm)inner+=`<div class="mk">${pm}</div>`;
     const cls='day'+(+dt===+today?' today':'')+(+dt===+S.sel?' sel':'');
-    cells+=`<button class="${cls}" style="${sty}" data-a="sel" data-v="${y},${mo},${d}"><span>${d}</span>${inner}</button>`
+    cells+=`<button class="${cls}" style="${sty}" data-a="sel" data-v="${y},${mo},${d}">
+    <span>${d}</span>${inner}</button>`
   }
   const monthKey=iso(new Date(y,mo,1)).slice(0,7);
   const ranked=[...S.cards].sort((a,b)=>S.buys.filter(x=>x.card===b.id&&x.date.startsWith(monthKey)).reduce((t,x)=>t+(+x.amt||0),0)-S.buys.filter(x=>x.card===a.id&&x.date.startsWith(monthKey)).reduce((t,x)=>t+(+x.amt||0),0));
   const top=ranked.slice(0,2),
   other=ranked.slice(2);
-  const chipFor=c=>`<button class="chip ${S.f===c.id?'on':''}" data-a="f" data-v="${c.id}"><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</button>`;
+  const chipFor=c=>`<button class="chip ${S.f===c.id?'on':''}" data-a="f" data-v="${c.id}">
+    <i class="dot" style="background:${c.color}">
+    </i>${esc(c.name)}</button>`;
   const chips=`<button class="chip ${S.f==='all'?'on':''}" data-a="f" data-v="all">All cards</button>`+top.map(chipFor).join('')+(other.length?`<button class="chip more-chip" data-a="more" aria-expanded="${S.moreCards}" aria-label="Show other cards">${S.moreCards?'Hide other cards':'Other cards ('+other.length+')'}</button>${S.moreCards?`<div class="more-menu">${
     other.map(chipFor).join('')
   }
@@ -423,17 +442,66 @@ function calView(){
     const buyingOn=selected.s,
     daysToCut=diff(cut,S.sel);
     const status=S.sel<=cut?'This purchase falls before/at the cutoff.':'This date falls after the cutoff.';
-    hero=`<div class="glass pad col cycle-hero"><div class="col" style="gap:4px"><b style="font-size:18px">${esc(fc.name)} · purchase timing</b><span class="sub">${status} A purchase on ${fd(S.sel)} is assigned to the statement closing ${fd(selected.s)} and due ${fd(selected.due)}.</span></div><div class="cycle-track"><div class="cycle-fill" style="width:${pct}%"></div></div><div class="milestones"><div class="mile"><b>Purchase window</b><span>${fd(start)} – ${fd(cut)}</span></div><div class="mile"><b>Statement / cutoff</b><span>${fd(cut)}</span></div><div class="mile"><b>Payment due</b><span>${fd(selected.due)}</span></div></div><div class="eventline"><span><i class="ring" style="border-color:${fc.color}"></i> Cutoff/statement</span><span><i class="sq" style="background:${fc.color}"></i> Payment due</span><span><i class="dm" style="background:${fc.color}"></i> Logged purchase</span></div><span class="sub">${daysToCut>=0?daysToCut+' days until cutoff':'Cutoff passed for this statement'}. Select another date to see its payment outcome.</span></div>`;
+    hero=`<div class="glass pad col cycle-hero">
+    <div class="col" style="gap:4px">
+    <b style="font-size:18px">${esc(fc.name)} · purchase timing</b>
+    <span class="sub">${status} A purchase on ${fd(S.sel)} is assigned to the statement closing ${fd(selected.s)} and due ${fd(selected.due)}.</span>
+    </div>
+    <div class="cycle-track">
+    <div class="cycle-fill" style="width:${pct}%">
+    </div>
+    </div>
+    <div class="milestones">
+    <div class="mile">
+    <b>Purchase window</b>
+    <span>${fd(start)} – ${fd(cut)}</span>
+    </div>
+    <div class="mile">
+    <b>Statement / cutoff</b>
+    <span>${fd(cut)}</span>
+    </div>
+    <div class="mile">
+    <b>Payment due</b>
+    <span>${fd(selected.due)}</span>
+    </div>
+    </div>
+    <div class="eventline">
+    <span>
+    <i class="ring" style="border-color:${fc.color}">
+    </i> Cutoff/statement</span>
+    <span>
+    <i class="sq" style="background:${fc.color}">
+    </i> Payment due</span>
+    <span>
+    <i class="dm" style="background:${fc.color}">
+    </i> Logged purchase</span>
+    </div>
+    <span class="sub">${daysToCut>=0?daysToCut+' days until cutoff':'Cutoff passed for this statement'}. Select another date to see its payment outcome.</span>
+    </div>`;
   }
-  return `<div class="col" style="gap:6px"><h1 style="font-size:27px">Welcome back${S.name.trim()?`,
+  return `<div class="col" style="gap:6px">
+    <h1 style="font-size:27px">Welcome back${S.name.trim()?`,
   ${
     esc(S.name.trim().split(/\s+/)[0])
   }
-  `:''} 👋</h1><span class="sub">Here’s what’s coming up with your cards.</span></div><div class="head" style="align-items:center;margin-top:8px"><div class="col" style="gap:3px"><h1 style="font-size:21px">Calendar</h1><span class="sub">Upcoming payments at a glance</span></div></div>
+  `:''} 👋</h1>
+    <span class="sub">Here’s what’s coming up with your cards.</span>
+    </div>
+    <div class="head" style="align-items:center;margin-top:8px">
+    <div class="col" style="gap:3px">
+    <h1 style="font-size:21px">Calendar</h1>
+    <span class="sub">Upcoming payments at a glance</span>
+    </div>
+    </div>
  <div class="chips">${chips}</div>
  ${hero}
  <div class="glass pad col">
-  <div class="nav"><button class="ib" data-a="mo" data-v="-1" aria-label="Previous month">‹</button><button class="month-title ${S.monthExpanded?'open':''}" data-a="monthExpand" aria-expanded="${S.monthExpanded}">${['January','February','March','April','May','June','July','August','September','October','November','December'][mo]} ${y}<span class="chev">⌄</span></button><button class="ib" data-a="mo" data-v="1" aria-label="Next month">›</button></div>${S.monthExpanded?`<div class="col" style="gap:8px"><div class="row" style="justify-content:center"><button class="ib" data-a="yr" data-v="-1">‹</button><b style="font-size:18px">${
+  <div class="nav">
+    <button class="ib" data-a="mo" data-v="-1" aria-label="Previous month">‹</button>
+    <button class="month-title ${S.monthExpanded?'open':''}" data-a="monthExpand" aria-expanded="${S.monthExpanded}">${['January','February','March','April','May','June','July','August','September','October','November','December'][mo]} ${y}<span class="chev">⌄</span>
+    </button>
+    <button class="ib" data-a="mo" data-v="1" aria-label="Next month">›</button>
+    </div>${S.monthExpanded?`<div class="col" style="gap:8px"><div class="row" style="justify-content:center"><button class="ib" data-a="yr" data-v="-1">‹</button><b style="font-size:18px">${
     y
   }
   </b><button class="ib" data-a="yr" data-v="1">›</button></div><div class="month-overview">${
@@ -444,11 +512,22 @@ function calView(){
     w[0]
   }
   </div>`).join('')}${cells}</div>
-  <div class="legend"><span><i class="ring" style="border-color:#8e8e93"></i>Cutoff / statement</span><span><i class="sq" style="background:#8e8e93"></i>Payment due</span><span><i class="dm" style="background:#8e8e93"></i>Purchase logged</span></div>
+  <div class="legend">
+    <span>
+    <i class="ring" style="border-color:#8e8e93">
+    </i>Cutoff / statement</span>
+    <span>
+    <i class="sq" style="background:#8e8e93">
+    </i>Payment due</span>
+    <span>
+    <i class="dm" style="background:#8e8e93">
+    </i>Purchase logged</span>
+    </div>
   ${fc?`<span class="cal-key">The card's purchase-window dates are lightly tinted. A ring marks its statement cutoff, and a square marks the payment due date.</span>`:`<span class="cal-key">Each card's cutoff/statement date is shown as a ring and its due date as a square. The colors match the card chips.</span>`}
  </div>
  <div class="glass pad col" style="gap:4px">
-  <b style="font-size:18px">${WD[S.sel.getDay()]}, ${fd(S.sel)}</b><span class="sub">${fc?'Selected card purchase outcome':'Purchase outcomes for this date'}</span>
+  <b style="font-size:18px">${WD[S.sel.getDay()]}, ${fd(S.sel)}</b>
+    <span class="sub">${fc?'Selected card purchase outcome':'Purchase outcomes for this date'}</span>
   ${fc?`<div class="col" style="gap:0;margin-top:6px"><div class="item"><i class="dot" style="background:${fc.color};width:14px;height:14px"></i><div class="t"><b>${
     esc(fc.name)
   }
@@ -469,7 +548,18 @@ function calView(){
       const {
         s,due
       }
-      =stmt(c,S.sel);return `<div class="item"><i class="dot" style="background:${c.color};width:14px;height:14px"></i><div class="t"><b>${esc(c.name)}</b><i>Statement closes ${fd(s)}</i></div><div class="r"><b>Pay ${fd(due)}</b><i>${diff(due,S.sel)} days after purchase</i></div></div>`
+      =stmt(c,S.sel);return `<div class="item">
+    <i class="dot" style="background:${c.color};width:14px;height:14px">
+    </i>
+    <div class="t">
+    <b>${esc(c.name)}</b>
+    <i>Statement closes ${fd(s)}</i>
+    </div>
+    <div class="r">
+    <b>Pay ${fd(due)}</b>
+    <i>${diff(due,S.sel)} days after purchase</i>
+    </div>
+    </div>`
     }
     ).join('')
   }
@@ -491,10 +581,32 @@ function installmentView(){
   const active=S.inst.filter(i=>cardOf(i.card));
   if(!active.length)return '<div class="empty">No installment purchases yet. Add one from + Log purchase.</div>';
   return active.map(i=>{
-    const c=cardOf(i.card),m=+i.term,monthly=+i.monthly||(+i.totalPayable||+i.total)/m,rate=+i.rate||0,paid=Array.isArray(i.paidMonths)?i.paidMonths:[],end=new Date(pd(i.date).getFullYear(),pd(i.date).getMonth()+m-1,1),paidCount=paid.filter(Boolean).length,remaining=m-paidCount,expanded=!!S.instExpanded[i.id];const months=installmentMonths(i).map((dt,n)=>`<div class="item" style="padding:7px 0"><div class="t"><b>${n+1}/${m} · ${MO[dt.getMonth()]} ${dt.getFullYear()}</b><i>${money(monthly)}</i></div><button class="paid-toggle ${paid[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${paid[n]?'Paid ✓':'Mark paid'}</button></div>`).join('');return `<div class="col" style="gap:8px;border-top:1px solid var(--line);padding:12px 0"><div class="row" style="align-items:flex-start"><i class="dot" style="background:${c.color};width:14px;height:14px;margin-top:5px"></i><div class="t"><b>${esc(i.note||'Installment purchase')}</b><i><br>${esc(c.name)} · ${money(i.total)} principal · ${m}-month installment · ${rate}% flat annual rate</i><i>Total payable ${money(i.totalPayable||monthly*m)} · ${paidCount}/${m} paid · ${remaining} remaining · Ends ${MO[end.getMonth()]} ${end.getFullYear()}</i></div><div class="r"><b>${money(monthly)}/mo</b><i>${money(monthly*remaining)} unpaid</i></div></div><button class="paid-toggle unpaid" style="align-self:flex-start" data-a="instExpand" data-v="${i.id}">${expanded?'Hide monthly payments ▲':'Show monthly payments ▼'}</button>${expanded?`<div class="col" style="gap:0">${
+    const c=cardOf(i.card),m=+i.term,monthly=+i.monthly||(+i.totalPayable||+i.total)/m,rate=+i.rate||0,paid=Array.isArray(i.paidMonths)?i.paidMonths:[],end=new Date(pd(i.date).getFullYear(),pd(i.date).getMonth()+m-1,1),paidCount=paid.filter(Boolean).length,remaining=m-paidCount,expanded=!!S.instExpanded[i.id];const months=installmentMonths(i).map((dt,n)=>`<div class="item" style="padding:7px 0">
+    <div class="t">
+    <b>${n+1}/${m} · ${MO[dt.getMonth()]} ${dt.getFullYear()}</b>
+    <i>${money(monthly)}</i>
+    </div>
+    <button class="paid-toggle ${paid[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${paid[n]?'Paid ✓':'Mark paid'}</button>
+    </div>`).join('');return `<div class="col" style="gap:8px;border-top:1px solid var(--line);padding:12px 0">
+    <div class="row" style="align-items:flex-start">
+    <i class="dot" style="background:${c.color};width:14px;height:14px;margin-top:5px">
+    </i>
+    <div class="t">
+    <b>${esc(i.note||'Installment purchase')}</b>
+    <i>
+    <br>${esc(c.name)} · ${money(i.total)} principal · ${m}-month installment · ${rate}% flat annual rate</i>
+    <i>Total payable ${money(i.totalPayable||monthly*m)} · ${paidCount}/${m} paid · ${remaining} remaining · Ends ${MO[end.getMonth()]} ${end.getFullYear()}</i>
+    </div>
+    <div class="r">
+    <b>${money(monthly)}/mo</b>
+    <i>${money(monthly*remaining)} unpaid</i>
+    </div>
+    </div>
+    <button class="paid-toggle unpaid" style="align-self:flex-start" data-a="instExpand" data-v="${i.id}">${expanded?'Hide monthly payments ▲':'Show monthly payments ▼'}</button>${expanded?`<div class="col" style="gap:0">${
       months
     }
-    </div>`:''}${remaining===0?`<button class="btn g archive-action" style="padding:8px 10px;display:flex;align-items:center;gap:8px" data-a="archiveInst" data-v="${i.id}" title="Archive completed installment" aria-label="Archive completed installment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> <span>Archive completed plan</span></button>`:''}<button class="btn d" style="padding:8px 10px" data-a="idel" data-v="${i.id}">Delete installment</button></div>`
+    </div>`:''}${remaining===0?`<button class="btn g archive-action" style="padding:8px 10px;display:flex;align-items:center;gap:8px" data-a="archiveInst" data-v="${i.id}" title="Archive completed installment" aria-label="Archive completed installment"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 12c0-.466 0-.699.076-.883.102-.245.297-.44.541-.541C9.801 10.5 10.034 10.5 10.5 10.5h3c.466 0 .699 0 .883.076.245.102.44.297.541.541C15 11.301 15 11.534 15 12s0 .699-.076.883c-.102.245-.297.44-.541.541C14.199 13.5 13.966 13.5 13.5 13.5h-3c-.466 0-.699 0-.883-.076-.245-.102-.44-.297-.541-.541C9 12.699 9 12.466 9 12Z" stroke="currentColor" stroke-width="1.5"/><path d="M20.5 7V13c0 3.771 0 5.657-1.172 6.828C18.157 21 16.271 21 12.5 21h-1c-3.771 0-5.657 0-6.828-1.172C3.5 18.657 3.5 16.771 3.5 13V7M2 5c0-.943 0-1.414.293-1.707C2.586 3 3.057 3 4 3h16c.943 0 1.414 0 1.707.293C22 3.586 22 4.057 22 5s0 1.414-.293 1.707C21.414 7 20.943 7 20 7H4c-.943 0-1.414 0-1.707-.293C2 6.414 2 5.943 2 5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> <span>Archive completed plan</span></button>`:''}<button class="btn d" style="padding:8px 10px" data-a="idel" data-v="${i.id}">Delete installment</button>
+    </div>`
   }
   ).join('');
 }
@@ -512,21 +624,56 @@ function payView(){
   );
   it.sort((a,b)=>a.due-b.due);
   const rows=it.map(r=>{
-    const d=diff(r.due,today),cls=d<=3?'red':d<=7?'or':'',amt=S.buys.filter(b=>b.card===r.c.id&&+stmt(r.c,pd(b.date)).s===+r.s).reduce((a,b)=>a+(+b.amt||0),0);   return `<div class="item"><i class="dot" style="background:${r.c.color};width:14px;height:14px"></i><div class="t"><b>${esc(r.c.name)}</b><i>${r.kind}${amt?' · '+money(amt)+' logged':''}</i></div><div class="r"><b>${fd(r.due)}</b><span class="badge ${cls}">${d===0?'Today':d+' days'}</span></div></div>`
+    const d=diff(r.due,today),cls=d<=3?'red':d<=7?'or':'',amt=S.buys.filter(b=>b.card===r.c.id&&+stmt(r.c,pd(b.date)).s===+r.s).reduce((a,b)=>a+(+b.amt||0),0);   return `<div class="item">
+    <i class="dot" style="background:${r.c.color};width:14px;height:14px">
+    </i>
+    <div class="t">
+    <b>${esc(r.c.name)}</b>
+    <i>${r.kind}${amt?' · '+money(amt)+' logged':''}</i>
+    </div>
+    <div class="r">
+    <b>${fd(r.due)}</b>
+    <span class="badge ${cls}">${d===0?'Today':d+' days'}</span>
+    </div>
+    </div>`
   }
   ).join('');
-  return `<div class="head"><div class="col" style="gap:4px"><h1>Payments</h1><span class="sub">Soonest due first</span></div></div>
+  return `<div class="head">
+    <div class="col" style="gap:4px">
+    <h1>Payments</h1>
+    <span class="sub">Soonest due first</span>
+    </div>
+    </div>
  <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet.</div>'}</div>
- <div class="glass pad col" style="gap:0"><b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
- <div class="glass pad col" style="gap:0"><b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.filter(b=>cardOf(b.card)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
+ <div class="glass pad col" style="gap:0">
+    <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
+ <div class="glass pad col" style="gap:0">
+    <b style="font-size:18px;padding-bottom:6px">Purchases</b>${S.buys.filter(b=>cardOf(b.card)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">Tap + to log a purchase.</div>'}</div>
  <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
 }
 function cardsView(){
-  const rows=S.cards.map(c=>`<button class="item" data-a="edit" data-v="${c.id}"><i class="dot" style="background:${c.color};width:14px;height:14px"></i><div class="t"><b>${esc(c.name)}</b><i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}</i>${c.note?`<i>${
+  const rows=S.cards.map(c=>`<button class="item" data-a="edit" data-v="${c.id}">
+    <i class="dot" style="background:${c.color};width:14px;height:14px">
+    </i>
+    <div class="t">
+    <b>${esc(c.name)}</b>
+    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}</i>${c.note?`<i>${
     esc(c.note)
   }
-  </i>`:''}</div><span class="sub">›</span></button>`).join('');
-  return `<div class="head"><div class="col" style="gap:4px"><h1>Cards</h1><span class="sub">Tap a card to edit</span></div><button class="ib" data-a="edit" data-v="new" aria-label="Add card"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  </i>`:''}</div>
+    <span class="sub">›</span>
+    </button>`).join('');
+  return `<div class="head">
+    <div class="col" style="gap:4px">
+    <h1>Cards</h1>
+    <span class="sub">Tap a card to edit</span>
+    </div>
+    <button class="ib" data-a="edit" data-v="new" aria-label="Add card">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+    </svg>
+    </button>
+    </div>
  <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet. Tap + to add one.</div>'}</div>
  `
 }
@@ -541,20 +688,30 @@ function pv(){
   }
   =stmt(c,d),
   t=diff(due,today);
-  return `<b style="font-size:17px">Pay ${WD[due.getDay()]}, ${fd(due)} ${due.getFullYear()}</b><span class="sub">Statement closes ${fd(s)} · ${diff(due,d)} days after purchase · ${t>0?t+' days from today':t===0?'due today':'due date passed'}</span>`
+  return `<b style="font-size:17px">Pay ${WD[due.getDay()]}, ${fd(due)} ${due.getFullYear()}</b>
+    <span class="sub">Statement closes ${fd(s)} · ${diff(due,d)} days after purchase · ${t>0?t+' days from today':t===0?'due today':'due date passed'}</span>`
 }
 function buySheet(){
   const p=S.pe;
-  return `<div class="scrim" data-a="close"><div class="sheet">
+  return `<div class="scrim" data-a="close">
+    <div class="sheet">
   <b style="font-size:20px">${p.id?'Edit purchase':'Log purchase'}</b>
   <div class="cw">${S.cards.map(c=>`<button class="chip ${p.card===c.id?'on':''}" data-a="pc" data-v="${c.id}"><i class="dot" style="background:${c.color}"></i>${
     esc(c.name)
   }
   </button>`).join('')}</div>
-  <div class="two"><label class="fld">Amount (₱)<input id="p-amt" type="number" inputmode="decimal" min="0" step="any" value="${p.amt}" placeholder="Optional"></label>
-  <label class="fld">Date<input id="p-date" type="date" value="${p.date}"></label></div>
-  <label class="fld">What was it<input id="p-note" value="${esc(p.note||'')}" placeholder="Optional"></label>
-  <label class="row" style="padding:8px 0"><input id="p-install" type="checkbox" ${p.install?'checked':''} style="width:22px;height:22px"><b>Installment purchase</b></label>
+  <div class="two">
+    <label class="fld">Amount (₱)<input id="p-amt" type="number" inputmode="decimal" min="0" step="any" value="${p.amt}" placeholder="Optional">
+    </label>
+  <label class="fld">Date<input id="p-date" type="date" value="${p.date}">
+    </label>
+    </div>
+  <label class="fld">What was it<input id="p-note" value="${esc(p.note||'')}" placeholder="Optional">
+    </label>
+  <label class="row" style="padding:8px 0">
+    <input id="p-install" type="checkbox" ${p.install?'checked':''} style="width:22px;height:22px">
+    <b>Installment purchase</b>
+    </label>
   ${p.install?`<div class="two"><label class="fld">Total amount (₱)<input id="p-total" type="number" min="0" value="${p.total||p.amt||''}"></label><label class="fld">Duration<select id="p-term" style="background:rgba(120,120,128,.12);border-radius:12px;padding:12px;font:inherit">${
     [3,
     6,
@@ -567,8 +724,11 @@ function buySheet(){
   }
   </div>`:''}
   <div class="glass pad col" style="gap:4px" id="pv">${pv()}</div>
-  <div class="col" style="gap:10px"><button class="btn" data-a="psave">Save purchase</button>${p.id?'<button class="btn d" data-a="pdel">Delete purchase</button>':''}<button class="btn g" data-a="close">Cancel</button></div>
- </div></div>`
+  <div class="col" style="gap:10px">
+    <button class="btn" data-a="psave">Save purchase</button>${p.id?'<button class="btn d" data-a="pdel">Delete purchase</button>':''}<button class="btn g" data-a="close">Cancel</button>
+    </div>
+ </div>
+    </div>`
 }
 function readBuy(){
   const g=i=>document.getElementById(i);
@@ -590,7 +750,16 @@ function archiveView(){
     ...x,kind:'installment'
   }
   ))];
-  return `<div class="glass pad col"><div class="row"><b style="font-size:18px">Completed payments archive</b><button class="ib archive-close" data-a="archiveClose" aria-label="Close archive">×</button></div><div class="chips"><button class="chip ${S.archiveFilter==='all'?'on':''}" data-a="archiveFilter" data-v="all">All</button><button class="chip ${S.archiveFilter==='purchase'?'on':''}" data-a="archiveFilter" data-v="purchase">Purchases</button><button class="chip ${S.archiveFilter==='installment'?'on':''}" data-a="archiveFilter" data-v="installment">Installments</button></div>${items.filter(x=>S.archiveFilter==='all'||x.kind===S.archiveFilter).map(x=>`<div class="item"><div class="t"><b>${
+  return `<div class="glass pad col">
+    <div class="row">
+    <b style="font-size:18px">Completed payments archive</b>
+    <button class="ib archive-close" data-a="archiveClose" aria-label="Close archive">×</button>
+    </div>
+    <div class="chips">
+    <button class="chip ${S.archiveFilter==='all'?'on':''}" data-a="archiveFilter" data-v="all">All</button>
+    <button class="chip ${S.archiveFilter==='purchase'?'on':''}" data-a="archiveFilter" data-v="purchase">Purchases</button>
+    <button class="chip ${S.archiveFilter==='installment'?'on':''}" data-a="archiveFilter" data-v="installment">Installments</button>
+    </div>${items.filter(x=>S.archiveFilter==='all'||x.kind===S.archiveFilter).map(x=>`<div class="item"><div class="t"><b>${
     esc(x.note|| (x.kind==='purchase'?'Purchase':'Installment plan'))
   }
   </b><i>${
@@ -634,14 +803,38 @@ function forecastView(){
     );
   }
   const all=buckets.reduce((a,x)=>a+x.total,0);
-  return `<div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Obligations forecast</b><select id="forecastMonths" style="padding:8px;border-radius:12px;background:rgba(120,120,128,.12)"><option value="3" ${months===3?'selected':''}>3 months</option><option value="6" ${months===6?'selected':''}>6 months</option><option value="12" ${months===12?'selected':''}>12 months</option></select></div><div class="feature-grid"><div class="feature-stat"><small>Projected unpaid total</small><b>${money(all)}</b></div><div class="feature-stat"><small>Horizon</small><b>${months} months</b></div></div>${buckets.map(x=>`<div class="forecast-month"><div class="forecast-row"><b>${
+  return `<div class="glass pad col">
+    <div class="row" style="justify-content:space-between">
+    <b style="font-size:18px">Obligations forecast</b>
+    <select id="forecastMonths" style="padding:8px;border-radius:12px;background:rgba(120,120,128,.12)">
+    <option value="3" ${months===3?'selected':''}>3 months</option>
+    <option value="6" ${months===6?'selected':''}>6 months</option>
+    <option value="12" ${months===12?'selected':''}>12 months</option>
+    </select>
+    </div>
+    <div class="feature-grid">
+    <div class="feature-stat">
+    <small>Projected unpaid total</small>
+    <b>${money(all)}</b>
+    </div>
+    <div class="feature-stat">
+    <small>Horizon</small>
+    <b>${months} months</b>
+    </div>
+    </div>${buckets.map(x=>`<div class="forecast-month"><div class="forecast-row"><b>${
     esc(x.label)
   }
   </b><b>${
     money(x.total)
   }
   </b></div>${
-    x.detail.length?x.detail.map(d=>`<div class="forecast-row" style="padding:6px 0"><div class="t"><b style="font-size:14px">${esc(d.name)}</b><i>${esc(d.card)} · ${d.source}</i></div><b>${money(d.amount)}</b></div>`).join(''):'<span class="sub">No tracked unpaid obligations.</span>'
+    x.detail.length?x.detail.map(d=>`<div class="forecast-row" style="padding:6px 0">
+    <div class="t">
+    <b style="font-size:14px">${esc(d.name)}</b>
+    <i>${esc(d.card)} · ${d.source}</i>
+    </div>
+    <b>${money(d.amount)}</b>
+    </div>`).join(''):'<span class="sub">No tracked unpaid obligations.</span>'
   }
   </div>`).join('')}</div>`;
 }
@@ -649,18 +842,59 @@ function reconView(){
   const card=S.reconCard,
   cy=S.reconDate,
   total=S.reconTotal;
-  if(!card||!cy||total==='')return `<div class="glass pad col"><b style="font-size:18px">Statement reconciliation</b><span class="sub">Compare your actual statement balance against logged transactions for a card and statement month.</span><div class="two"><label class="fld">Card<select id="reconCard" style="padding:12px;border-radius:12px;background:rgba(120,120,128,.12)">${S.cards.map(c=>`<option value="${c.id}" ${
+  if(!card||!cy||total==='')return `<div class="glass pad col">
+    <b style="font-size:18px">Statement reconciliation</b>
+    <span class="sub">Compare your actual statement balance against logged transactions for a card and statement month.</span>
+    <div class="two">
+    <label class="fld">Card<select id="reconCard" style="padding:12px;border-radius:12px;background:rgba(120,120,128,.12)">${S.cards.map(c=>`<option value="${c.id}" ${
     c.id===card?'selected':''
   }
   >${
     esc(c.name)
   }
-  </option>`).join('')}</select></label><label class="fld">Statement month<input id="reconMonth" type="month" value="${cy||iso(today).slice(0,7)}"></label></div><label class="fld">Actual statement balance (₱)<input id="reconTotal" type="number" min="0" step="0.01" value="${esc(total||'')}" placeholder="Enter statement total"></label><button class="btn" data-a="reconStart">Compare statement</button><span class="sub">This is a balance comparison based on tracked purchase cycle dates. Adjustments, fees, refunds or cash advances may create a difference.</span></div>`;
+  </option>`).join('')}</select>
+    </label>
+    <label class="fld">Statement month<input id="reconMonth" type="month" value="${cy||iso(today).slice(0,7)}">
+    </label>
+    </div>
+    <label class="fld">Actual statement balance (₱)<input id="reconTotal" type="number" min="0" step="0.01" value="${esc(total||'')}" placeholder="Enter statement total">
+    </label>
+    <button class="btn" data-a="reconStart">Compare statement</button>
+    <span class="sub">This is a balance comparison based on tracked purchase cycle dates. Adjustments, fees, refunds or cash advances may create a difference.</span>
+    </div>`;
   const c=cardOf(card);
   const candidates=S.buys.filter(b=>b.card===card&&iso(stmt(c,pd(b.date)).s).slice(0,7)===cy).sort((a,b)=>a.date.localeCompare(b.date));
   const logged=candidates.reduce((sum,b)=>sum+(+b.amt||0),0),
   gap=+total-logged;
-  return `<div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Reconciliation · ${esc(c?.name||'Card')}</b><button class="ib" data-a="reconReset">×</button></div><span class="sub">Statement month ${esc(cy)}</span><div class="feature-grid"><div class="feature-stat"><small>Actual statement</small><b>${money(+total)}</b></div><div class="feature-stat"><small>Logged transactions</small><b>${money(logged)}</b></div><div class="feature-stat"><small>Difference</small><b>${money(gap)}</b><small>${gap===0?'Exact match':gap>0?'Statement higher':'Tracker higher'}</small></div><div class="feature-stat"><small>Transactions</small><b>${candidates.length}</b></div></div><div class="col" style="gap:4px"><b>Tracked transactions</b><span class="sub">Review the list and check entries you've verified on your statement.</span></div>${candidates.map(b=>`<label class="recon-item"><input type="checkbox" data-v="${b.id}" ${
+  return `<div class="glass pad col">
+    <div class="row" style="justify-content:space-between">
+    <b style="font-size:18px">Reconciliation · ${esc(c?.name||'Card')}</b>
+    <button class="ib" data-a="reconReset">×</button>
+    </div>
+    <span class="sub">Statement month ${esc(cy)}</span>
+    <div class="feature-grid">
+    <div class="feature-stat">
+    <small>Actual statement</small>
+    <b>${money(+total)}</b>
+    </div>
+    <div class="feature-stat">
+    <small>Logged transactions</small>
+    <b>${money(logged)}</b>
+    </div>
+    <div class="feature-stat">
+    <small>Difference</small>
+    <b>${money(gap)}</b>
+    <small>${gap===0?'Exact match':gap>0?'Statement higher':'Tracker higher'}</small>
+    </div>
+    <div class="feature-stat">
+    <small>Transactions</small>
+    <b>${candidates.length}</b>
+    </div>
+    </div>
+    <div class="col" style="gap:4px">
+    <b>Tracked transactions</b>
+    <span class="sub">Review the list and check entries you've verified on your statement.</span>
+    </div>${candidates.map(b=>`<label class="recon-item"><input type="checkbox" data-v="${b.id}" ${
     S.reconChecks[b.id]?'checked':''
   }
   ><div class="t"><b>${
@@ -672,7 +906,11 @@ function reconView(){
   · ${
     money(+b.amt||0)
   }
-  </i></div></label>`).join('')||'<div class="empty">No logged transactions in this statement cycle.</div>'}<div class="col"><button class="btn" data-a="reconSave">Save reconciliation</button><button class="btn g" data-a="reconReset">Start another</button></div></div>`;
+  </i></div></label>`).join('')||'<div class="empty">No logged transactions in this statement cycle.</div>'}<div class="col">
+    <button class="btn" data-a="reconSave">Save reconciliation</button>
+    <button class="btn g" data-a="reconReset">Start another</button>
+    </div>
+    </div>`;
 }
 function profView(){
   let nx=null;
@@ -684,9 +922,17 @@ function profView(){
   );
   const m=iso(today).slice(0,7),
   tot=S.buys.filter(b=>b.date.startsWith(m)).reduce((a,b)=>a+(+b.amt||0),0);
-  return `<div class="head"><div class="col" style="gap:4px"><h1>Profile</h1><span class="sub">Your settings and data</span></div></div>
- <div class="glass pad col" style="align-items:center;gap:14px"><div class="av" id="av">${esc((S.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
-  <label class="fld" style="width:100%">Name<input id="pf-name" value="${esc(S.name)}" placeholder="Your name"></label></div>
+  return `<div class="head">
+    <div class="col" style="gap:4px">
+    <h1>Profile</h1>
+    <span class="sub">Your settings and data</span>
+    </div>
+    </div>
+ <div class="glass pad col" style="align-items:center;gap:14px">
+    <div class="av" id="av">${esc((S.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
+  <label class="fld" style="width:100%">Name<input id="pf-name" value="${esc(S.name)}" placeholder="Your name">
+    </label>
+    </div>
  ${cloudUser?`<div class="glass pad col"><div class="row" style="align-items:center"><div class="av" style="width:48px;height:48px;font-size:20px">${
     esc((S.name||cloudUser.email||'A').trim().charAt(0).toUpperCase())
   }
@@ -697,14 +943,28 @@ function profView(){
     esc(cloudUser.email||'Signed in')
   }
   </span><span class="badge">Cloud sync active</span></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
- <div class="glass pad col"><div class="stat">
-  <div><span class="sub">Cards</span><b>${S.cards.length}</b></div>
-  <div><span class="sub">Purchases logged</span><b>${S.buys.length}</b></div>
-  <div><span class="sub">Logged this month</span><b>${money(tot)}</b></div>
-  <div><span class="sub">Next payment</span><b style="font-size:17px">${nx?fd(nx.d):'None'}</b>${nx?`<span class="sub">${
+ <div class="glass pad col">
+    <div class="stat">
+  <div>
+    <span class="sub">Cards</span>
+    <b>${S.cards.length}</b>
+    </div>
+  <div>
+    <span class="sub">Purchases logged</span>
+    <b>${S.buys.length}</b>
+    </div>
+  <div>
+    <span class="sub">Logged this month</span>
+    <b>${money(tot)}</b>
+    </div>
+  <div>
+    <span class="sub">Next payment</span>
+    <b style="font-size:17px">${nx?fd(nx.d):'None'}</b>${nx?`<span class="sub">${
     esc(nx.c.name)
   }
-  </span>`:''}</div></div></div>
+  </span>`:''}</div>
+    </div>
+    </div>
  ${S.archiveOpen?archiveView():`<div class="glass pad col"><b style="font-size:18px">Completed payments archive</b><span class="sub">${
     S.archiveBuys.length
   }
@@ -714,7 +974,8 @@ function profView(){
   completed installment plans</span><button class="btn g" data-a="archiveOpen">View archive</button></div>`}
  ${forecastView()}
  ${S.reconOpen?reconView():`<div class="glass pad col"><b style="font-size:18px">Statement reconciliation</b><span class="sub">Compare tracked purchases against the statement issued by your bank.</span><button class="btn g" data-a="reconOpen">Start reconciliation</button>${
-    S.reconciliations.length?`<div class="col" style="gap:6px"><b>Saved reconciliations</b>${S.reconciliations.slice().reverse().map(x=>`<div class="item"><div class="t"><b>${
+    S.reconciliations.length?`<div class="col" style="gap:6px">
+    <b>Saved reconciliations</b>${S.reconciliations.slice().reverse().map(x=>`<div class="item"><div class="t"><b>${
       esc(x.cardName)
     }
     · ${
@@ -732,33 +993,80 @@ function profView(){
     </i></div></div>`).join('')}</div>`:''
   }
   </div>`}
- <div class="glass pad col"><b style="font-size:18px">Data backup & recovery</b>${S.backupLast?`<span class="sub">Last downloaded backup: ${
+ <div class="glass pad col">
+    <b style="font-size:18px">Data backup & recovery</b>${S.backupLast?`<span class="sub">Last downloaded backup: ${
     esc(new Date(S.backupLast).toLocaleString())
   }
-  </span>`:'<span class="sub">No downloaded backup recorded on this browser yet.</span>'}<div class="row"><button class="btn g sp" data-a="exp">Download backup</button><button class="btn g sp" data-a="imp">Restore backup</button></div><button class="btn g" data-a="snapRestore">Recover recent autosave</button><span class="sub">Autosaves keep up to 5 recent snapshots on this browser. They help recover from accidental changes, but will not survive clearing browser storage or losing this device. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${
+  </span>`:'<span class="sub">No downloaded backup recorded on this browser yet.</span>'}<div class="row">
+    <button class="btn g sp" data-a="exp">Download backup</button>
+    <button class="btn g sp" data-a="imp">Restore backup</button>
+    </div>
+    <button class="btn g" data-a="snapRestore">Recover recent autosave</button>
+    <span class="sub">Autosaves keep up to 5 recent snapshots on this browser. They help recover from accidental changes, but will not survive clearing browser storage or losing this device. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${
     esc(S.storageError)
   }
   </span>`:''}</div>
- <div class="glass pad col"><b style="font-size:18px">Share a fresh copy</b><span class="sub">Share a clean version of this app. Friends get their own blank cards and purchases, stored separately from your data.</span><button class="btn" data-a="shareFresh">Copy fresh app link</button></div>
+ <div class="glass pad col">
+    <b style="font-size:18px">Share a fresh copy</b>
+    <span class="sub">Share a clean version of this app. Friends get their own blank cards and purchases, stored separately from your data.</span>
+    <button class="btn" data-a="shareFresh">Copy fresh app link</button>
+    </div>
  <button class="btn d" data-a="reset">Reset all data</button>`
 }
 function sheet(){
-  if(S.confirmAction)return `<div class="scrim" data-a="confirmCancel"><div class="sheet" style="max-width:420px"><b style="font-size:20px">${esc(S.confirmAction.title)}</b><p>${esc(S.confirmAction.message)}</p><div class="col"><button class="btn d" data-a="confirmAction">${esc(S.confirmAction.ok||'Confirm')}</button><button class="btn g" data-a="confirmCancel">Cancel</button></div></div></div>`;
-  if(S.confirmInst)return `<div class="scrim" data-a="cancelInstDel"><div class="sheet" style="max-width:420px"><b style="font-size:20px">Delete installment?</b><p>Delete this installment plan and its paid-month history? This cannot be undone.</p><div class="col" style="gap:10px"><button class="btn d" data-a="confirmInstDel">Delete installment</button><button class="btn g" data-a="cancelInstDel">Cancel</button></div></div></div>`;
-  if(S.confirmDelete)return `<div class="scrim" data-a="cancelDel"><div class="sheet" style="max-width:420px"><b style="font-size:20px">Delete card?</b><p>Delete <b>${esc(S.confirmDelete.name)}</b> and its logged purchases? This cannot be undone.</p><div class="col" style="gap:10px"><button class="btn d" data-a="confirmDel">Delete card and purchases</button><button class="btn g" data-a="cancelDel">Cancel</button></div></div></div>`;
+  if(S.confirmAction)return `<div class="scrim" data-a="confirmCancel">
+    <div class="sheet" style="max-width:420px">
+    <b style="font-size:20px">${esc(S.confirmAction.title)}</b>
+    <p>${esc(S.confirmAction.message)}</p>
+    <div class="col">
+    <button class="btn d" data-a="confirmAction">${esc(S.confirmAction.ok||'Confirm')}</button>
+    <button class="btn g" data-a="confirmCancel">Cancel</button>
+    </div>
+    </div>
+    </div>`;
+  if(S.confirmInst)return `<div class="scrim" data-a="cancelInstDel">
+    <div class="sheet" style="max-width:420px">
+    <b style="font-size:20px">Delete installment?</b>
+    <p>Delete this installment plan and its paid-month history? This cannot be undone.</p>
+    <div class="col" style="gap:10px">
+    <button class="btn d" data-a="confirmInstDel">Delete installment</button>
+    <button class="btn g" data-a="cancelInstDel">Cancel</button>
+    </div>
+    </div>
+    </div>`;
+  if(S.confirmDelete)return `<div class="scrim" data-a="cancelDel">
+    <div class="sheet" style="max-width:420px">
+    <b style="font-size:20px">Delete card?</b>
+    <p>Delete <b>${esc(S.confirmDelete.name)}</b> and its logged purchases? This cannot be undone.</p>
+    <div class="col" style="gap:10px">
+    <button class="btn d" data-a="confirmDel">Delete card and purchases</button>
+    <button class="btn g" data-a="cancelDel">Cancel</button>
+    </div>
+    </div>
+    </div>`;
   if(S.pe)return buySheet();
   if(!S.edit)return '';
   const c=S.edit;
-  return `<div class="scrim" data-a="close"><div class="sheet">
+  return `<div class="scrim" data-a="close">
+    <div class="sheet">
   <b style="font-size:20px">${c.id?'Edit card':'New card'}</b>
-  <label class="fld">Name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. BDO Platinum"></label>
-  <div class="two"><label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}"></label>
-  <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}"></label></div>
-  <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional"></label>
+  <label class="fld">Name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. BDO Platinum">
+    </label>
+  <div class="two">
+    <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}">
+    </label>
+  <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}">
+    </label>
+    </div>
+  <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional">
+    </label>
   <div class="sw">${COLORS.map(k=>`<button style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div>
   <span class="sub">Due day falls in the month after the cutoff when it is on or before the cutoff day, otherwise in the same month.</span>
-  <div class="col" style="gap:10px"><button class="btn" data-a="save">Save card</button>${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}<button class="btn g" data-a="close">Cancel</button></div>
- </div></div>`
+  <div class="col" style="gap:10px">
+    <button class="btn" data-a="save">Save card</button>${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}<button class="btn g" data-a="close">Cancel</button>
+    </div>
+ </div>
+    </div>`
 }
 // ─────────────────────────────────────────────────────────────
 // UI RENDERING AND INTERACTION HANDLERS
