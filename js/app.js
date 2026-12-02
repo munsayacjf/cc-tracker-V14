@@ -1604,13 +1604,25 @@ cloudClient.auth.onAuthStateChange(async(event,session)=>{
   }
 });
 
-// Bring the four card illustrations to life after the initial stacked pose.
-window.addEventListener('DOMContentLoaded',()=>{
+// Start the card spread animation after the page is ready.
+// The readyState check also covers cases where this script runs after DOMContentLoaded.
+function startAuthCardAnimation(){
+  const stack=document.getElementById('auth-card-stack');
+  if(!stack)return;
+
   requestAnimationFrame(()=>{
-    window.setTimeout(()=>{
-      document.getElementById('auth-card-stack')?.classList.add('cards-scattered');
-    },650);
+    requestAnimationFrame(()=>{
+      window.setTimeout(()=>{
+        stack.classList.add('cards-scattered');
+      },450);
+    });
   });
-});
+}
+
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',startAuthCardAnimation,{once:true});
+}else{
+  startAuthCardAnimation();
+}
 
 initCloudSession();
