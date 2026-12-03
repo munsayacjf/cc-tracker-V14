@@ -2264,11 +2264,12 @@ function payView(){
   const next=unpaid.slice().sort((x,y)=>stmt(cardOf(x.card),pd(x.date)).due-stmt(cardOf(y.card),pd(y.date)).due)[0];
   const nextCard=next?cardOf(next.card):null;
   const nextDue=next?stmt(nextCard,pd(next.date)).due:null;
+  const nextBillTotal=next?unpaid.filter(buy=>buy.card===next.card&&+stmt(nextCard,pd(buy.date)).due===+nextDue).reduce((sum,buy)=>sum+(Number(buy.amt)||0),0):0;
   return `
     <div class="head"><div class="col" style="gap:4px"><h1>Payments</h1><span class="sub">Your bills, sorted by payment due date</span></div></div>
     <section class="payment-summary glass">
       <span>Next unpaid bill</span>
-      <strong>${next?money(total):money(0)}</strong>
+      <strong>${next?money(nextBillTotal):money(0)}</strong>
       <b>${next?esc(nextCard.name):"You're all caught up"}</b>
       <small>${next?"Next due "+fd(nextDue):"No unpaid purchases recorded"}</small>
     </section>
