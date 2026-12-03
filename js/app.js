@@ -2342,7 +2342,11 @@ function cardsView(){
   return `<section class="cards-screen">
     <div class="head cards-screen-head"><div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div><button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button></div>
     <div class="card-deck" id="cardCarousel" data-active-index="${active}">${deck}</div>
-    <div class="card-pagination" aria-label="Card position"><button type="button" class="card-page-side ${active>0?"available":""}" data-a="cardPagePrev" aria-label="Previous card" ${active<=0?"disabled":""}></button><span class="card-page-current" aria-current="true"></span><button type="button" class="card-page-side ${active<cards.length-1?"available":""}" data-a="cardPageNext" aria-label="Next card" ${active>=cards.length-1?"disabled":""}></button></div>
+    <div class="card-pagination" id="cardPagination" aria-label="Card position" style="--page-progress:0">
+      <span class="card-page-side ${active>0?"available":""}"></span>
+      <span class="card-page-current" aria-current="true"></span>
+      <span class="card-page-side ${active<cards.length-1?"available":""}"></span>
+    </div>
   </section>`;
 }
 function pv(){
@@ -3395,10 +3399,63 @@ if(document.readyState==='loading'){
 initCloudSession();
 
 
-let cardDeckTouchStart=null;
-document.addEventListener("touchstart",e=>{if(!e.target.closest("#cardCarousel"))return;cardDeckTouchStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};},{passive:true});
-document.addEventListener("touchend",e=>{if(!e.target.closest("#cardCarousel")||!cardDeckTouchStart)return;const dx=e.changedTouches[0].clientX-cardDeckTouchStart.x,dy=e.changedTouches[0].clientY-cardDeckTouchStart.y;cardDeckTouchStart=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+(dx<0?1:-1)));render();}},{passive:true});
-let cardDeckPointerStart=null;
-document.addEventListener("pointerdown",e=>{if(!e.target.closest("#cardCarousel")||e.pointerType==="touch")return;cardDeckPointerStart={x:e.clientX,y:e.clientY};});
-document.addEventListener("pointerup",e=>{if(!e.target.closest("#cardCarousel")||!cardDeckPointerStart)return;const dx=e.clientX-cardDeckPointerStart.x,dy=e.clientY-cardDeckPointerStart.y;cardDeckPointerStart=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+(dx<0?1:-1)));render();}});
+let cardDeckGesture=null;
+function paintCardDeckDrag(dx){
+  const deck=document.getElementById("cardCarousel");if(!deck)return;
+  const width=Math.max(1,deck.clientWidth),limit=width*.82,drag=Math.max(-limit,Math.min(limit,dx));
+  const direction=drag<0?1:-1,progress=Math.min(1,Math.abs(drag)/width);
+  deck.classList.add("is-dragging");
+  deck.style.setProperty("--deck-drag",drag+"px");
+  deck.style.setProperty("--deck-progress",progress);
+  deck.querySelectorAll(".card-deck-item").forEach(item=>{
+    const index=+item.dataset.cardIndex,active=+(deck.dataset.activeIndex||0),offset=index-active;
+    let x=offset===0?drag:offset*(22+Math.max(0,Math.abs(offset)-1)*13);
+    let scale=offset===0?1:Math.max(.88,1-Math.abs(offset)*.035);
+    let y=Math.abs(offset)*3,opacity=Math.abs(offset)>2?0:Math.abs(offset)===2?.72:Math.abs(offset)===1?.9:1;
+    if(offset===direction){
+      x=direction*22+drag*.78;
+      scale=.965+progress*.035;
+      y=3*(1-progress);
+      opacity=.9+.1*progress;
+    }else if(offset===0){scale=1-progress*.025;}
+    item.style.setProperty("--deck-x-live",x+"px");
+    item.style.setProperty("--deck-y-live",y+"px");
+    item.style.setProperty("--deck-scale-live",scale);
+    item.style.setProperty("--deck-opacity-live",opacity);
+  });
+  const pagination=document.getElementById("cardPagination");
+  if(pagination)pagination.style.setProperty("--page-drag",String(Math.min(1,progress)));
+}
+function finishCardDeckGesture(commit){
+  const deck=document.getElementById("cardCarousel");if(!deck)return;
+  deck.classList.remove("is-dragging");
+  deck.querySelectorAll(".card-deck-item").forEach(item=>{
+    ["--deck-x-live","--deck-y-live","--deck-scale-live","--deck-opacity-live"].forEach(prop=>item.style.removeProperty(prop));
+  });
+  deck.style.removeProperty("--deck-drag");
+  deck.style.removeProperty("--deck-progress");
+  const pagination=document.getElementById("cardPagination");if(pagination)pagination.style.removeProperty("--page-drag");
+  if(commit){deck.classList.add("is-settling");S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+commit));render();}
+}
+document.addEventListener("pointerdown",e=>{
+  const deck=e.target.closest("#cardCarousel");if(!deck||e.button!==0)return;
+  cardDeckGesture={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastTime:performance.now(),velocity:0,moved:false};
+  deck.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener("pointermove",e=>{
+  if(!cardDeckGesture||e.pointerId!==cardDeckGesture.id)return;
+  const dx=e.clientX-cardDeckGesture.x,dy=e.clientY-cardDeckGesture.y;
+  if(Math.abs(dy)>Math.abs(dx)*1.25&&!cardDeckGesture.moved){cardDeckGesture=null;return;}
+  if(Math.abs(dx)>4){cardDeckGesture.moved=true;const now=performance.now(),dt=Math.max(1,now-cardDeckGesture.lastTime);cardDeckGesture.velocity=(e.clientX-cardDeckGesture.lastX)/dt;cardDeckGesture.lastX=e.clientX;cardDeckGesture.lastTime=now;paintCardDeckDrag(dx);if(e.cancelable)e.preventDefault();}
+},{passive:false});
+function endCardDeckPointer(e){
+  if(!cardDeckGesture||e.pointerId!==cardDeckGesture.id)return;
+  const deck=document.getElementById("cardCarousel"),dx=e.clientX-cardDeckGesture.x,velocity=cardDeckGesture.velocity;
+  const threshold=Math.max(42,(deck?.clientWidth||300)*.16);
+  let commit=0;if(cardDeckGesture.moved&&(Math.abs(dx)>threshold||Math.abs(velocity)>.48))commit=dx<0?1:-1;
+  if((commit<0&&(S.cardCarouselIndex||0)<=0)||(commit>0&&(S.cardCarouselIndex||0)>=S.cards.length-1))commit=0;
+  cardDeckGesture=null;finishCardDeckGesture(commit);
+}
+document.addEventListener("pointerup",endCardDeckPointer);
+document.addEventListener("pointercancel",e=>{if(!cardDeckGesture)return;cardDeckGesture=null;finishCardDeckGesture(0);});
 
