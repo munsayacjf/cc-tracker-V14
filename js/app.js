@@ -971,6 +971,7 @@ const S={
   upcomingPaymentsCards:{},
   categoryFilter:"all",
   paymentGroups:{},
+  analyticsSection:"overview",
 
   search:'',
   instExpanded:{
@@ -2192,10 +2193,44 @@ function analyticsView(){
  const change=prev?(total-prev)/prev*100:null,cats=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),'Installment'])].map(name=>({name,total:entries.filter(x=>x.category===name).reduce((s,x)=>s+x.amount,0)})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total),palette=['#007aff','#34c759','#ff9500','#af52de','#ff3b30','#5ac8fa','#ff2d55','#8e8e93'];
  const trend=Array.from({length:6},(_,n)=>{const d=new Date(yy,mm-1-5+n,1),k=iso(d).slice(0,7),p=[...S.buys,...S.archiveBuys].filter(b=>b.date?.startsWith(k)&&cardOf(b.card)).reduce((s,b)=>s+(+b.amt||0),0),i=[...S.inst,...S.archiveInst].flatMap(x=>installmentMonths(x).map((dt,j)=>({dt,x,j}))).filter(x=>x.x.paidMonths?.[x.j]&&iso(x.dt).slice(0,7)===k).reduce((s,x)=>s+(+x.x.monthly||(+x.x.totalPayable||+x.x.total)/Math.max(1,+x.x.term)),0);return{label:MO[d.getMonth()],value:p+i}});
  const maxTrend=Math.max(1,...trend.map(x=>x.value)),latest=S.cards.map(c=>({c,r:S.reconciliations.filter(x=>x.card===c.id).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]})),known=latest.filter(x=>x.r&&+x.c.limit>0),limit=known.reduce((s,x)=>s+(+x.c.limit||0),0),balance=known.reduce((s,x)=>s+(+x.r.actual||0),0),util=limit?balance/limit*100:0,plans=S.inst.filter(i=>cardOf(i.card)),remaining=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term))*Math.max(0,+i.term-(i.paidMonths||[]).filter(Boolean).length),0),commit=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term)),0);
- return `<div class="head"><div class="col" style="gap:4px"><h1>Analytics</h1><span class="sub">Spending and credit overview</span></div></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Monthly spending</b><input id="analyticsMonth" type="month" value="${esc(month)}" style="max-width:155px;padding:8px;border-radius:10px;background:rgba(120,120,128,.12)"></div><div class="col" style="gap:4px"><span class="sub">TOTAL SPENDING</span><strong style="font-size:32px;font-variant-numeric:tabular-nums">${money(total)}</strong><span class="sub">${entries.length} entries · ${change===null?'No previous-month comparison':(change>0?'+':'')+change.toFixed(1)+'% vs previous month'}</span></div><div class="analytics-bars">${trend.map(x=>`<div class="analytics-bar-col"><div class="analytics-bar" style="height:${Math.max(3,x.value/maxTrend*100)}%" title="${money(x.value)}"></div><small>${x.label}</small></div>`).join('')}</div><b>Category breakdown</b>${cats.length?cats.map((x,n)=>`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${money(x.total)}</b></div><div class="analytics-track"><span style="width:${total?x.total/total*100:0}%;background:${palette[n%palette.length]}"></span></div></div>`).join(''):'<div class="empty">No categorized spending for this month.</div>'}<span class="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</span></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Credit utilization</b><button class="btn g" style="padding:7px 10px" data-a="searchNav" data-v="prof">Reconcile</button></div>${known.length?`<div class="util-ring" style="--util:${Math.min(100,util)}%"><div><b>${util.toFixed(1)}%</b><small>UTILIZED</small></div></div><div class="feature-grid"><div class="feature-stat"><small>Reconciled limits</small><b>${money(limit)}</b></div><div class="feature-stat"><small>Outstanding</small><b>${money(balance)}</b></div><div class="feature-stat"><small>Available</small><b>${money(Math.max(0,limit-balance))}</b></div><div class="feature-stat"><small>Cards reconciled</small><b>${known.length}/${S.cards.length}</b></div></div>${latest.map(x=>{const p=x.r&&+x.c.limit>0?+x.r.actual/+x.c.limit*100:null;return`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><b>${esc(x.c.name)}</b><span class="sub">${p===null?'No balance':p.toFixed(1)+'%'}</span></div><div class="analytics-track"><span style="width:${Math.min(100,p||0)}%;background:${p>=70?'#ff3b30':p>=35?'#ff9500':'#34c759'}"></span></div><span class="sub">${x.r?money(x.r.actual)+' · limit '+money(x.c.limit)+' · updated '+new Date(x.r.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</span></div>`}).join('')}`:'<div class="empty">Add each card’s credit limit, then save a statement reconciliation in Profile to establish its outstanding balance.</div>'}<span class="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</span></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div><div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}<button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>${recurringView()}${paymentCalendarView()}${savingsGoalsView()}${financialHealthView()}${forecastView()}`;
+ const section=S.analyticsSection||"overview";
+ const spendingMarkup=`
+ <div class="glass pad col">
+  <div class="row" style="justify-content:space-between"><b style="font-size:18px">Monthly spending</b><input id="analyticsMonth" type="month" value="${esc(month)}" style="max-width:155px;padding:8px;border-radius:10px;background:rgba(120,120,128,.12)"></div>
+  <div class="col" style="gap:4px"><span class="sub">TOTAL SPENDING</span><strong style="font-size:32px;font-variant-numeric:tabular-nums">${money(total)}</strong><span class="sub">${entries.length} entries · ${change===null?'No previous-month comparison':(change>0?'+':'')+change.toFixed(1)+'% vs previous month'}</span></div>
+  <div class="analytics-bars">${trend.map(x=>`<div class="analytics-bar-col"><div class="analytics-bar" style="height:${Math.max(3,x.value/maxTrend*100)}%" title="${money(x.value)}"></div><small>${x.label}</small></div>`).join('')}</div>
+  <b>Category breakdown</b>${cats.length?cats.map((x,n)=>`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${money(x.total)}</b></div><div class="analytics-track"><span style="width:${total?x.total/total*100:0}%;background:${palette[n%palette.length]}"></span></div></div>`).join(''):'<div class="empty">No categorized spending for this month.</div>'}
+  <span class="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</span>
+ </div>`;
+ const creditMarkup=`
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Credit utilization</b><button class="btn g" style="padding:7px 10px" data-a="searchNav" data-v="prof">Reconcile</button></div>
+ ${known.length?`<div class="util-ring" style="--util:${Math.min(100,util)}%"><div><b>${util.toFixed(1)}%</b><small>UTILIZED</small></div></div><div class="feature-grid"><div class="feature-stat"><small>Reconciled limits</small><b>${money(limit)}</b></div><div class="feature-stat"><small>Outstanding</small><b>${money(balance)}</b></div><div class="feature-stat"><small>Available</small><b>${money(Math.max(0,limit-balance))}</b></div><div class="feature-stat"><small>Cards reconciled</small><b>${known.length}/${S.cards.length}</b></div></div>${latest.map(x=>{const p=x.r&&+x.c.limit>0?+x.r.actual/+x.c.limit*100:null;return`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><b>${esc(x.c.name)}</b><span class="sub">${p===null?'No balance':p.toFixed(1)+'%'}</span></div><div class="analytics-track"><span style="width:${Math.min(100,p||0)}%;background:${p>=70?'#ff3b30':p>=35?'#ff9500':'#34c759'}"></span></div><span class="sub">${x.r?money(x.r.actual)+' · limit '+money(x.c.limit)+' · updated '+new Date(x.r.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</span></div>`}).join('')}`:'<div class="empty">Add each card’s credit limit, then save a statement reconciliation in Profile to establish its outstanding balance.</div>'}
+ <span class="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</span></div>`;
+ const installmentsMarkup=`
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div>
+ <div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>
+ ${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}
+ <button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>`;
+ const overviewMarkup=`
+ <div class="analytics-quick-stats">
+  <div class="feature-stat"><small>Credit utilization</small><b>${known.length?util.toFixed(1)+'%':'Not reconciled'}</b></div>
+  <div class="feature-stat"><small>Monthly installment commitment</small><b>${money(commit)}</b></div>
+ </div>
+ ${spendingMarkup}`;
+ const planningMarkup=`
+ ${recurringView()}
+ ${savingsGoalsView()}
+ ${financialHealthView()}
+ ${forecastView()}`;
+ const sections=[["overview","Overview"],["credit","Credit"],["planning","Planning"]];
+ return `
+ <div class="head"><div class="col" style="gap:4px"><h1>Analytics</h1><span class="sub">Spending, credit and financial planning</span></div></div>
+ <div class="analytics-section-nav" role="tablist" aria-label="Analytics sections">
+  ${sections.map(([id,label])=>`<button type="button" role="tab" aria-selected="${section===id}" class="analytics-section-tab ${section===id?'active':''}" data-a="analyticsSection" data-v="${id}">${label}</button>`).join('')}
+ </div>
+ <div class="analytics-section-content">
+  ${section==="overview"?overviewMarkup:section==="credit"?creditMarkup+installmentsMarkup:planningMarkup}
+ </div>`;
 }
 
 function paymentBillsView(){
@@ -2766,6 +2801,9 @@ if(a==='tab'){
   }
   else if(a==='paymentGroupToggle'){
     S.paymentGroups[v]=!S.paymentGroups[v]
+  }
+  else if(a==='analyticsSection'){
+    S.analyticsSection=["overview","credit","planning"].includes(v)?v:"overview";render();return
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
