@@ -1711,7 +1711,8 @@ function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases, pu
     return `<div class="item"><i class="dot" style="background:${card.color};width:12px;height:12px"></i><div class="t"><b>${esc(card.name)}</b><i>Statement closes ${fd(outcome.s)}</i></div><div class="r"><b>Pay ${fd(outcome.due)}</b><i>${diff(outcome.due,selectedDate)} days after this date</i></div></div>`;
   };
   const outcomes=selectedCard?outcomeForCard(selectedCard):S.cards.map(outcomeForCard).join('');
-  return `<section class="glass pad col selected-date-outcome">${heading}${purchaseSummary}${loggedPurchases?`<div class="selected-date-purchase-list">${loggedPurchases}</div>`:''}<details class="selected-date-billing"><summary><span>Billing dates for this day</span><i aria-hidden="true">⌄</i></summary><div class="selected-date-billing-list">${outcomes||'<div class="cycle-empty">Add a card to see its billing dates.</div>'}</div></details></section>`;
+  const purchaseListMarkup=loggedPurchases?'<div class="selected-date-purchase-list">'+loggedPurchases+'</div>':'';
+  return `<section class="glass pad col selected-date-outcome">${heading}${purchaseSummary}${purchaseListMarkup}<details class="selected-date-billing"><summary><span>Billing dates for this day</span><i aria-hidden="true">⌄</i></summary><div class="selected-date-billing-list">${outcomes||'<div class="cycle-empty">Add a card to see its billing dates.</div>'}</div></details></section>`;
 }
 
 function upcomingPaymentsData(selectedCard) {
