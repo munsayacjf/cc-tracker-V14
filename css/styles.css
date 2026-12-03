@@ -210,12 +210,20 @@ h1 {
 .ib {
   width:36px;
   height:36px;
+  flex:0 0 36px;
   border-radius:50%;
   display:grid;
   place-items:center;
-  background:rgba(120,120,128,.12);
-  font-size:18px
+  color:var(--ink);
+  background:rgba(255,255,255,.76);
+  border:1px solid rgba(255,255,255,.88);
+  box-shadow:0 4px 14px rgba(0,0,0,.055);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);
+  backdrop-filter:blur(16px) saturate(180%);
+  font-size:18px;
+  transition:transform .18s ease,background .18s ease
 }
+.ib:active{transform:scale(.94);background:rgba(255,255,255,.94)}
 .archive-icon {
   color:var(--sub);
   background:rgba(120,120,128,.12);
@@ -2536,7 +2544,19 @@ h1 {
 .cards-screen{display:flex;flex-direction:column;gap:18px;min-width:0;padding-bottom:12px}
 .cards-screen-head{align-items:center}
 .cards-screen-head h1{font-size:32px}
-.cards-add-button{width:48px;height:48px;border-radius:50%;background:rgba(120,120,128,.09);display:grid;place-items:center}
+.cards-add-button{
+  width:44px;height:44px;flex:0 0 44px;border-radius:50%;
+  display:grid;place-items:center;
+  color:var(--ink);
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 5px 18px rgba(0,0,0,.06);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+  backdrop-filter:blur(18px) saturate(180%);
+  transition:transform .18s ease,background .18s ease,box-shadow .18s ease
+}
+.cards-add-button:active{transform:scale(.94);background:rgba(255,255,255,.92)}
+.cards-add-button svg{display:block;width:24px;height:24px;min-width:24px;min-height:24px;stroke-width:2}
 .card-carousel{
   display:flex;align-items:flex-start;gap:0;width:calc(100% + 24px);margin:30px -12px 0;
   overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:8%;
