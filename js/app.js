@@ -1700,61 +1700,19 @@ function statementCyclePurchasesView(selectedCard, selectedDate) {
   `;
 }
 
-function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases) {
-  const heading = `
-    <b style="font-size:17px">${WD[selectedDate.getDay()]}, ${fd(selectedDate)}</b>
-    <span class="sub">${selectedCard ? 'Selected card purchase outcome' : 'Purchase outcomes for this date'}</span>
-  `;
-
-  if (selectedCard) {
-    const outcome = stmt(selectedCard, selectedDate);
-    return `
-      <section class="glass pad col selected-date-outcome" style="gap:4px">
-        ${heading}
-        <div class="item">
-          <i class="dot" style="background:${selectedCard.color};width:14px;height:14px"></i>
-          <div class="t">
-            <b>${esc(selectedCard.name)}</b>
-            <i>Statement closes ${fd(outcome.s)}</i>
-          </div>
-          <div class="r">
-            <b>Pay ${fd(outcome.due)}</b>
-            <i>${diff(outcome.due, selectedDate)} days after purchase</i>
-          </div>
-        </div>
-        ${loggedPurchases}
-      </section>
-    `;
-  }
-
-  const outcomes = S.cards.map(card => {
-    const outcome = stmt(card, selectedDate);
-    return `
-      <div class="item">
-        <i class="dot" style="background:${card.color};width:14px;height:14px"></i>
-        <div class="t">
-          <b>${esc(card.name)}</b>
-          <i>Statement closes ${fd(outcome.s)}</i>
-        </div>
-        <div class="r">
-          <b>Pay ${fd(outcome.due)}</b>
-          <i>${diff(outcome.due, selectedDate)} days after purchase</i>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  return `
-    <section class="glass pad col selected-date-outcome" style="gap:4px">
-      ${heading}
-      <div class="col" style="gap:0;margin-top:6px">
-        ${outcomes}
-        ${loggedPurchases}
-      </div>
-    </section>
-  `;
+function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases, purchases = []) {
+  const purchaseTotal=purchases.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const purchaseSummary=purchases.length
+    ? `<div class="selected-date-purchase-summary"><div><b>Purchases on this date</b><span>${purchases.length} purchase${purchases.length===1?'':'s'} recorded</span></div><strong>${money(purchaseTotal)}</strong></div>`
+    : '<div class="selected-date-empty">No purchases recorded on this date. Tap another date to explore its activity.</div>';
+  const heading=`<div class="selected-date-heading"><div><b>${WD[selectedDate.getDay()]}, ${fd(selectedDate)}</b><span class="sub">Activity for the selected date</span></div><span class="selected-date-count">${purchases.length} item${purchases.length===1?'':'s'}</span></div>`;
+  const outcomeForCard=card=>{
+    const outcome=stmt(card,selectedDate);
+    return `<div class="item"><i class="dot" style="background:${card.color};width:12px;height:12px"></i><div class="t"><b>${esc(card.name)}</b><i>Statement closes ${fd(outcome.s)}</i></div><div class="r"><b>Pay ${fd(outcome.due)}</b><i>${diff(outcome.due,selectedDate)} days after this date</i></div></div>`;
+  };
+  const outcomes=selectedCard?outcomeForCard(selectedCard):S.cards.map(outcomeForCard).join('');
+  return `<section class="glass pad col selected-date-outcome">${heading}${purchaseSummary}${loggedPurchases?`<div class="selected-date-purchase-list">${loggedPurchases}</div>`:''}<details class="selected-date-billing"><summary><span>Billing dates for this day</span><i aria-hidden="true">⌄</i></summary><div class="selected-date-billing-list">${outcomes||'<div class="cycle-empty">Add a card to see its billing dates.</div>'}</div></details></section>`;
 }
-
 
 function upcomingPaymentsData(selectedCard) {
   // Upcoming obligations only include active, unpaid purchases.
@@ -1964,36 +1922,31 @@ function calView(){
   for(let i=0;i<lead;i++)cells+='<span></span>';
   for(let d=1;d<=n;d++){
     const dt=new Date(y,mo,d);
-    let inner='',
-    sty='';
+    let inner='',sty='',eventLabels=[];
     if(fc){
-      const {
-        s,
-        due
-      }
-      =stmt(fc,dt);
+      const {s,due}=stmt(fc,dt);
       const cutDay=s.getDate();
-      const prev=mk(s.getFullYear(),s.getMonth()-1,fc.cut),
-      startDay=prev.getDate()+1;
-      const inWindow=(dt>=new Date(prev.getFullYear(),prev.getMonth(),prev.getDate()+1)&&dt<=s);
+      const prev=mk(s.getFullYear(),s.getMonth()-1,fc.cut);
+      const inWindow=dt>=new Date(prev.getFullYear(),prev.getMonth(),prev.getDate()+1)&&dt<=s;
       if(inWindow)sty=`background:${fc.color}18`;
-      if(d===cutDay)inner+=`<i class="ring" style="border-color:${fc.color}">
-    </i>`;
-      if(d===due.getDate()&&due.getMonth()===mo)inner+=`<i class="sq" style="background:${fc.color}">
-    </i>`;
+      if(d===cutDay){inner+=`<i class="ring" style="border-color:${fc.color}" aria-hidden="true"></i>`;eventLabels.push(`Statement closes for ${fc.name}`);}
+      if(d===due.getDate()&&due.getMonth()===mo){inner+=`<i class="sq" style="background:${fc.color}" aria-hidden="true"></i>`;eventLabels.push(`Payment due for ${fc.name}`);}
+    }else{
+      const markers=S.cards.map(c=>{
+        const parts=[];
+        if(c.cut===d){parts.push(`<i class="ring" style="border-color:${c.color}" aria-hidden="true"></i>`);eventLabels.push(`Statement cutoff for ${c.name}`);}
+        if(c.due===d){parts.push(`<i class="sq" style="background:${c.color}" aria-hidden="true"></i>`);eventLabels.push(`Payment due for ${c.name}`);}
+        return parts.join('');
+      }).join('');
+      inner=markers?`<div class="mk">${markers}</div>`:'';
     }
-    else{
-      const m=S.cards.map(c=>(c.cut===d?`<i class="ring" style="border-color:${c.color}" title="${esc(c.name)} cutoff">
-    </i>`:'')+(c.due===d?`<i class="sq" style="background:${c.color}" title="${esc(c.name)} payment due">
-    </i>`:'')).join('');
-      inner=m?`<div class="mk">${m}</div>`:''
-    }
-    const pm=S.buys.filter(b=>b.date===iso(dt)&&cardOf(b.card)&&(!fc||b.card===fc.id)).map(b=>`<i class="dm" style="background:${cardOf(b.card).color}">
-    </i>`).join('');
-    if(pm)inner+=`<div class="mk">${pm}</div>`;
+    const dayPurchases=S.buys.filter(b=>b.date===iso(dt)&&cardOf(b.card)&&(!fc||b.card===fc.id));
+    const pm=dayPurchases.map(b=>`<i class="dm" style="background:${cardOf(b.card).color}" aria-hidden="true"></i>`).join('');
+    if(pm){inner+=`<div class="mk">${pm}</div>`;eventLabels.push(`${dayPurchases.length} purchase${dayPurchases.length===1?'':'s'} logged`);}
     const cls='day'+(+dt===+today?' today':'')+(+dt===+S.sel?' sel':'');
-    cells+=`<button class="${cls}" style="${sty}" data-a="sel" data-v="${y},${mo},${d}">
-    <span>${d}</span>${inner}</button>`
+    const accessibleDate=dt.toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    const accessibleLabel=eventLabels.length?`${accessibleDate}. ${eventLabels.join('. ')}.`:accessibleDate;
+    cells+=`<button class="${cls}" style="${sty}" data-a="sel" data-v="${y},${mo},${d}" aria-label="${esc(accessibleLabel)}" title="${esc(accessibleLabel)}"><span>${d}</span>${inner}</button>`
   }
   const monthKey=iso(new Date(y,mo,1)).slice(0,7);
   const ranked=[...S.cards].sort((a,b)=>S.buys.filter(x=>x.card===b.id&&x.date.startsWith(monthKey)).reduce((t,x)=>t+(+x.amt||0),0)-S.buys.filter(x=>x.card===a.id&&x.date.startsWith(monthKey)).reduce((t,x)=>t+(+x.amt||0),0));
@@ -2006,8 +1959,8 @@ function calView(){
     other.map(chipFor).join('')
   }
   </div>`:''}`:'');
-  const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card));
-  const dbl=db.length?'<b style="font-size:15px;margin-top:12px">Logged this day</b>'+db.map(buyRow).join(''):'';
+  const db=S.buys.filter(b=>b.date===iso(S.sel)&&cardOf(b.card)&&(!fc||b.card===fc.id));
+  const dbl=db.map(buyRow).join('');
   // Calendar-month purchases only. Installment payments are tracked separately
   // in the Installments section so they are not mixed into purchase spending.
   const calendarPurchases=[...S.buys,...S.archiveBuys].filter(buy=>
@@ -2126,19 +2079,16 @@ function calView(){
     w[0]
   }
   </div>`).join('')}${cells}</div>
-  <div class="legend">
-    <span>
-    <i class="ring" style="border-color:#8e8e93">
-    </i>Cutoff / statement</span>
-    <span>
-    <i class="sq" style="background:#8e8e93">
-    </i>Payment due</span>
-    <span>
-    <i class="dm" style="background:#8e8e93">
-    </i>Purchase logged</span>
+  <details class="calendar-guide">
+    <summary><span>How to read this calendar</span><span class="calendar-guide-hint">3 event types <i aria-hidden="true">⌄</i></span></summary>
+    <div class="calendar-guide-list">
+      <div><i class="ring" aria-hidden="true"></i><span><b>Statement date</b><small>Your card billing cycle closes.</small></span></div>
+      <div><i class="sq" aria-hidden="true"></i><span><b>Payment due</b><small>The date your card payment is due.</small></span></div>
+      <div><i class="dm" aria-hidden="true"></i><span><b>Purchase activity</b><small>A purchase you recorded on that day.</small></span></div>
     </div>
-  ${fc?`<span class="cal-key">The card's purchase-window dates are lightly tinted. A ring marks its statement cutoff, and a square marks the payment due date.</span>`:`<span class="cal-key">Each card's cutoff/statement date is shown as a ring and its due date as a square. The colors match the card chips.</span>`}
- </div>
+    <p>Marker colors match your card colors. Tap any date to see its activity.</p>
+  </details>
+ ${selectedDateOutcomeView(fc, S.sel, dbl, db)}
  ${statementCyclePurchasesView(fc, S.sel)}
  ${selectedDateOutcomeView(fc, S.sel, dbl)}
  </div>`
