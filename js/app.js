@@ -2372,7 +2372,7 @@ function cardsView(){
   const recentItems=activityItems.slice(0,5);
   const activityMarkup=recentItems.length?recentItems.map(item=>`
     <div class="card-activity-row">
-      <span class="card-activity-icon"><i class="fa-solid fa-${item._paid?"check":"receipt"}" aria-hidden="true"></i></span>
+      <span class="card-activity-icon" aria-label="${item._paid?"Paid":"Unpaid"}">${item._paid?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h12v16.5l-2.5-1.7-3.5 1.7-3.5-1.7L6 20.25V3.75Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>'}</span>
       <span class="card-activity-copy"><b>${esc(item.note||"Purchase")}</b><small>${fd(item._date)} · ${esc(item.category||"Others")} · <em class="${item._paid?"paid":"unpaid"}">${item._paid?"Paid":"Unpaid"}</em></small></span>
       <strong>${money(Number(item.amt)||0)}</strong>
     </div>`).join(""):`<div class="card-insights-empty">No purchases recorded for this card yet.</div>`;
