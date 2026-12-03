@@ -1928,7 +1928,6 @@ function upcomingPaymentsView(selectedCard) {
       <div class="upcoming-payments-header">
         <div class="upcoming-payments-heading">
           <b>Upcoming Payments</b>
-          <button class="upcoming-payments-viewall" type="button" data-a="searchNav" data-v="pay">View all payments <span aria-hidden="true">→</span></button>
           <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-label="${expanded ? "Collapse" : "Expand"} upcoming payments" aria-expanded="${expanded ? "true" : "false"}">
             <svg class="upcoming-chevron ${expanded ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -2103,6 +2102,10 @@ function calView(){
       <span class="spending-meta-pill">${upcomingPaymentsCurrentMonthCount(fc)} card${upcomingPaymentsCurrentMonthCount(fc) === 1 ? '' : 's'} due this month</span>
       <span>Due dates vary by card</span>
     </div>
+    <button class="bills-summary-manage" type="button" data-a="searchNav" data-v="pay">
+      <span><b>Manage bills</b><small>View statements and mark purchases paid</small></span>
+      <span class="bills-summary-manage-link">View payments <span aria-hidden="true">→</span></span>
+    </button>
   </section>
  ${upcomingPaymentsView(fc)}
  <div class="chips">${chips}</div>
