@@ -179,8 +179,58 @@ async function createPairingRequest(user){
   if(!await rememberDeviceKey("pair.pending."+pairCode,keys.privateKey))throw new Error("Could not securely save the temporary pairing key on this device.");
   const {error}=await cloudClient.from("cc_device_pairings").insert({pair_code:pairCode,user_id:user.id,target_public_key:bytesToBase64(new Uint8Array(publicBytes)),expires_at:expiresAt});
   if(error){await forgetDeviceKey("pair.pending."+pairCode);throw error;}
-  authNotice("Pairing code created","On your working Mac, open Profile → Pair a device and enter this code: "+pairCode+". It expires in 10 minutes.","success");
   return pairCode;
+}
+function loadPairingLibrary(src,globalName){
+  return new Promise((resolve,reject)=>{
+    if(window[globalName]){resolve(window[globalName]);return;}
+    const script=document.createElement("script");script.src=src;script.async=true;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("QR utility did not initialize."));
+    script.onerror=()=>reject(new Error("Could not load the QR utility. Check your internet connection."));
+    document.head.appendChild(script);
+  });
+}
+async function renderPairingQr(button,code){
+  let panel=document.getElementById("pairing-qr-panel");
+  if(!panel){panel=document.createElement("div");panel.id="pairing-qr-panel";panel.style.cssText="margin:14px auto;padding:18px;border:1px solid var(--line,#ddd);border-radius:18px;background:var(--card,#fff);text-align:center;max-width:340px;color:var(--text,#222)";button.insertAdjacentElement("afterend",panel);}
+  panel.innerHTML='<div style="font-weight:700;margin-bottom:8px">Scan this QR code with your Mac</div><div id="pairing-qr-image" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px;min-height:180px;align-items:center">Loading QR…</div><div id="pairing-qr-code" style="font:600 13px monospace;letter-spacing:1px;margin-top:10px;overflow-wrap:anywhere"></div><div style="font-size:12px;opacity:.75;margin-top:8px">Expires in 10 minutes. Keep this screen open while pairing.</div>';
+  document.getElementById("pairing-qr-code").textContent=code;
+  try{
+    await loadPairingLibrary("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js","QRCode");
+    const target=document.getElementById("pairing-qr-image");target.innerHTML="";
+    new QRCode(target,{text:code,width:190,height:190,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  }catch(error){document.getElementById("pairing-qr-image").textContent="QR unavailable — use the code shown below.";console.warn("QR generation failed",error);}
+}
+async function scanPairingQr(){
+  let modal=document.getElementById("pairing-scan-modal");
+  if(!modal){
+    modal=document.createElement("div");modal.id="pairing-scan-modal";
+    modal.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px";
+    modal.innerHTML='<section style="width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--card,#fff);color:var(--text,#222);border-radius:18px;padding:20px"><h2 style="margin:0 0 8px">Scan iPhone pairing QR</h2><p style="margin:0 0 14px">Allow camera access and point your Mac camera at the QR code on your iPhone.</p><div id="pair-qr-reader" style="width:100%;min-height:220px"></div><p style="font-size:13px;opacity:.7">Camera unavailable? Enter the 32-character code manually.</p><div style="display:flex;gap:8px"><input id="pair-manual-code" maxlength="32" autocomplete="off" placeholder="32-character code" style="flex:1;min-width:0;padding:12px;border:1px solid #aaa;border-radius:10px;text-transform:lowercase"><button id="pair-manual-submit" class="btn" type="button">Pair</button></div><button id="pair-scan-close" class="btn" type="button" style="width:100%;margin-top:12px">Cancel</button></section>';
+    document.body.appendChild(modal);
+  }
+  modal.style.display="flex";
+  let scanner=null,finished=false;
+  const close=async()=>{if(finished)return;finished=true;try{if(scanner)await scanner.stop();}catch(e){}try{if(scanner)scanner.clear();}catch(e){}modal.style.display="none";};
+  const submit=async(raw)=>{
+    if(finished)return;
+    const code=String(raw||"").trim().toLowerCase();
+    if(!/^[a-f0-9]{32}$/.test(code)){authNotice("Invalid pairing code","The QR did not contain a valid pairing code.","error");return;}
+    finished=true;try{if(scanner)await scanner.stop();}catch(e){}try{if(scanner)scanner.clear();}catch(e){}
+    modal.style.display="none";
+    const button=document.getElementById("pair-device");if(button)button.disabled=true;
+    try{const message=await approveDevicePairing(code);authNotice("Pairing complete",message,"success");}
+    catch(error){authNotice("Pairing failed",error.message||String(error),"error");}
+    finally{if(button)button.disabled=false;}
+  };
+  document.getElementById("pair-scan-close").onclick=close;
+  document.getElementById("pair-manual-submit").onclick=()=>submit(document.getElementById("pair-manual-code").value);
+  try{
+    await loadPairingLibrary("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js","Html5Qrcode");
+    scanner=new Html5Qrcode("pair-qr-reader");
+    const cameras=await Html5Qrcode.getCameras();if(!cameras.length)throw new Error("No camera was found.");
+    await scanner.start(cameras[0].id,{fps:10,qrbox:{width:240,height:240}},decoded=>submit(decoded),()=>{});
+  }catch(error){document.getElementById("pair-qr-reader").textContent="Camera scanner unavailable. You can still enter the code manually below.";console.warn("QR scanner unavailable",error);}
 }
 async function approveDevicePairing(pairCode){
   const code=String(pairCode||"").trim().toLowerCase();
@@ -263,8 +313,8 @@ async function waitForPairingCompletion(user,button){
 function offerPairingRequest(user){
   const status=document.getElementById("auth-status");
   if(!status||document.getElementById("pair-this-device"))return;
-  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Create one-time pairing code";
-  button.onclick=async()=>{button.disabled=true;try{await createPairingRequest(user);await waitForPairingCompletion(user,button);}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
+  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Create one-time pairing QR";
+  button.onclick=async()=>{button.disabled=true;try{const code=await createPairingRequest(user);await renderPairingQr(button,code);await waitForPairingCompletion(user,button);}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
   status.insertAdjacentElement("afterend",button);
 }
 
@@ -3011,21 +3061,7 @@ document.querySelector('[data-auth-dismiss]').onclick=closeAuthNotice;
 document.addEventListener('click',async event=>{
   const clickedElement=event.target instanceof Element?event.target:null;
   const pairButton=clickedElement?.closest('#pair-device');
-  if(pairButton){
-    event.preventDefault();
-    const code=window.prompt("Enter the 32-character pairing code shown on your iPhone:");
-    if(code===null)return;
-    pairButton.disabled=true;
-    try{
-      const message=await approveDevicePairing(code);
-      authNotice("Pairing complete",message,"success");
-    }catch(error){
-      authNotice("Pairing failed",error.message||String(error),"error");
-    }finally{
-      pairButton.disabled=false;
-    }
-    return;
-  }
+  if(pairButton){event.preventDefault();await scanPairingQr();return;}
   const logoutButton=clickedElement?.closest('#cloud-logout');
   if(logoutButton){
     stopCloudSync();
