@@ -280,7 +280,7 @@ async function approveDevicePairing(pairCode){
   if(readError)throw readError;
   if(!pair)throw new Error("Pairing request not found for this Google account.");
   if(pair.completed_at)throw new Error("This pairing code has already been used.");
-  if(Date.parse(pair.expires_at)<=Date.now())throw new Error("This pairing code has expired. Create a new one on the iPhone.");
+  if(Date.parse(pair.expires_at)<=Date.now())throw new Error("This pairing code has expired. Generate a new QR code on the trusted device.");
   if(!activeDataKey||!cloudReady)throw new Error("Unlock the tracker on this Mac before pairing.");
   await cloudSaveNow();
   const targetPublic=await crypto.subtle.importKey("raw",base64ToBytes(pair.target_public_key),{name:"ECDH",namedCurve:"P-256"},false,[]);
