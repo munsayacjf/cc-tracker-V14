@@ -6,6 +6,7 @@ const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const SUPABASE_URL='https://mmtprogptncshnvojugb.supabase.co', SUPABASE_KEY='sb_publishable_yv-2MeHVPZubGiviOnCDEw_ovPzvQnm';
 const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
+let cloudSyncTimer=null,cloudSyncChannel=null,lastCloudUpdatedAt=null,localEditVersion=0,lastSyncedEditVersion=0,cloudSaveQueued=false;
 
 function setAccountStorageScope(userId){
   KEY=STORAGE_BASE+(userId?'.user.'+userId:'.guest');
@@ -334,8 +335,10 @@ function hydratePayload(d){
   saveLocalOnly();
 }
 async function cloudSaveNow(){
-  if(!cloudUser||!cloudReady||cloudBusy||!encryptionReady||!activeDataKey)return;
+  if(!cloudUser||!cloudReady||!encryptionReady||!activeDataKey)return;
+  if(cloudBusy){cloudSaveQueued=true;return;}
   cloudBusy=true;
+  const saveVersion=localEditVersion;
   try{
     const encrypted=await encryptObject(trackerPayload(),activeDataKey);
     const envelope={
@@ -347,15 +350,18 @@ async function cloudSaveNow(){
       iv:encrypted.iv,
       ciphertext:encrypted.ciphertext
     };
-    const {error}=await cloudClient.from("cc_tracker_data").upsert({
+    const {data:written,error}=await cloudClient.from("cc_tracker_data").upsert({
       user_id:cloudUser.id,data:envelope
-    },{onConflict:"user_id"});
+    },{onConflict:"user_id"}).select("updated_at").single();
     if(error)throw error;
+    if(written?.updated_at)lastCloudUpdatedAt=written.updated_at;
+    lastSyncedEditVersion=Math.max(lastSyncedEditVersion,saveVersion);
   }catch(error){
     console.warn("Encrypted cloud sync failed",error);
     S.storageError="Encrypted cloud sync failed — changes remain in this browser";
   }finally{
     cloudBusy=false;
+    if(cloudSaveQueued||localEditVersion>lastSyncedEditVersion){cloudSaveQueued=false;scheduleCloudSave();}
   }
 }
 let activeEnvelopeSalt=null;
@@ -387,7 +393,7 @@ async function loadCloudForUser(user){
   authMsg("Loading your private tracker…");
   showAuth(true);
   try{
-    const {data,error}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).maybeSingle();
+    const {data,error}=await cloudClient.from("cc_tracker_data").select("data,updated_at").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     const stored=data?.data||null;
     if(stored&&stored.__ccEncrypted){
@@ -404,9 +410,12 @@ async function loadCloudForUser(user){
         activeDataKey=deviceKey;
         activeEnvelopeSalt=stored.salt;
         activeRecoveryEnvelope=null;
+        lastCloudUpdatedAt=data?.updated_at||null;
+        localEditVersion=0;lastSyncedEditVersion=0;
         hydratePayload(payload);
         encryptionReady=true;
         cloudReady=true;
+        startCloudSync();
         showAuth(false);
         render();
         return;
@@ -568,8 +577,36 @@ function offerDeviceDiagnostic(user){
 function scheduleCloudSave(){
   if(!cloudUser||!cloudReady)return;
   clearTimeout(cloudTimer);
-  cloudTimer=setTimeout(cloudSaveNow,700)
+  cloudTimer=setTimeout(cloudSaveNow,500)
 }
+async function pullCloudChanges(){
+  if(!cloudUser||!cloudReady||!encryptionReady||!activeDataKey||cloudBusy||document.hidden)return;
+  try{
+    const {data,error}=await cloudClient.from("cc_tracker_data").select("data,updated_at").eq("user_id",cloudUser.id).maybeSingle();
+    if(error)throw error;
+    if(!data?.data?.__ccEncrypted||!data.updated_at||data.updated_at===lastCloudUpdatedAt)return;
+    if(lastCloudUpdatedAt&&Date.parse(data.updated_at)<=Date.parse(lastCloudUpdatedAt))return;
+    if(localEditVersion!==lastSyncedEditVersion){cloudSaveQueued=true;return;}
+    const payload=await decryptObject(data.data,activeDataKey);
+    lastCloudUpdatedAt=data.updated_at;
+    hydratePayload(payload);
+    render();
+  }catch(error){console.warn("Cloud refresh failed; local data was kept.",error);}
+}
+function startCloudSync(){
+  if(cloudSyncTimer)clearInterval(cloudSyncTimer);
+  if(cloudSyncChannel){cloudClient.removeChannel(cloudSyncChannel);cloudSyncChannel=null;}
+  if(!cloudUser||!cloudReady)return;
+  cloudSyncTimer=setInterval(pullCloudChanges,4000);
+  document.addEventListener("visibilitychange",handleCloudVisibility);
+  window.addEventListener("focus",pullCloudChanges);
+  try{
+    cloudSyncChannel=cloudClient.channel("cc-tracker-"+cloudUser.id)
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"cc_tracker_data",filter:"user_id=eq."+cloudUser.id},()=>pullCloudChanges())
+      .subscribe();
+  }catch(error){console.warn("Realtime unavailable; polling remains active.",error);}
+}
+function handleCloudVisibility(){if(!document.hidden)pullCloudChanges();}
 async function initCloudSession(){
   showAuth(true);
   authMsg('Checking session…');
