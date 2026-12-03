@@ -611,6 +611,7 @@ function startCloudSync(){
   }catch(error){console.warn("Realtime unavailable; polling remains active.",error);}
 }
 function handleCloudVisibility(){if(!document.hidden)pullCloudChanges();}
+function stopCloudSync(){if(cloudSyncTimer){clearInterval(cloudSyncTimer);cloudSyncTimer=null;}if(cloudSyncChannel){cloudClient.removeChannel(cloudSyncChannel);cloudSyncChannel=null;}clearTimeout(cloudTimer);}
 async function initCloudSession(){
   showAuth(true);
   authMsg('Checking session…');
@@ -3056,6 +3057,7 @@ document.addEventListener('click',async event=>{
     finally{button.disabled=false;}
   }
   if(event.target.id==='cloud-logout'){
+    stopCloudSync();
     await cloudClient.auth.signOut();
     cloudUser=null;
     cloudReady=false;
@@ -3076,6 +3078,7 @@ document.addEventListener('click',async event=>{
 
 cloudClient.auth.onAuthStateChange(async(event,session)=>{
   if(event==='SIGNED_OUT'){
+    stopCloudSync();
     cloudUser=null;
     cloudReady=false;
     encryptionReady=false;
