@@ -3413,7 +3413,9 @@ function paintCardDeckDrag(dx){
     let scale=offset===0?1:Math.max(.88,1-Math.abs(offset)*.035);
     let y=Math.abs(offset)*3,opacity=Math.abs(offset)>2?0:Math.abs(offset)===2?.72:Math.abs(offset)===1?.9:1;
     if(offset===direction){
-      x=direction*22+drag*.78;
+      // Keep the incoming card anchored while the active card is pulled.
+      // It only lifts/scales slightly, then moves forward during the settle animation.
+      x=direction*22;
       scale=.965+progress*.035;
       y=3*(1-progress);
       opacity=.9+.1*progress;
