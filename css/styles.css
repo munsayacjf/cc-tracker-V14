@@ -2671,3 +2671,21 @@ h1 {
 @media(min-width:600px){.card-design-scrim{align-items:center}.card-design-sheet{border-radius:24px;max-height:80vh}}
 
 .archive-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}.archive-actions .btn{white-space:nowrap}
+
+
+/* Compact searchable category filter for payment bills */
+.payment-category-filters{display:none!important}
+.payment-category-trigger{align-self:flex-start;display:inline-flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:rgba(120,120,128,.09);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.payment-category-trigger span{display:flex;align-items:center;gap:8px}
+.payment-category-trigger>i{font-size:11px;color:var(--sub)}
+.payment-category-scrim{z-index:10030;align-items:flex-end}
+.payment-category-sheet{width:100%;max-width:520px;max-height:min(78dvh,680px);overflow-y:auto;border-radius:24px 24px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom,0px));gap:16px;animation:paymentCategorySheetIn .24s cubic-bezier(.2,.8,.2,1)}
+.payment-category-search{display:flex;align-items:center;gap:10px;padding:0 13px;min-height:44px;border-radius:13px;background:rgba(120,120,128,.10);color:var(--sub)}
+.payment-category-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px}
+.payment-category-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.payment-category-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:12px;text-align:left}
+.payment-category-option.selected{border-color:var(--blue);background:rgba(0,122,255,.08);font-weight:650}
+.payment-category-option i{color:var(--blue)}
+.payment-category-empty-check{width:15px;height:15px;flex:0 0 15px}
+@keyframes paymentCategorySheetIn{from{transform:translateY(22px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media(min-width:600px){.payment-category-scrim{align-items:center}.payment-category-sheet{border-radius:24px;max-height:80vh}}
