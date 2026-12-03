@@ -543,7 +543,7 @@ async function createAutomaticEncryptedAccount(user,payload){
   cloudReady=true;
   lastCloudUpdatedAt=null;localEditVersion=0;lastSyncedEditVersion=0;
   startCloudSync();
-  hideEncryptionPanel();
+  // Obsolete encryption panel was removed; finish account setup directly.
   showAuth(false);
   render();
 }
