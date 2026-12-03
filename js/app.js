@@ -3429,13 +3429,31 @@ function paintCardDeckDrag(dx){
 function finishCardDeckGesture(commit){
   const deck=document.getElementById("cardCarousel");if(!deck)return;
   deck.classList.remove("is-dragging");
-  deck.querySelectorAll(".card-deck-item").forEach(item=>{
-    ["--deck-x-live","--deck-y-live","--deck-scale-live","--deck-opacity-live"].forEach(prop=>item.style.removeProperty(prop));
-  });
   deck.style.removeProperty("--deck-drag");
   deck.style.removeProperty("--deck-progress");
   const pagination=document.getElementById("cardPagination");if(pagination)pagination.style.removeProperty("--page-drag");
-  if(commit){deck.classList.add("is-settling");S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+commit));render();}
+  if(commit){
+    const target=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+commit));
+    if(target!==(S.cardCarouselIndex||0)){
+      deck.classList.add("is-settling");
+      deck.querySelectorAll(".card-deck-item").forEach(item=>{
+        const index=+item.dataset.cardIndex,offset=index-target,depth=Math.abs(offset),side=offset>0?1:-1;
+        const x=offset===0?0:side*(22+Math.max(0,depth-1)*13),scale=offset===0?1:Math.max(.88,1-depth*.035),y=depth*3,opacity=depth>2?0:depth===2?.72:depth===1?.9:1;
+        item.style.setProperty("--deck-x-live",x+"px");
+        item.style.setProperty("--deck-y-live",y+"px");
+        item.style.setProperty("--deck-scale-live",scale);
+        item.style.setProperty("--deck-opacity-live",opacity);
+        item.style.zIndex=String(100-depth);
+      });
+      const dot=pagination?.querySelector(".card-page-current");
+      if(dot){dot.classList.remove("page-dot-pulse");void dot.offsetWidth;dot.classList.add("page-dot-pulse");}
+      window.setTimeout(()=>{S.cardCarouselIndex=target;render();},540);
+      return;
+    }
+  }
+  deck.querySelectorAll(".card-deck-item").forEach(item=>{
+    ["--deck-x-live","--deck-y-live","--deck-scale-live","--deck-opacity-live"].forEach(prop=>item.style.removeProperty(prop));
+  });
 }
 document.addEventListener("pointerdown",e=>{
   const deck=e.target.closest("#cardCarousel");if(!deck||e.button!==0)return;
