@@ -2825,7 +2825,7 @@ h1 {
 #auth-cover .auth-email-step input,#auth-cover .auth-password-step input{min-height:52px;border-radius:12px;background:#fff;font-size:15px}
 #auth-cover .auth-email-step .auth-primary,#auth-cover .auth-password-step .auth-primary{min-height:58px;border-radius:13px;background:#0866ed;font-size:17px;font-weight:500;box-shadow:none}
 #auth-cover .auth-google{min-height:72px;border:1px solid #d5d5d5!important;border-radius:15px;background:#fff;color:#666;gap:14px;font-size:17px;font-weight:600}
-#auth-cover .auth-google svg{width:30px;height:30px}
+#auth-cover .auth-google svg{width:25px;height:25px}
 #auth-cover .auth-divider{color:#111;font-size:16px;gap:18px}
 #auth-cover .auth-divider span{background:#e5e5e5}
 #auth-cover .auth-status{margin:0;min-height:0;text-align:center;font-size:13px}
@@ -2848,4 +2848,4 @@ h1 {
 
 /* Google-only sign-in action */
 #auth-cover .auth-login-actions{gap:0}
-#auth-cover .auth-google{min-height:55px;height:auto;border-radius:12px;font-size:17px}
+#auth-cover .auth-google{min-height:55px;height:auto;border-radius:12px;font-size:15px}
