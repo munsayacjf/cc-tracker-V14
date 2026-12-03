@@ -244,7 +244,7 @@ async function completeDevicePairing(user){
     if(!await rememberDeviceKey(user.id,sharedKey))throw new Error("Could not save the shared key securely on this iPhone.");
     await forgetDeviceKey("pair.pending."+pair.pair_code);
     cloudUser=user;activeDataKey=sharedKey;activeEnvelopeSalt=cloud.data.salt;activeRecoveryEnvelope=null;
-    setAccountStorageScope(user.id);hydratePayload(payload);encryptionReady=true;cloudReady=true;showAuth(false);render();
+    setAccountStorageScope(user.id);hydratePayload(payload);encryptionReady=true;cloudReady=true;startCloudSync();showAuth(false);render();
     authNotice("Device paired","This device can now decrypt your encrypted tracker.","success");
     return true;
   }
@@ -450,6 +450,8 @@ async function createAutomaticEncryptedAccount(user,payload){
   if(!remembered)throw new Error("This browser could not securely store the encryption key. Please enable IndexedDB and try again.");
   encryptionReady=true;
   cloudReady=true;
+  lastCloudUpdatedAt=null;localEditVersion=0;lastSyncedEditVersion=0;
+  startCloudSync();
   hideEncryptionPanel();
   showAuth(false);
   render();
@@ -505,6 +507,8 @@ async function runFreshTrackerRecovery(user,button){
     hydratePayload(payload);
     encryptionReady=true;
     cloudReady=true;
+    lastCloudUpdatedAt=check.updated_at||null;localEditVersion=0;lastSyncedEditVersion=0;
+    startCloudSync();
     showAuth(false);
     render();
     authNotice("Fresh tracker ready","Your new empty tracker is encrypted, saved, and verified on this Mac.","success");
