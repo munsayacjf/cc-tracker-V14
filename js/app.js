@@ -957,7 +957,7 @@ const S={
   )(),
   moreCards:false,
   monthExpanded:false,
-  upcomingPaymentsExpanded:true,
+  upcomingPaymentsExpanded:false,
   upcomingPaymentsMonths:{},
   upcomingPaymentsCards:{},
   categoryFilter:"all",
@@ -1683,19 +1683,23 @@ function statementCyclePurchasesView(selectedCard, selectedDate) {
     `;
   }).join('');
 
+  const scopeLabel=selectedCard?esc(selectedCard.name):'All cards';
+  const breakdownLabel=count?`View ${count} purchase${count===1?'':'s'} across ${groups.length} card${groups.length===1?'':'s'}`:'View statement-cycle breakdown';
   return `
     <section class="glass pad col cycle-purchases-card">
       <div class="cycle-purchases-title">
         <div>
           <b>Statement Cycle Purchases</b>
-          <span>${selectedCard ? esc(selectedCard.name) : 'All cards · Individual billing cycles'}</span>
+          <span>${scopeLabel} · Current billing cycles</span>
         </div>
         <strong>${money(total)}</strong>
       </div>
-      <div class="cycle-purchases-meta">
-        ${count} purchase${count === 1 ? '' : 's'} across ${groups.length} card${groups.length === 1 ? '' : 's'}
-      </div>
-      ${groupMarkup || '<div class="cycle-empty">No purchases logged in the selected statement cycles yet.</div>'}
+      <details class="cycle-purchases-details">
+        <summary><span>${breakdownLabel}</span><i aria-hidden="true">⌄</i></summary>
+        <div class="cycle-purchases-breakdown">
+          ${groupMarkup || '<div class="cycle-empty">No purchases logged in the selected statement cycles yet.</div>'}
+        </div>
+      </details>
     </section>
   `;
 }
