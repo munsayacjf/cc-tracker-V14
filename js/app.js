@@ -158,6 +158,95 @@ async function forgetDeviceKey(userId){
   }catch(error){console.warn("Could not clear device key",error);}
 }
 
+const PAIR_MODE=new URLSearchParams(location.search).get("pair")==="1";
+function bytesToHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
+async function derivePairWrappingKey(privateKey,publicKey){
+  const secret=await crypto.subtle.deriveBits({name:"ECDH",public:publicKey},privateKey,256);
+  return crypto.subtle.importKey("raw",secret,{name:"HKDF"},false,["deriveKey"]);
+}
+async function makePairAesKey(hkdfKey,context){
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:encoder.encode("cc-tracker-pair-v1"),info:encoder.encode(context)},hkdfKey,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function createPairingRequest(user){
+  const pairCode=bytesToHex(randomBytes(16));
+  const keys=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
+  const publicBytes=await crypto.subtle.exportKey("raw",keys.publicKey);
+  const expiresAt=new Date(Date.now()+10*60*1000).toISOString();
+  if(!await rememberDeviceKey("pair.pending."+pairCode,keys.privateKey))throw new Error("Could not securely save the temporary pairing key on this device.");
+  const {error}=await cloudClient.from("cc_device_pairings").insert({pair_code:pairCode,user_id:user.id,target_public_key:bytesToBase64(new Uint8Array(publicBytes)),expires_at:expiresAt});
+  if(error){await forgetDeviceKey("pair.pending."+pairCode);throw error;}
+  authNotice("Pairing code created","On your working Mac, open Profile → Pair a device and enter this code: "+pairCode+". It expires in 10 minutes.","success");
+  return pairCode;
+}
+async function approveDevicePairing(pairCode){
+  const code=String(pairCode||"").trim().toLowerCase();
+  if(!/^[a-f0-9]{32}$/.test(code))throw new Error("Enter the full 32-character pairing code shown on the new device.");
+  const {data:pair,error:readError}=await cloudClient.from("cc_device_pairings").select("*").eq("pair_code",code).eq("user_id",cloudUser.id).maybeSingle();
+  if(readError)throw readError;
+  if(!pair)throw new Error("Pairing request not found for this Google account.");
+  if(pair.completed_at)throw new Error("This pairing code has already been used.");
+  if(Date.parse(pair.expires_at)<=Date.now())throw new Error("This pairing code has expired. Create a new one on the iPhone.");
+  if(!activeDataKey||!cloudReady)throw new Error("Unlock the tracker on this Mac before pairing.");
+  await cloudSaveNow();
+  const targetPublic=await crypto.subtle.importKey("raw",base64ToBytes(pair.target_public_key),{name:"ECDH",namedCurve:"P-256"},false,[]);
+  const sourceKeys=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
+  const hkdf=await derivePairWrappingKey(sourceKeys.privateKey,targetPublic);
+  const wrapKey=await makePairAesKey(hkdf,code);
+  const extractableKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+  const raw=new Uint8Array(await crypto.subtle.exportKey("raw",extractableKey));
+  const newLocalKey=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+  const wrapIv=randomBytes(12);
+  const wrapped=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:wrapIv},wrapKey,raw));
+  raw.fill(0);
+  const sourcePublic=await crypto.subtle.exportKey("raw",sourceKeys.publicKey);
+  const salt=bytesToBase64(randomBytes(16));
+  const encrypted=await encryptObject(trackerPayload(),newLocalKey);
+  const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
+  const oldKey=activeDataKey,backupId=cloudUser.id+".pre-pair";
+  if(!await rememberDeviceKey(backupId,oldKey))throw new Error("Could not preserve the current device key before rotation.");
+  if(!await rememberDeviceKey(cloudUser.id,newLocalKey))throw new Error("Could not save the new shared key locally.");
+  try{
+    const {error:writeError}=await cloudClient.from("cc_tracker_data").upsert({user_id:cloudUser.id,data:envelope},{onConflict:"user_id"});
+    if(writeError)throw writeError;
+    const {error:pairError}=await cloudClient.from("cc_device_pairings").update({source_public_key:bytesToBase64(new Uint8Array(sourcePublic)),wrapped_key:JSON.stringify({iv:bytesToBase64(wrapIv),ciphertext:bytesToBase64(wrapped)}),completed_at:new Date().toISOString()}).eq("pair_code",code).eq("user_id",cloudUser.id).is("completed_at",null);
+    if(pairError)throw pairError;
+    activeDataKey=newLocalKey;activeEnvelopeSalt=salt;await forgetDeviceKey(backupId);
+    return "Device paired. The shared encryption key is now active.";
+  }catch(error){await rememberDeviceKey(cloudUser.id,oldKey);throw error;}
+}
+async function completeDevicePairing(user){
+  const {data:rows,error}=await cloudClient.from("cc_device_pairings").select("*").eq("user_id",user.id).not("completed_at","is",null).order("completed_at",{ascending:false}).limit(5);
+  if(error)throw error;
+  for(const pair of rows||[]){
+    const privateKey=await getRememberedDeviceKey("pair.pending."+pair.pair_code);
+    if(!privateKey||Date.parse(pair.expires_at)<=Date.now())continue;
+    const sourcePublic=await crypto.subtle.importKey("raw",base64ToBytes(pair.source_public_key),{name:"ECDH",namedCurve:"P-256"},false,[]);
+    const hkdf=await derivePairWrappingKey(privateKey,sourcePublic);
+    const wrapKey=await makePairAesKey(hkdf,pair.pair_code);
+    const wrapped=JSON.parse(pair.wrapped_key);
+    const raw=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(wrapped.iv)},wrapKey,base64ToBytes(wrapped.ciphertext)));
+    const sharedKey=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);raw.fill(0);
+    const {data:cloud,error:cloudError}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).single();
+    if(cloudError)throw cloudError;
+    const payload=await decryptObject(cloud.data,sharedKey);
+    if(!await rememberDeviceKey(user.id,sharedKey))throw new Error("Could not save the shared key securely on this iPhone.");
+    await forgetDeviceKey("pair.pending."+pair.pair_code);
+    cloudUser=user;activeDataKey=sharedKey;activeEnvelopeSalt=cloud.data.salt;activeRecoveryEnvelope=null;
+    setAccountStorageScope(user.id);hydratePayload(payload);encryptionReady=true;cloudReady=true;showAuth(false);render();
+    authNotice("Device paired","This device can now decrypt your encrypted tracker.","success");
+    return true;
+  }
+  return false;
+}
+function offerPairingRequest(user){
+  const status=document.getElementById("auth-status");
+  if(!status||document.getElementById("pair-this-device"))return;
+  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Create one-time pairing code";
+  button.onclick=async()=>{button.disabled=true;try{await createPairingRequest(user);button.textContent="Code created — check the notice";}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
+  status.insertAdjacentElement("afterend",button);
+}
+
+
 
 const ENCRYPTION_VERSION=1;
 const PBKDF2_ITERATIONS=600000;
@@ -284,7 +373,8 @@ async function loadCloudForUser(user){
       if(!deviceKey){
         // Fail closed: never replace an encrypted cloud record just because this device lacks its key.
         cloudReady=false;
-        authMsg("This account's data is encrypted with a key saved on another device. Open the original device and use its backup or secure device-transfer option. No cloud data has been changed.");
+        if(PAIR_MODE){authMsg("Create a one-time pairing code, then approve it from your working Mac.");offerPairingRequest(user);}
+        else authMsg("This account's data is encrypted with a key saved on another device. Open the original device and use its backup or secure device-transfer option. No cloud data has been changed.");
         return;
       }
       try{
@@ -2176,7 +2266,7 @@ function profView(){
   </b><span class="sub">${
     esc(cloudUser.email||'Signed in')
   }
-  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
+  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair a device</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col">
     <div class="stat">
   <div>
@@ -2849,6 +2939,14 @@ document.getElementById('auth-feedback-close').onclick=closeAuthNotice;
 document.querySelector('[data-auth-dismiss]').onclick=closeAuthNotice;
 
 document.addEventListener('click',async event=>{
+  if(event.target.id==='pair-device'){
+    const code=window.prompt("Enter the 32-character pairing code shown on your new device:");
+    if(code===null)return;
+    const button=event.target;button.disabled=true;
+    try{const message=await approveDevicePairing(code);authNotice("Pairing complete",message,"success");}
+    catch(error){authNotice("Pairing failed",error.message||String(error),"error");}
+    finally{button.disabled=false;}
+  }
   if(event.target.id==='cloud-logout'){
     await cloudClient.auth.signOut();
     cloudUser=null;
