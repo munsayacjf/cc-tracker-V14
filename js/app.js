@@ -47,7 +47,7 @@ function syncIndicatorMarkup(){
     conflict:{icon:"!",label:"Conflict"}
   };
   const item=states[cloudSyncState]||states.synced;
-  return cloudUser&&cloudReady?'<span class="sync-indicator '+cloudSyncState+'" role="status" aria-live="polite" title="'+item.label+'"><span class="sync-indicator-icon" aria-hidden="true">'+item.icon+'</span><span class="sync-indicator-label">'+item.label+'</span></span>':"";
+  return cloudUser&&cloudReady?'<span id="cc-sync-indicator" class="sync-indicator '+cloudSyncState+'" role="status" aria-live="polite" title="'+item.label+'"><span class="sync-indicator-icon" aria-hidden="true">'+item.icon+'</span><span class="sync-indicator-label">'+item.label+'</span></span>':"";
 }
 function updateSyncStatus(){
   const el=document.getElementById("cc-sync-indicator");
