@@ -2849,3 +2849,9 @@ h1 {
 /* Google-only sign-in action */
 #auth-cover .auth-login-actions{gap:0}
 #auth-cover .auth-google{min-height:55px;height:auto;border-radius:12px;font-size:15px}
+
+
+/* Login legal agreement link */
+#auth-cover .auth-legal{color:#929292;font-size:12px;line-height:1.5}
+#auth-cover .auth-legal a{color:#2563eb;text-decoration:none;font-weight:600}
+#auth-cover .auth-legal a:hover{text-decoration:underline}
