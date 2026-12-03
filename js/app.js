@@ -301,7 +301,6 @@ async function loadCloudForUser(user){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
         cloudReady=false;
         authMsg("This device cannot decrypt this account's cloud data. No cloud data has been changed. Use the device that last successfully opened this tracker.");
-        offerFreshTrackerReset(user);
         return;
       }
     }
@@ -332,54 +331,6 @@ async function createAutomaticEncryptedAccount(user,payload){
   render();
 }
 
-function offerFreshTrackerReset(user){
-  const status=document.getElementById("auth-status");
-  if(!status||document.getElementById("fresh-tracker-reset"))return;
-  const button=document.createElement("button");
-  button.id="fresh-tracker-reset";
-  button.type="button";
-  button.className="auth-primary";
-  button.style.marginTop="12px";
-  button.textContent="Start with a new empty tracker";
-  button.onclick=async()=>{
-    const confirmed=window.confirm("Start fresh with an empty tracker? This will replace the encrypted cloud record for this account. Your exported CSV and encrypted backup will remain your recovery copies. Continue only if both are safely saved.");
-    if(!confirmed)return;
-    button.disabled=true;
-    button.textContent="Creating fresh tracker…";
-    try{
-      const emptyPayload={
-        cards:[],buys:[],inst:[],archiveBuys:[],archiveInst:[],reconciliations:[],
-        categories:DEFAULT_CATEGORIES.slice(),customCategories:[],recurringExpenses:[],
-        savingsGoals:[],monthlyIncome:0,name:user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.given_name||""
-      };
-      const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-      const salt=bytesToBase64(randomBytes(16));
-      const remembered=await rememberDeviceKey(user.id,key);
-      if(!remembered)throw new Error("Could not save the new key securely on this device. The cloud record has not been changed.");
-      const encrypted=await encryptObject(emptyPayload,key);
-      const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
-      const {error}=await cloudClient.from("cc_tracker_data").upsert({user_id:user.id,data:envelope},{onConflict:"user_id"});
-      if(error)throw error;
-      cloudUser=user;
-      activeDataKey=key;
-      activeEnvelopeSalt=salt;
-      activeRecoveryEnvelope=null;
-      setAccountStorageScope(user.id);
-      hydratePayload(emptyPayload);
-      encryptionReady=true;
-      cloudReady=true;
-      showAuth(false);
-      render();
-      authNotice("Fresh tracker ready","Your new empty tracker is encrypted and saved to your account on this device.","success");
-    }catch(error){
-      console.error("Fresh tracker reset failed",error);
-      button.disabled=false;
-      button.textContent="Retry fresh tracker setup";
-      authMsg("Fresh tracker setup failed: "+(error.message||error));
-    }
-  };
-  status.insertAdjacentElement("afterend",button);
-}
 function scheduleCloudSave(){
   if(!cloudUser||!cloudReady)return;
   clearTimeout(cloudTimer);
