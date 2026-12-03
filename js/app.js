@@ -121,15 +121,19 @@ function openDeviceKeyDb(){
     request.onerror=()=>reject(request.error);
   });
 }
-async function getRememberedDeviceKey(userId){
+async function getRememberedDeviceKeyRecord(userId){
   try{
     const db=await openDeviceKeyDb();
     return await new Promise((resolve,reject)=>{
       const request=db.transaction("keys","readonly").objectStore("keys").get(userId);
-      request.onsuccess=()=>{db.close();resolve(request.result?.key||null);};
+      request.onsuccess=()=>{db.close();resolve(request.result||null);};
       request.onerror=()=>{db.close();reject(request.error);};
     });
   }catch(error){console.warn("Device key lookup unavailable",error);return null;}
+}
+async function getRememberedDeviceKey(userId){
+  const record=await getRememberedDeviceKeyRecord(userId);
+  return record?.key||null;
 }
 async function rememberDeviceKey(userId,key){
   try{
@@ -520,7 +524,8 @@ async function runReadOnlyDeviceDiagnostic(user,button){
   button.disabled=true;
   button.textContent="Checking device…";
   try{
-    const key=await getRememberedDeviceKey(user.id);
+    const keyRecord=await getRememberedDeviceKeyRecord(user.id);
+    const key=keyRecord?.key||null;
     const {data,error}=await cloudClient.from("cc_tracker_data").select("data,updated_at").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     const envelope=data?.data||null;
@@ -528,7 +533,7 @@ async function runReadOnlyDeviceDiagnostic(user,button){
     const cloudStatus=envelope?.__ccEncrypted
       ?"The cloud row contains an encrypted record (AES-256-GCM)."
       :"The cloud row is missing or is not in the expected encrypted format.";
-    const savedAt=key?.savedAt?new Date(key.savedAt).toLocaleString():"Not available";
+    const savedAt=keyRecord?.savedAt?new Date(keyRecord.savedAt).toLocaleString():"Not available";
     const updatedAt=data?.updated_at?new Date(data.updated_at).toLocaleString():"Not available";
     const report=[keyStatus,"Key saved: "+savedAt,cloudStatus,"Cloud record updated: "+updatedAt,"No data or keys were changed."].join("\n");
     console.info("CC Tracker read-only device diagnostic",{
