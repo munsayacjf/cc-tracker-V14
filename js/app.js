@@ -7,15 +7,51 @@ const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
 let cloudSyncTimer=null,cloudSyncChannel=null,lastCloudUpdatedAt=null,localEditVersion=0,lastSyncedEditVersion=0,cloudSaveQueued=false;
 let cloudConflict=false,cloudSyncState="synced";
-function setCloudSyncState(state){cloudSyncState=state;updateSyncStatus();}
+let lastToastSyncState=null,toastTimer=null;
+function setCloudSyncState(state){
+  const previous=cloudSyncState;
+  cloudSyncState=state;
+  updateSyncStatus();
+  if(previous!==state)showSyncToast(state,previous);
+}
+function showSyncToast(state,previous){
+  const messages={
+    offline:{icon:"⌁",title:"You're offline",body:"Changes are saved securely on this device.",tone:"neutral",duration:4200},
+    error:{icon:"!",title:"Sync issue",body:"Your encrypted local copy is safe. We'll try again.",tone:"warning",duration:5200},
+    conflict:{icon:"!",title:"Sync conflict",body:"Your local edits are kept. Review is needed before syncing.",tone:"warning",duration:0},
+    synced:{icon:"✓",title:"All changes synced",body:"Your tracker is up to date.",tone:"success",duration:2400}
+  };
+  const config=messages[state];
+  if(!config||!cloudUser||!cloudReady)return;
+  if(state==="synced"&&!["syncing","pending","offline","error"].includes(previous))return;
+  let host=document.getElementById("cc-sync-toasts");
+  if(!host){host=document.createElement("div");host.id="cc-sync-toasts";host.setAttribute("aria-live","polite");host.setAttribute("aria-atomic","true");document.body.appendChild(host);}
+  host.innerHTML="";
+  const toast=document.createElement("div");
+  toast.className="cc-sync-toast "+config.tone;
+  toast.innerHTML='<span class="cc-sync-toast-icon" aria-hidden="true">'+config.icon+'</span><span class="cc-sync-toast-copy"><b>'+config.title+'</b><small>'+config.body+'</small></span><button type="button" class="cc-sync-toast-close" aria-label="Dismiss notification">×</button>';
+  host.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add("visible"));
+  const dismiss=()=>{toast.classList.remove("visible");setTimeout(()=>toast.remove(),220);};
+  toast.querySelector(".cc-sync-toast-close").addEventListener("click",dismiss);
+  clearTimeout(toastTimer);
+  if(config.duration)toastTimer=setTimeout(dismiss,config.duration);
+}
+function syncIndicatorMarkup(){
+  const states={
+    synced:{icon:"✓",label:"Synced"},
+    pending:{icon:"↻",label:"Saving"},
+    syncing:{icon:"↻",label:"Syncing"},
+    offline:{icon:"⌁",label:"Offline"},
+    error:{icon:"!",label:"Sync issue"},
+    conflict:{icon:"!",label:"Conflict"}
+  };
+  const item=states[cloudSyncState]||states.synced;
+  return cloudUser&&cloudReady?'<span class="sync-indicator '+cloudSyncState+'" role="status" aria-live="polite" title="'+item.label+'"><span class="sync-indicator-icon" aria-hidden="true">'+item.icon+'</span><span class="sync-indicator-label">'+item.label+'</span></span>':"";
+}
 function updateSyncStatus(){
-  let el=document.getElementById("cc-sync-status");
-  if(!el&&document.body){el=document.createElement("div");el.id="cc-sync-status";el.style.cssText="position:fixed;right:14px;bottom:14px;z-index:9998;padding:8px 12px;border:1px solid rgba(120,120,128,.2);border-radius:999px;background:var(--card,#fff);color:var(--text,#222);box-shadow:0 4px 18px rgba(0,0,0,.10);font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none;opacity:.94";document.body.appendChild(el);}
-  if(!el)return;
-  const labels={synced:"✓ Synced",pending:"● Saved · syncing",syncing:"↻ Syncing…",offline:"○ Offline · saved on this device",error:"! Sync issue · local copy kept",conflict:"! Sync conflict · local edits kept"};
-  el.textContent=labels[cloudSyncState]||labels.synced;
-  el.style.color=cloudSyncState==="conflict"||cloudSyncState==="error"?"#b45309":cloudSyncState==="offline"?"#6b7280":"var(--text,#222)";
-  el.hidden=!cloudUser||!cloudReady;
+  const el=document.getElementById("cc-sync-indicator");
+  if(el){el.outerHTML=syncIndicatorMarkup()||'<span id="cc-sync-indicator" hidden></span>';}
 }
 
 function setAccountStorageScope(userId){
@@ -2047,7 +2083,7 @@ function calView(){
   }
   return `<section class="home-top">
     <div class="home-greeting"><div class="home-greeting-copy"><span class="sub">${greeting},</span><h1>${esc(firstName||'Welcome')} <span aria-hidden="true">👋</span></h1></div>
-      <button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div>
+      <div class="home-greeting-actions">${syncIndicatorMarkup()}<button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div></div>
     <div class="home-search"><span class="home-search-icon" aria-hidden="true">⌕</span>
       <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
       <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
