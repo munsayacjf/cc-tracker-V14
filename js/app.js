@@ -509,19 +509,33 @@ async function loadCloudForUser(user){
         return;
       }
       try{
-        const payload=await decryptObject(stored,deviceKey);
         activeDataKey=deviceKey;
         activeEnvelopeSalt=stored.salt;
         activeRecoveryEnvelope=null;
         lastCloudUpdatedAt=data?.updated_at||null;
-        localEditVersion=0;lastSyncedEditVersion=0;cloudConflict=false;
-        localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:0,syncedVersion:0,dirty:false}));
+        const meta=JSON.parse(localStorage.getItem(KEY+".syncmeta")||"null")||{};
+        const cachedRaw=localStorage.getItem(KEY+".encrypted");
+        let payload;
+        if(meta.dirty&&cachedRaw){
+          const cached=JSON.parse(cachedRaw);
+          payload=await decryptObject(cached,deviceKey);
+          localEditVersion=Number(meta.editVersion)||1;
+          lastSyncedEditVersion=Number(meta.syncedVersion)||0;
+          if(localEditVersion<=lastSyncedEditVersion)localEditVersion=lastSyncedEditVersion+1;
+          cloudConflict=!!(meta.baseUpdatedAt&&lastCloudUpdatedAt&&meta.baseUpdatedAt!==lastCloudUpdatedAt);
+        }else{
+          payload=await decryptObject(stored,deviceKey);
+          localEditVersion=0;lastSyncedEditVersion=0;cloudConflict=false;
+          localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:0,syncedVersion:0,dirty:false}));
+        }
         hydratePayload(payload);
         encryptionReady=true;
         cloudReady=true;
         startCloudSync();
+        setCloudSyncState(cloudConflict?"conflict":localEditVersion>lastSyncedEditVersion?"pending":"synced");
         showAuth(false);
         render();
+        if(!cloudConflict&&localEditVersion>lastSyncedEditVersion)setTimeout(()=>cloudSaveNow(),700);
         return;
       }catch(error){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
