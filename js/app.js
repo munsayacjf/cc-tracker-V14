@@ -3009,15 +3009,25 @@ document.getElementById('auth-feedback-close').onclick=closeAuthNotice;
 document.querySelector('[data-auth-dismiss]').onclick=closeAuthNotice;
 
 document.addEventListener('click',async event=>{
-  if(event.target.id==='pair-device'){
-    const code=window.prompt("Enter the 32-character pairing code shown on your new device:");
+  const clickedElement=event.target instanceof Element?event.target:null;
+  const pairButton=clickedElement?.closest('#pair-device');
+  if(pairButton){
+    event.preventDefault();
+    const code=window.prompt("Enter the 32-character pairing code shown on your iPhone:");
     if(code===null)return;
-    const button=event.target;button.disabled=true;
-    try{const message=await approveDevicePairing(code);authNotice("Pairing complete",message,"success");}
-    catch(error){authNotice("Pairing failed",error.message||String(error),"error");}
-    finally{button.disabled=false;}
+    pairButton.disabled=true;
+    try{
+      const message=await approveDevicePairing(code);
+      authNotice("Pairing complete",message,"success");
+    }catch(error){
+      authNotice("Pairing failed",error.message||String(error),"error");
+    }finally{
+      pairButton.disabled=false;
+    }
+    return;
   }
-  if(event.target.id==='cloud-logout'){
+  const logoutButton=clickedElement?.closest('#cloud-logout');
+  if(logoutButton){
     stopCloudSync();
     await cloudClient.auth.signOut();
     cloudUser=null;
