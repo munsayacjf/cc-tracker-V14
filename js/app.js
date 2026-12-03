@@ -975,6 +975,8 @@ const S={
   upcomingPaymentsMonths:{},
   upcomingPaymentsCards:{},
   categoryFilter:"all",
+  categorySheetOpen:false,
+  categorySearch:"",
   paymentGroups:{},
   analyticsSection:"overview",
   cardCarouselIndex:0,
@@ -2298,9 +2300,20 @@ function paymentBillsView(){
   return `
     <section class="glass pad col payment-bills-section">
       <div class="payment-bills-heading"><div><b>Bills by card</b><span>Sorted by closest due date</span></div><strong>${money(totalUnpaid)}<small>Total unpaid</small></strong></div>
-      <div class="chips payment-category-filters">
-        ${["all",...categories].map(name=>`<button class="chip ${category===name?"on":""}" data-a="categoryFilter" data-v="${esc(name)}">${name==="all"?"All":esc(name)}</button>`).join("")}
-      </div>
+      <button type="button" class="payment-category-trigger" data-a="categorySheetOpen" aria-haspopup="dialog" aria-expanded="${!!S.categorySheetOpen}">
+        <span><i class="fa-solid fa-sliders" aria-hidden="true"></i> ${category==="all"?"All categories":esc(category)}</span>
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+      </button>
+      ${S.categorySheetOpen?`<div class="scrim payment-category-scrim" data-a="categorySheetClose">
+        <section class="sheet payment-category-sheet" role="dialog" aria-modal="true" aria-label="Filter bills by category">
+          <div class="row" style="justify-content:space-between;align-items:center"><div class="col" style="gap:3px"><b style="font-size:18px">Filter by category</b><span class="sub">Choose which purchases to show</span></div><button class="ib" type="button" data-a="categorySheetClose" aria-label="Close">×</button></div>
+          <label class="payment-category-search"><i class="fa-solid fa-search" aria-hidden="true"></i><input id="payment-category-search" type="search" value="${esc(S.categorySearch||"")}" placeholder="Search categories..." autocomplete="off"></label>
+          <div class="payment-category-options">
+            ${["all",...categories].filter(name=>!S.categorySearch||((name==="all"?"All categories":name).toLowerCase().includes(S.categorySearch.toLowerCase()))).map(name=>`<button type="button" class="payment-category-option ${category===name?"selected":""}" data-a="categoryFilter" data-v="${esc(name)}"><span>${name==="all"?"All categories":esc(name)}</span>${category===name?'<i class="fa-solid fa-circle-check" aria-hidden="true"></i>':'<span class="payment-category-empty-check"></span>'}</button>`).join("")||'<div class="empty">No matching categories.</div>'}
+          </div>
+          <button type="button" class="btn" data-a="categorySheetClose">Done</button>
+        </section>
+      </div>`:""}
       ${rows||'<div class="empty">No purchases found for this category.</div>'}
       <span class="sub payment-bills-note">Mark each purchase paid after you've settled it. The remaining amount updates automatically.</span>
     </section>
@@ -2822,7 +2835,9 @@ if(a==='tab'){
   else if(a==='f'){
     S.f=v
   }
-  else if(a==='categoryFilter'){S.categoryFilter=v}
+  else if(a==='categorySheetOpen'){S.categorySheetOpen=true;S.categorySearch="";render();return}
+  else if(a==='categorySheetClose'){if(b.classList.contains('scrim')&&e.target!==b)return;S.categorySheetOpen=false;S.categorySearch="";render();return}
+  else if(a==='categoryFilter'){S.categoryFilter=v;S.categorySheetOpen=false;S.categorySearch="";render();return}
   else if(a==='more'){
     S.moreCards=!S.moreCards
   }
@@ -3175,6 +3190,16 @@ if(a==='tab'){
 }
 );
 document.addEventListener('input',e=>{
+  if(e.target.id==='payment-category-search'){
+    S.categorySearch=e.target.value;
+    const options=document.querySelector('.payment-category-options');
+    if(options){
+      const cats=["all",...[...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),"Others"]];
+      const filtered=[...new Set(cats)].filter(name=>!S.categorySearch||((name==="all"?"All categories":name).toLowerCase().includes(S.categorySearch.toLowerCase())));
+      options.innerHTML=filtered.map(name=>`<button type="button" class="payment-category-option ${S.categoryFilter===name?"selected":""}" data-a="categoryFilter" data-v="${esc(name)}"><span>${name==="all"?"All categories":esc(name)}</span>${S.categoryFilter===name?'<i class="fa-solid fa-circle-check" aria-hidden="true"></i>':'<span class="payment-category-empty-check"></span>'}</button>`).join("")||'<div class="empty">No matching categories.</div>';
+    }
+    return;
+  }
   if(e.target.id==='f-card-hex'&&S.edit){
     const value=e.target.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(value)){S.edit.customColor=value;const color=document.getElementById('f-card-color');if(color)color.value=value;const swatch=document.querySelector('.blank-template-swatch');if(swatch)swatch.style.setProperty('--card-custom-color',value);const art=document.querySelector('.card-editor-preview .card-art-blank');if(art)art.style.setProperty('--card-custom-color',value);}
     return;
