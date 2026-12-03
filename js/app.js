@@ -430,6 +430,15 @@ async function loadCloudForUser(user){
       await createAutomaticEncryptedAccount(user,stored);
       return;
     }
+    // A mobile browser is treated as a secondary device: never create an empty
+    // cloud account there when the expected Mac/source device has not synced yet.
+    const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(isMobileDevice){
+      cloudReady=false;
+      authMsg("No encrypted tracker was found for this account yet. Keep your Mac open and signed in, then create a secure pairing request here. No new cloud data was created.");
+      offerPairingRequest(user);
+      return;
+    }
     resetTrackerForAccount(user);
     await createAutomaticEncryptedAccount(user,trackerPayload());
   }catch(error){
