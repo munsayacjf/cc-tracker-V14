@@ -2106,7 +2106,7 @@ function calView(){
   </section>
   <section class="spending-hero bills-summary">
     <div class="spending-hero-top">
-      <span>Total to pay · ${fc ? esc(fc.name) + ' · ' : ''}${new Date(today.getFullYear(), today.getMonth(), 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</span>
+      <span>${fc ? esc(fc.name) + ' · ' : ''}${new Date(today.getFullYear(), today.getMonth(), 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</span>
       <span class="spending-live-dot"></span>
     </div>
     <span class="spending-label">Due this month</span>
