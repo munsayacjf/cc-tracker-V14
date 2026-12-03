@@ -410,6 +410,7 @@ async function loadCloudForUser(user){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
         cloudReady=false;
         authMsg("This device cannot decrypt this account's cloud data. No cloud data has been changed. Use the device that last successfully opened this tracker.");
+        offerDeviceDiagnostic(user);
         offerRecoveryAction(user);
         return;
       }
@@ -512,6 +513,49 @@ function offerRecoveryAction(user){
   button.style.marginTop="12px";
   button.textContent="Start fresh with an empty tracker";
   button.onclick=()=>runFreshTrackerRecovery(user,button);
+  status.insertAdjacentElement("afterend",button);
+}
+
+async function runReadOnlyDeviceDiagnostic(user,button){
+  button.disabled=true;
+  button.textContent="Checking device…";
+  try{
+    const key=await getRememberedDeviceKey(user.id);
+    const {data,error}=await cloudClient.from("cc_tracker_data").select("data,updated_at").eq("user_id",user.id).maybeSingle();
+    if(error)throw error;
+    const envelope=data?.data||null;
+    const keyStatus=key?"A device key exists in this browser's IndexedDB.":"No device key was found in this browser's IndexedDB.";
+    const cloudStatus=envelope?.__ccEncrypted
+      ?"The cloud row contains an encrypted record (AES-256-GCM)."
+      :"The cloud row is missing or is not in the expected encrypted format.";
+    const savedAt=key?.savedAt?new Date(key.savedAt).toLocaleString():"Not available";
+    const updatedAt=data?.updated_at?new Date(data.updated_at).toLocaleString():"Not available";
+    const report=[keyStatus,"Key saved: "+savedAt,cloudStatus,"Cloud record updated: "+updatedAt,"No data or keys were changed."].join("\n");
+    console.info("CC Tracker read-only device diagnostic",{
+      hasDeviceKey:!!key,
+      keySavedAt:key?.savedAt||null,
+      hasEncryptedCloudRecord:!!envelope?.__ccEncrypted,
+      cloudUpdatedAt:data?.updated_at||null,
+      envelopeVersion:envelope?.version||null
+    });
+    authNotice("Read-only device check",report,"success");
+  }catch(error){
+    authNotice("Device check failed",error.message||String(error),"error");
+  }finally{
+    button.disabled=false;
+    button.textContent="Run read-only device check";
+  }
+}
+function offerDeviceDiagnostic(user){
+  const status=document.getElementById("auth-status");
+  if(!status||document.getElementById("device-diagnostic"))return;
+  const button=document.createElement("button");
+  button.id="device-diagnostic";
+  button.type="button";
+  button.className="auth-primary";
+  button.style.marginTop="12px";
+  button.textContent="Run read-only device check";
+  button.onclick=()=>runReadOnlyDeviceDiagnostic(user,button);
   status.insertAdjacentElement("afterend",button);
 }
 
