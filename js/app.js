@@ -400,8 +400,8 @@ async function loadCloudForUser(user){
       if(!deviceKey){
         // Fail closed: never replace an encrypted cloud record just because this device lacks its key.
         cloudReady=false;
-        if(PAIR_MODE){authMsg("Create a one-time pairing code, then approve it from your working Mac.");offerPairingRequest(user);}
-        else authMsg("This account's data is encrypted with a key saved on another device. Open the original device and use its backup or secure device-transfer option. No cloud data has been changed.");
+        authMsg("This device needs to be securely paired with a device that already opens this tracker. No cloud data has been changed.");
+        offerPairingRequest(user);
         return;
       }
       try{
@@ -421,8 +421,8 @@ async function loadCloudForUser(user){
       }catch(error){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
         cloudReady=false;
-        authMsg("This device cannot decrypt this account's cloud data. No cloud data has been changed. Use the device that last successfully opened this tracker.");
-        offerRecoveryAction(user);
+        authMsg("This device has a different encryption key. Pair it with your working Mac to securely receive the shared key. No cloud data has been changed.");
+        offerPairingRequest(user);
         return;
       }
     }
