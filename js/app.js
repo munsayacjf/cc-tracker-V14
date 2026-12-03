@@ -194,17 +194,17 @@ function loadPairingLibrary(src,globalName){
 async function renderPairingQr(button,code){
   let panel=document.getElementById("pairing-qr-panel");
   if(!panel){panel=document.createElement("div");panel.id="pairing-qr-panel";panel.style.cssText="margin:14px auto;padding:18px;border:1px solid var(--line,#ddd);border-radius:18px;background:var(--card,#fff);text-align:center;max-width:340px;color:var(--text,#222)";button.insertAdjacentElement("afterend",panel);}
-  panel.innerHTML='<div style="font-weight:700;margin-bottom:8px">Scan this QR with your other device</div><div id="pairing-qr-image" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px;min-height:210px;align-items:center">Loading QR…</div><div style="font-size:12px;opacity:.75;margin-top:8px">One-time pairing · expires in 10 minutes</div><div id="pairing-host-status" style="font-size:13px;margin-top:8px">Waiting for your iPhone to scan…</div>';
+  panel.innerHTML='<div style="font-weight:700;margin-bottom:8px">Scan this QR with your other device</div><div id="pairing-qr-image" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px;min-height:210px;align-items:center">Loading QR…</div><div style="font-size:12px;opacity:.75;margin-top:8px">One-time pairing · expires in 10 minutes</div><div id="pairing-host-status" style="font-size:13px;margin-top:8px">Waiting for your other device to scan…</div>';
   await loadPairingLibrary("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js","QRCode");
   const target=document.getElementById("pairing-qr-image");target.innerHTML="";
   new QRCode(target,{text:code,width:210,height:210,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
 }
-async function scanMacPairingQr(user,button){
+async function scanDevicePairingQr(user,button){
   let modal=document.getElementById("pairing-scan-modal");
   if(!modal){
     modal=document.createElement("div");modal.id="pairing-scan-modal";
     modal.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,18,24,.58);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px";
-    modal.innerHTML='<section style="width:min(420px,100%);background:var(--card,#fff);color:var(--text,#1c1c1e);border:1px solid rgba(120,120,128,.18);border-radius:28px;padding:24px 20px 18px;box-shadow:0 24px 80px rgba(0,0,0,.2);text-align:center"><div style="width:42px;height:42px;border-radius:50%;background:rgba(0,122,255,.1);color:#007aff;display:grid;place-items:center;margin:0 auto 14px;font-size:21px">⌗</div><h2 style="font-size:22px;letter-spacing:-.5px;margin:0 0 7px;font-weight:700">Scan QR code</h2><p style="font-size:14px;line-height:1.45;color:var(--muted,#86868b);margin:0 auto 18px;max-width:290px">Position the QR code on your Mac inside the frame to pair this iPhone securely.</p><div id="pair-qr-reader" style="width:100%;min-height:250px;overflow:hidden;border-radius:20px;background:#111"></div><div id="pair-scan-status" style="font-size:13px;color:var(--muted,#86868b);margin:14px 0 4px">Starting camera…</div><button id="pair-scan-close" type="button" style="width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:rgba(120,120,128,.12);color:var(--text,#1c1c1e);font-size:16px;font-weight:600">Cancel</button></section>';
+    modal.innerHTML='<section style="width:min(420px,100%);background:var(--card,#fff);color:var(--text,#1c1c1e);border:1px solid rgba(120,120,128,.18);border-radius:28px;padding:24px 20px 18px;box-shadow:0 24px 80px rgba(0,0,0,.2);text-align:center"><div style="width:42px;height:42px;border-radius:50%;background:rgba(0,122,255,.1);color:#007aff;display:grid;place-items:center;margin:0 auto 14px;font-size:21px">⌗</div><h2 style="font-size:22px;letter-spacing:-.5px;margin:0 0 7px;font-weight:700">Scan QR code</h2><p style="font-size:14px;line-height:1.45;color:var(--muted,#86868b);margin:0 auto 18px;max-width:290px">Scan the QR code displayed on your trusted device to connect this device securely.</p><div id="pair-qr-reader" style="width:100%;min-height:250px;overflow:hidden;border-radius:20px;background:#111"></div><div id="pair-scan-status" style="font-size:13px;color:var(--muted,#86868b);margin:14px 0 4px">Starting camera…</div><button id="pair-scan-close" type="button" style="width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:rgba(120,120,128,.12);color:var(--text,#1c1c1e);font-size:16px;font-weight:600">Cancel</button></section>';
     document.body.appendChild(modal);
   }
   modal.style.display="flex";
@@ -230,15 +230,16 @@ async function scanMacPairingQr(user,button){
       await scanner.start({facingMode:"environment"},config,decoded=>submit(decoded),()=>{});
     }catch(rearError){
       const cameras=await Html5Qrcode.getCameras();
-      const rearCamera=cameras.find(camera=>/back|rear|environment|wide/i.test(camera.label||""))||cameras[cameras.length-1];
+      const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const rearCamera=(isMobile?cameras.find(camera=>/back|rear|environment|wide/i.test(camera.label||"")):null)||cameras[0];
       if(!rearCamera)throw rearError;
       await scanner.start(rearCamera.id,config,decoded=>submit(decoded),()=>{});
     }
     const video=document.querySelector("#pair-qr-reader video");
     if(video){video.style.transform="none";video.style.webkitTransform="none";video.setAttribute("playsinline","true");}
-    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Camera ready · scan the QR on your Mac";
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Camera ready · scan the QR on your other device";
   }catch(error){
-    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Unable to start the rear camera. Check camera permission and try again.";
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Unable to start the camera. Check camera permission and try again.";
     console.warn("Rear camera scanner unavailable",error);
   }
 }
@@ -340,7 +341,7 @@ async function completeDevicePairing(user){
   return false;
 }
 async function waitForPairingCompletion(user,button){
-  button.textContent="Waiting for your Mac to approve…";
+  button.textContent="Waiting for your other device to approve…";
   for(let attempt=0;attempt<180;attempt++){
     await new Promise(resolve=>setTimeout(resolve,3000));
     try{if(await completeDevicePairing(user))return;}
@@ -353,8 +354,8 @@ async function waitForPairingCompletion(user,button){
 function offerPairingRequest(user){
   const status=document.getElementById("auth-status");
   if(!status||document.getElementById("pair-this-device"))return;
-  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Scan Mac pairing QR";
-  button.onclick=async()=>{button.disabled=true;await scanMacPairingQr(user,button);};
+  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Connect to an existing device (scan QR)";
+  button.onclick=async()=>{button.disabled=true;await scanDevicePairingQr(user,button);};
   status.insertAdjacentElement("afterend",button);
 }
 
@@ -520,15 +521,8 @@ async function loadCloudForUser(user){
       await createAutomaticEncryptedAccount(user,stored);
       return;
     }
-    // A mobile browser is treated as a secondary device: never create an empty
-    // cloud account there when the expected Mac/source device has not synced yet.
-    const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if(isMobileDevice){
-      cloudReady=false;
-      authMsg("No encrypted tracker was found for this account yet. Keep your Mac open and signed in, then create a secure pairing request here. No new cloud data was created.");
-      offerPairingRequest(user);
-      return;
-    }
+    // The first device on any platform initializes the encrypted tracker.
+    // Any later device without the local key must pair with this trusted device.
     resetTrackerForAccount(user);
     await createAutomaticEncryptedAccount(user,trackerPayload());
   }catch(error){
