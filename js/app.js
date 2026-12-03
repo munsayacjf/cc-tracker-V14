@@ -972,6 +972,8 @@ const S={
   categoryFilter:"all",
   paymentGroups:{},
   analyticsSection:"overview",
+  cardCarouselIndex:0,
+  cardPreview:null,
 
   search:'',
   instExpanded:{
@@ -2316,31 +2318,40 @@ function payView(){
     ${S.archiveOpen?archiveView():`<button class="btn g" data-a="archiveOpen">View paid history & archive</button>`}
   `;
 }
+const CARD_TEMPLATES=[7,8,9,10,11];
+const cardTemplateSrc=n=>"assets/images/Custom%20Cards/Custom%20Cards%20Design%20"+n+".svg";
+function cardholderName(c){return c.cardholder||S.name||"Cardholder";}
+function cardFace(c,extraClass=""){
+  const template=c.template||"7",blank=template==="blank";
+  const artwork=blank?`<div class="card-art-blank" style="--card-custom-color:${esc(c.customColor||c.color||"#4f46e5")}"></div>`:`<img class="card-art-svg" src="${cardTemplateSrc(template)}" alt="" draggable="false">`;
+  return `<div class="portrait-card ${extraClass}" style="${blank?"--card-custom-color:"+esc(c.customColor||c.color||"#4f46e5"):""}">
+    ${artwork}
+    <div class="card-bank-overlay">${esc(c.name||"Bank name")}</div>
+  </div>`;
+}
+function cardMeta(c){
+  return `<div class="portrait-card-meta">
+    <b>${esc(cardholderName(c))}</b>
+    <span>Cutoff ${ord(+c.cut)} · Due ${ord(+c.due)} · Buy from ${ord(+c.cut>=31?1:+c.cut+1)}</span>
+  </div>`;
+}
 function cardsView(){
-  const rows=S.cards.map(c=>`<button class="item" data-a="edit" data-v="${c.id}">
-    <i class="dot" style="background:${c.color};width:14px;height:14px">
-    </i>
-    <div class="t">
-    <b>${esc(c.name)}</b>
-    <i>Cutoff ${ord(c.cut)} · Due ${ord(c.due)} · Buy from ${ord(c.cut>=31?1:c.cut+1)}</i>${c.note?`<i>${
-    esc(c.note)
-  }
-  </i>`:''}</div>
-    <span class="sub">›</span>
-    </button>`).join('');
-  return `<div class="head">
-    <div class="col" style="gap:4px">
-    <h1>Cards</h1>
-    <span class="sub">Tap a card to edit</span>
-    </div>
-    <button class="ib" data-a="edit" data-v="new" aria-label="Add card">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-    <path d="M12 5v14M5 12h14"/>
-    </svg>
+  const active=Math.min(Math.max(0,S.cardCarouselIndex||0),Math.max(0,S.cards.length-1));
+  const cards=S.cards.map((c,i)=>`<div class="card-carousel-slide" data-card-index="${i}">
+    <button class="card-preview-trigger" type="button" data-a="cardPreview" data-v="${c.id}" aria-label="Preview ${esc(c.name)}">
+      ${cardFace(c)}
     </button>
+    ${cardMeta(c)}
+  </div>`).join("");
+  return `<section class="cards-screen">
+    <div class="head cards-screen-head">
+      <div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div>
+      <button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button>
     </div>
- <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet. Tap + to add one.</div>'}</div>
- `
+    ${S.cards.length?`<div class="card-carousel" id="cardCarousel">${cards}</div>
+      <div class="card-pagination" aria-label="Choose card">${S.cards.map((c,i)=>`<button type="button" class="card-page-dot ${i===active?"active":""}" data-a="cardDot" data-v="${i}" aria-label="Show card ${i+1}"></button>`).join("")}</div>
+    `:'<div class="cards-empty glass pad col"><b>No cards yet</b><span class="sub">Add your first card and choose a design.</span><button class="btn" data-a="edit" data-v="new">Add your first card</button></div>'}
+  </section>`;
 }
 function pv(){
   const p=S.pe,
@@ -2709,30 +2720,42 @@ function sheet(){
     </div>
     </div>
     </div>`;
+  if(S.cardPreview){
+    const c=S.cards.find(x=>x.id===S.cardPreview);
+    if(c)return `<div class="card-preview-scrim" data-a="cardPreviewClose">
+      <div class="card-preview-modal" role="dialog" aria-modal="true" aria-label="Card preview" data-stop-close="true">
+        <button class="card-preview-close" type="button" data-a="cardPreviewClose" aria-label="Close preview">×</button>
+        ${cardFace(c,"card-preview-large")}${cardMeta(c)}
+        <button class="btn card-preview-edit" type="button" data-a="cardPreviewEdit" data-v="${c.id}">Edit card design</button>
+      </div></div>`;
+  }
   if(S.pe)return buySheet();
   if(!S.edit)return '';
   const c=S.edit;
+  const selectedTemplate=c.template||"7";
+  const templateOptions=CARD_TEMPLATES.map(n=>`<button type="button" class="card-template-option ${String(selectedTemplate)===String(n)?"selected":""}" data-a="cardTemplate" data-v="${n}" aria-label="Choose card design ${n}"><img src="${cardTemplateSrc(n)}" alt="Design ${n}"><span>Design ${n}</span></button>`).join("");
   return `<div class="scrim" data-a="close">
-    <div class="sheet">
-  <b style="font-size:20px">${c.id?'Edit card':'New card'}</b>
-  <label class="fld">Name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. BDO Platinum">
-    </label>
-  <div class="two">
-    <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}">
-    </label>
-  <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}">
-    </label>
-    </div>
-  <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional">
-    </label>
-  <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit??''}" placeholder="Enter card limit"></label>
-  <div class="sw">${COLORS.map(k=>`<button style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div>
-  <span class="sub">Due day falls in the month after the cutoff when it is on or before the cutoff day, otherwise in the same month.</span>
-  <div class="col" style="gap:10px">
-    <button class="btn" data-a="save">Save card</button>${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}<button class="btn g" data-a="close">Cancel</button>
-    </div>
- </div>
-    </div>`
+    <div class="sheet card-editor-sheet">
+      <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${c.id?'Edit card':'New card'}</b><button class="ib" data-a="close" aria-label="Close">×</button></div>
+      <div class="card-editor-preview">${cardFace({...c,name:c.name||"Bank name"})}${cardMeta({...c,cardholder:c.cardholder||S.name||"Cardholder",cut:c.cut||1,due:c.due||1})}</div>
+      <b class="card-editor-section-title">Choose your design</b>
+      <div class="card-template-gallery">${templateOptions}
+        <button type="button" class="card-template-option blank-option ${selectedTemplate==="blank"?"selected":""}" data-a="cardTemplate" data-v="blank"><span class="blank-template-swatch" style="--card-custom-color:${esc(c.customColor||"#4f46e5")}"></span><span>Blank canvas</span></button>
+      </div>
+      ${selectedTemplate==="blank"?`<div class="card-color-controls"><label class="fld">Card color<input id="f-card-color" type="color" value="${esc(c.customColor||c.color||"#4f46e5")}"></label><label class="fld">HEX color<input id="f-card-hex" value="${esc(c.customColor||c.color||"#4f46e5")}" maxlength="7" placeholder="#4F46E5"></label></div>`:""}
+      <b class="card-editor-section-title">Card details</b>
+      <label class="fld">Bank name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. UnionBank CC"></label>
+      <label class="fld">Cardholder name<input id="f-cardholder" value="${esc(c.cardholder||S.name||"")}" placeholder="Name shown below the card"></label>
+      <div class="two">
+        <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}"></label>
+        <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}"></label>
+      </div>
+      <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional"></label>
+      <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit??''}" placeholder="Enter card limit"></label>
+      <div class="col" style="gap:8px"><b class="card-editor-section-title">Accent color</b><div class="sw">${COLORS.map(k=>`<button type="button" style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
+      <span class="sub">Buy from the day after cutoff. Due day falls in the next month when it is on or before cutoff.</span>
+      <div class="col" style="gap:10px"><button class="btn" data-a="save">Save card</button>${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}<button class="btn g" data-a="close">Cancel</button></div>
+    </div></div>`;
 }
 // ─────────────────────────────────────────────────────────────
 // UI RENDERING AND INTERACTION HANDLERS
@@ -2760,6 +2783,7 @@ function readForm(){
   S.edit.cut=+g('f-cut').value;
   S.edit.due=+g('f-due').value;
   S.edit.note=g('f-note').value;S.edit.limit=Math.max(0,+g('f-limit')?.value||0);
+  S.edit.cardholder=g('f-cardholder')?.value||"";
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;    if(a==='recurringNew'){S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),reminderDays:3,category:'',card:null,active:true,history:[]};render();return;}
@@ -2821,12 +2845,28 @@ if(a==='tab'){
     S.m=new Date(S.m.getFullYear(),S.m.getMonth()+ +v,1)
   }
   else if(a==='edit'){
+    S.cardPreview=null;
     S.edit=v==='new'?{
-      name:'',cut:'',due:'',limit:'',color:COLORS[S.cards.length%COLORS.length],note:''
+      name:'',cardholder:S.name||'',cut:'',due:'',limit:'',color:COLORS[S.cards.length%COLORS.length],note:'',template:"7",customColor:"#4f46e5"
     }
     :{
-      ...S.cards.find(c=>c.id===v)
+      ...S.cards.find(c=>c.id===v),template:S.cards.find(c=>c.id===v)?.template||"7"
     }
+  }
+  else if(a==='cardPreview'){
+    S.cardPreview=v;
+  }
+  else if(a==='cardPreviewClose'){
+    if(b.classList.contains('card-preview-scrim')&&e.target!==b)return;S.cardPreview=null;
+  }
+  else if(a==='cardPreviewEdit'){
+    const c=S.cards.find(x=>x.id===v);if(c){S.cardPreview=null;S.edit={...c,template:c.template||"7"};}
+  }
+  else if(a==='cardTemplate'){
+    readForm();S.edit.template=v;
+  }
+  else if(a==='cardDot'){
+    S.cardCarouselIndex=+v;document.getElementById("cardCarousel")?.children[+v]?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return;
   }
   else if(a==='col'){
     readForm();S.edit.color=v
@@ -2983,7 +3023,7 @@ if(a==='tab'){
     readForm();const c=S.edit;   if(!c.name.trim()||!(c.cut>=1&&c.cut<=31)||!(c.due>=1&&c.due<=31)){
       alert('Enter a name, a cutoff day and a due day (1–31).');return
     }
-    c.name=c.name.trim();   if(c.id)S.cards=S.cards.map(x=>x.id===c.id?c:x);else{
+    c.name=c.name.trim();c.template=c.template||"7";if(c.template==="blank")c.customColor=c.customColor||"#4f46e5";   if(c.id)S.cards=S.cards.map(x=>x.id===c.id?c:x);else{
       c.id='c'+Date.now();S.cards.push(c)
     }
     save();S.edit=null
@@ -3101,6 +3141,10 @@ if(a==='tab'){
 }
 );
 document.addEventListener('input',e=>{
+  if(e.target.id==='f-card-hex'&&S.edit){
+    const value=e.target.value.trim();if(/^#[0-9a-fA-F]{6}$/.test(value)){S.edit.customColor=value;const color=document.getElementById('f-card-color');if(color)color.value=value;const swatch=document.querySelector('.blank-template-swatch');if(swatch)swatch.style.setProperty('--card-custom-color',value);const art=document.querySelector('.card-editor-preview .card-art-blank');if(art)art.style.setProperty('--card-custom-color',value);}
+    return;
+  }
   if(e.target.id==='monthly-income'){S.monthlyIncome=Math.max(0,Number(e.target.value)||0);save();return;}
   if(e.target.id==='home-search-input'){
     S.search=e.target.value;
@@ -3121,6 +3165,9 @@ document.addEventListener('input',e=>{
 }
 );
 document.addEventListener('change',e=>{
+  if(e.target.id==='f-card-color'&&S.edit){
+    S.edit.customColor=e.target.value;const hex=document.getElementById('f-card-hex');if(hex)hex.value=e.target.value;const art=document.querySelector('.card-editor-preview .card-art-blank');if(art)art.style.setProperty('--card-custom-color',e.target.value);const swatch=document.querySelector('.blank-template-swatch');if(swatch)swatch.style.setProperty('--card-custom-color',e.target.value);return;
+  }
   if(e.target.id==='forecastMonths'){
     S.forecastMonths=+e.target.value;render()
   }
