@@ -760,7 +760,7 @@ async function initCloudSession(){
     =await cloudClient.auth.getSession();
     if(error)throw error;
     if(data.session)await loadCloudForUser(data.session.user);
-    else authMsg('Log in or create an account.')
+    else authMsg('')
   }
   catch(e){
     authMsg('Connection error: '+(e.message||e))
