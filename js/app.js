@@ -2091,7 +2091,6 @@ function calView(){
   </details>
  ${selectedDateOutcomeView(fc, S.sel, dbl, db)}
  ${statementCyclePurchasesView(fc, S.sel)}
- ${selectedDateOutcomeView(fc, S.sel, dbl)}
  </div>`
 }
 function installmentMonths(i){
