@@ -2844,3 +2844,8 @@ h1 {
 #auth-cover .auth-content{gap:20px}
 }
 @media(prefers-reduced-motion:reduce){#auth-cover *{animation:none!important;transition:none!important}}
+
+
+/* Google-only sign-in action */
+#auth-cover .auth-login-actions{gap:0}
+#auth-cover .auth-google{min-height:55px;height:auto;border-radius:12px;font-size:17px}
