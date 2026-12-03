@@ -203,8 +203,8 @@ async function scanMacPairingQr(user,button){
   let modal=document.getElementById("pairing-scan-modal");
   if(!modal){
     modal=document.createElement("div");modal.id="pairing-scan-modal";
-    modal.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px";
-    modal.innerHTML='<section style="width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--card,#fff);color:var(--text,#222);border-radius:18px;padding:20px"><h2 style="margin:0 0 8px">Scan your Mac pairing QR</h2><p style="margin:0 0 14px">Allow camera access and point your iPhone camera at the QR code displayed on your Mac.</p><div id="pair-qr-reader" style="width:100%;min-height:220px"></div><p style="font-size:13px;opacity:.7">Camera unavailable? Enter the code manually.</p><div style="display:flex;gap:8px"><input id="pair-manual-code" maxlength="32" autocomplete="off" placeholder="32-character code" style="flex:1;min-width:0;padding:12px;border:1px solid #aaa;border-radius:10px;text-transform:lowercase"><button id="pair-manual-submit" class="btn" type="button">Continue</button></div><button id="pair-scan-close" class="btn" type="button" style="width:100%;margin-top:12px">Cancel</button></section>';
+    modal.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,18,24,.58);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px";
+    modal.innerHTML='<section style="width:min(420px,100%);background:var(--card,#fff);color:var(--text,#1c1c1e);border:1px solid rgba(120,120,128,.18);border-radius:28px;padding:24px 20px 18px;box-shadow:0 24px 80px rgba(0,0,0,.2);text-align:center"><div style="width:42px;height:42px;border-radius:50%;background:rgba(0,122,255,.1);color:#007aff;display:grid;place-items:center;margin:0 auto 14px;font-size:21px">⌗</div><h2 style="font-size:22px;letter-spacing:-.5px;margin:0 0 7px;font-weight:700">Scan QR code</h2><p style="font-size:14px;line-height:1.45;color:var(--muted,#86868b);margin:0 auto 18px;max-width:290px">Position the QR code on your Mac inside the frame to pair this iPhone securely.</p><div id="pair-qr-reader" style="width:100%;min-height:250px;overflow:hidden;border-radius:20px;background:#111"></div><div id="pair-scan-status" style="font-size:13px;color:var(--muted,#86868b);margin:14px 0 4px">Starting camera…</div><button id="pair-scan-close" type="button" style="width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:rgba(120,120,128,.12);color:var(--text,#1c1c1e);font-size:16px;font-weight:600">Cancel</button></section>';
     document.body.appendChild(modal);
   }
   modal.style.display="flex";
@@ -213,7 +213,7 @@ async function scanMacPairingQr(user,button){
   const submit=async(raw)=>{
     if(finished)return;
     const code=String(raw||"").trim().toLowerCase();
-    if(!/^[a-f0-9]{32}$/.test(code)){authNotice("Invalid pairing QR","This does not look like a valid pairing code.","error");return;}
+    if(!/^[a-f0-9]{32}$/.test(code)){const status=document.getElementById("pair-scan-status");if(status)status.textContent="That QR code isn't a valid pairing code. Try again.";return;}
     finished=true;try{if(scanner)await scanner.stop();}catch(e){}try{if(scanner)scanner.clear();}catch(e){}
     modal.style.display="none";
     try{
@@ -222,13 +222,25 @@ async function scanMacPairingQr(user,button){
     }catch(error){button.disabled=false;authMsg("Pairing failed: "+(error.message||error));}
   };
   document.getElementById("pair-scan-close").onclick=close;
-  document.getElementById("pair-manual-submit").onclick=()=>submit(document.getElementById("pair-manual-code").value);
   try{
     await loadPairingLibrary("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js","Html5Qrcode");
-    scanner=new Html5Qrcode("pair-qr-reader");
-    const cameras=await Html5Qrcode.getCameras();if(!cameras.length)throw new Error("No camera was found.");
-    await scanner.start(cameras[0].id,{fps:10,qrbox:{width:240,height:240}},decoded=>submit(decoded),()=>{});
-  }catch(error){document.getElementById("pair-qr-reader").textContent="Camera scanner unavailable. You can still enter the code manually below.";console.warn("QR scanner unavailable",error);}
+    scanner=new Html5Qrcode("pair-qr-reader",{verbose:false});
+    const config={fps:12,qrbox:{width:230,height:230},aspectRatio:1.0};
+    try{
+      await scanner.start({facingMode:"environment"},config,decoded=>submit(decoded),()=>{});
+    }catch(rearError){
+      const cameras=await Html5Qrcode.getCameras();
+      const rearCamera=cameras.find(camera=>/back|rear|environment|wide/i.test(camera.label||""))||cameras[cameras.length-1];
+      if(!rearCamera)throw rearError;
+      await scanner.start(rearCamera.id,config,decoded=>submit(decoded),()=>{});
+    }
+    const video=document.querySelector("#pair-qr-reader video");
+    if(video){video.style.transform="none";video.style.webkitTransform="none";video.setAttribute("playsinline","true");}
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Camera ready · scan the QR on your Mac";
+  }catch(error){
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Unable to start the rear camera. Check camera permission and try again.";
+    console.warn("Rear camera scanner unavailable",error);
+  }
 }
 async function startMacPairing(button){
   button.disabled=true;
