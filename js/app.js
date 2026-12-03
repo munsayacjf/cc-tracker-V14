@@ -973,6 +973,8 @@ const S={
   paymentGroups:{},
   analyticsSection:"overview",
   cardCarouselIndex:0,
+  cardDesignOpen:false,
+  cardAdvancedOpen:false,
   cardPreview:null,
 
   search:'',
@@ -2729,28 +2731,52 @@ function sheet(){
   if(!S.edit)return '';
   const c=S.edit;
   const selectedTemplate=c.template||"7";
-  const templateOptions=CARD_TEMPLATES.map(n=>`<button type="button" class="card-template-option ${String(selectedTemplate)===String(n)?"selected":""}" data-a="cardTemplate" data-v="${n}" aria-label="Choose card design ${n}"><img src="${cardTemplateSrc(n)}" alt="Design ${n}"><span>Design ${n}</span></button>`).join("");
+  const designLabel=selectedTemplate==="blank"?"Custom color":"Design "+selectedTemplate;
+  const galleryOptions=CARD_TEMPLATES.map(n=>`<button type="button" class="card-template-option ${String(selectedTemplate)===String(n)?"selected":""}" data-a="cardTemplate" data-v="${n}" aria-label="Choose card design ${n}"><img src="${cardTemplateSrc(n)}" alt="Design ${n}"><span>Design ${n}</span></button>`).join("");
+  if(S.cardDesignOpen){
+    return `<div class="scrim card-design-scrim" data-a="cardDesignClose">
+      <div class="sheet card-design-sheet" role="dialog" aria-modal="true" aria-label="Choose card design">
+        <div class="row" style="justify-content:space-between;align-items:center"><div class="col" style="gap:3px"><b style="font-size:19px">Choose your design</b><span class="sub">Select a look for your card</span></div><button class="ib" data-a="cardDesignClose" aria-label="Close design gallery">×</button></div>
+        <div class="card-template-gallery">${galleryOptions}
+          <button type="button" class="card-template-option blank-option ${selectedTemplate==="blank"?"selected":""}" data-a="cardTemplate" data-v="blank"><span class="blank-template-swatch" style="--card-custom-color:${esc(c.customColor||"#4f46e5")}"></span><span>Custom color</span></button>
+        </div>
+        ${selectedTemplate==="blank"?`<div class="card-color-controls"><label class="fld">Choose color<input id="f-card-color" type="color" value="${esc(c.customColor||c.color||"#4f46e5")}"></label><label class="fld">HEX value<input id="f-card-hex" value="${esc(c.customColor||c.color||"#4f46e5")}" maxlength="7" placeholder="#4F46E5"></label></div>`:""}
+        <button class="btn" data-a="cardDesignClose">Done</button>
+      </div></div>`;
+  }
   return `<div class="scrim" data-a="close">
     <div class="sheet card-editor-sheet">
-      <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${c.id?'Edit card':'New card'}</b><button class="ib" data-a="close" aria-label="Close">×</button></div>
-      <div class="card-editor-preview">${cardFace({...c,name:c.name||"Bank name",cardholder:c.cardholder||S.name||"Cardholder",cut:c.cut||1,due:c.due||1})}</div>
-      <b class="card-editor-section-title">Choose your design</b>
-      <div class="card-template-gallery">${templateOptions}
-        <button type="button" class="card-template-option blank-option ${selectedTemplate==="blank"?"selected":""}" data-a="cardTemplate" data-v="blank"><span class="blank-template-swatch" style="--card-custom-color:${esc(c.customColor||"#4f46e5")}"></span><span>Blank canvas</span></button>
+      <div class="row" style="justify-content:space-between;align-items:center"><div class="col" style="gap:3px"><b style="font-size:20px">${c.id?'Edit card':'Add a card'}</b><span class="sub">Enter your card details</span></div><button class="ib" data-a="close" aria-label="Close">×</button></div>
+      <div class="card-editor-main">
+        <b class="card-editor-section-title">Card details</b>
+        <label class="fld">Bank / card name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. UnionBank CC"></label>
+        <label class="fld">Cardholder name<input id="f-cardholder" value="${esc(c.cardholder||S.name||"")}" placeholder="Name shown on your card"></label>
+        <div class="two">
+          <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}" placeholder="e.g. 7"></label>
+          <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}" placeholder="e.g. 23"></label>
+        </div>
+        <span class="sub card-buyfrom-hint">Buy-from date is automatically calculated as the day after your cutoff.</span>
       </div>
-      ${selectedTemplate==="blank"?`<div class="card-color-controls"><label class="fld">Card color<input id="f-card-color" type="color" value="${esc(c.customColor||c.color||"#4f46e5")}"></label><label class="fld">HEX color<input id="f-card-hex" value="${esc(c.customColor||c.color||"#4f46e5")}" maxlength="7" placeholder="#4F46E5"></label></div>`:""}
-      <b class="card-editor-section-title">Card details</b>
-      <label class="fld">Bank name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. UnionBank CC"></label>
-      <label class="fld">Cardholder name<input id="f-cardholder" value="${esc(c.cardholder||S.name||"")}" placeholder="Name shown below the card"></label>
-      <div class="two">
-        <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}"></label>
-        <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}"></label>
+      <button type="button" class="card-appearance-row" data-a="cardDesignOpen">
+        <span class="card-appearance-thumb">${selectedTemplate==="blank"?`<span class="blank-template-swatch" style="--card-custom-color:${esc(c.customColor||"#4f46e5")}"></span>`:`<img src="${cardTemplateSrc(selectedTemplate)}" alt="">`}</span>
+        <span class="col card-appearance-copy"><b>Card appearance</b><span class="sub">${designLabel} · Tap to change</span></span>
+        <span class="card-appearance-action">Change</span>
+        <span class="sub">›</span>
+      </button>
+      ${selectedTemplate==="blank"?`<div class="card-color-inline-note">Custom color: <b>${esc(c.customColor||"#4f46e5").toUpperCase()}</b></div>`:""}
+      <details class="card-advanced-details" ${S.cardAdvancedOpen?"open":""}>
+        <summary>Additional details <span>Optional</span></summary>
+        <div class="card-advanced-fields">
+          <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit??''}" placeholder="Enter credit limit"></label>
+          <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional note"></label>
+          <div class="col" style="gap:7px"><b class="card-editor-section-title">Accent color</b><div class="sw">${COLORS.map(k=>`<button type="button" style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
+        </div>
+      </details>
+      <div class="col card-editor-actions" style="gap:10px">
+        <button class="btn" data-a="save">${c.id?'Save changes':'Save card'}</button>
+        ${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}
+        <button class="btn g" data-a="close">Cancel</button>
       </div>
-      <label class="fld">Note<input id="f-note" value="${esc(c.note||'')}" placeholder="Optional"></label>
-      <label class="fld">Credit limit (₱)<input id="f-limit" type="number" min="0" step="0.01" value="${c.limit??''}" placeholder="Enter card limit"></label>
-      <div class="col" style="gap:8px"><b class="card-editor-section-title">Accent color</b><div class="sw">${COLORS.map(k=>`<button type="button" style="background:${k}" class="${c.color===k?'on':''}" data-a="col" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
-      <span class="sub">Buy from the day after cutoff. Due day falls in the next month when it is on or before cutoff.</span>
-      <div class="col" style="gap:10px"><button class="btn" data-a="save">Save card</button>${c.id?'<button class="btn d" data-a="del">Delete card</button>':''}<button class="btn g" data-a="close">Cancel</button></div>
     </div></div>`;
 }
 // ─────────────────────────────────────────────────────────────
@@ -2778,7 +2804,8 @@ function readForm(){
   S.edit.name=g('f-name').value;
   S.edit.cut=+g('f-cut').value;
   S.edit.due=+g('f-due').value;
-  S.edit.note=g('f-note').value;S.edit.limit=Math.max(0,+g('f-limit')?.value||0);
+  if(g('f-note'))S.edit.note=g('f-note').value;
+  if(g('f-limit'))S.edit.limit=Math.max(0,+g('f-limit').value||0);
   S.edit.cardholder=g('f-cardholder')?.value||"";
 }
 document.addEventListener('click',async e=>{
@@ -2841,7 +2868,7 @@ if(a==='tab'){
     S.m=new Date(S.m.getFullYear(),S.m.getMonth()+ +v,1)
   }
   else if(a==='edit'){
-    S.cardPreview=null;
+    S.cardPreview=null;S.cardDesignOpen=false;S.cardAdvancedOpen=false;
     S.edit=v==='new'?{
       name:'',cardholder:S.name||'',cut:'',due:'',limit:'',color:COLORS[S.cards.length%COLORS.length],note:'',template:"7",customColor:"#4f46e5"
     }
@@ -2858,8 +2885,14 @@ if(a==='tab'){
   else if(a==='cardPreviewEdit'){
     const c=S.cards.find(x=>x.id===v);if(c){S.cardPreview=null;S.edit={...c,template:c.template||"7"};}
   }
+  else if(a==='cardDesignOpen'){
+    readForm();S.cardDesignOpen=true;render();return;
+  }
+  else if(a==='cardDesignClose'){
+    if(b.classList.contains('scrim')&&e.target!==b)return;readForm();S.cardDesignOpen=false;render();return;
+  }
   else if(a==='cardTemplate'){
-    readForm();S.edit.template=v;
+    readForm();S.edit.template=v;S.cardDesignOpen=false;render();return;
   }
   else if(a==='cardDot'){S.cardCarouselIndex=Math.min(Math.max(0,+v),Math.max(0,S.cards.length-1));render();return;}
   else if(a==='cardPagePrev'){S.cardCarouselIndex=Math.max(0,(S.cardCarouselIndex||0)-1);render();return;}
