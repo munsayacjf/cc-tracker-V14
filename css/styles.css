@@ -2626,3 +2626,5 @@ h1 {
 .card-editor-preview .portrait-card-meta{display:none}
 @media(min-width:600px){.card-deck{height:480.38px;min-height:480.38px}.card-deck-item{width:302.55px}}
 @media(max-width:380px){.card-deck{height:calc((100vw - 70px)*1.5875);min-height:390px}.card-deck-item{width:calc(100vw - 70px)}.card-details-overlay>span{font-size:10px}}
+
+.card-page-current.page-dot-pulse{animation:pageDotSettle .54s cubic-bezier(.16,1,.3,1)}
