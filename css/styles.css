@@ -2742,3 +2742,27 @@ h1 {
  .payment-category-scrim{align-items:center!important;padding:20px!important}
  .payment-category-sheet{border:1px solid rgba(60,60,67,.12)!important;border-radius:24px!important;max-height:80dvh!important}
 }
+
+
+/* Selected-card financial overview */
+.card-financial-summary{width:100%;padding:17px;border-radius:22px;display:flex;flex-direction:column;gap:15px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.88);box-shadow:0 8px 28px rgba(35,35,55,.055);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+.card-summary-heading{align-items:center;justify-content:space-between}
+.card-summary-heading b{font-size:16px}
+.card-summary-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sub);font-weight:600}
+.card-summary-status .dot{width:7px;height:7px}
+.card-summary-balance{display:flex;flex-direction:column;gap:3px}
+.card-summary-balance>strong{font-size:28px;line-height:1.15;letter-spacing:-.7px;font-weight:750;font-variant-numeric:tabular-nums}
+.card-summary-credit{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:13px;border-top:1px solid rgba(120,120,128,.16)}
+.card-summary-credit-item{display:flex;flex-direction:column;gap:5px;min-width:0}
+.card-summary-credit-item b{font-size:15px;font-variant-numeric:tabular-nums}
+.card-summary-util{display:flex;flex-direction:column;gap:7px}
+.card-summary-util .row{justify-content:space-between;align-items:center}
+.card-summary-util .row b{font-size:12px}
+.card-summary-track{height:6px;border-radius:99px;overflow:hidden;background:rgba(120,120,128,.16)}
+.card-summary-track>span{display:block;height:100%;border-radius:inherit;background:#1684f8;transition:width .35s ease}
+.card-summary-next{display:flex;align-items:center;justify-content:space-between;padding-top:13px;border-top:1px solid rgba(120,120,128,.16)}
+.card-summary-next b{font-size:15px}
+.card-summary-next>i{font-size:20px;color:var(--sub);margin-right:3px}
+.card-summary-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 0 0;border:0;border-top:1px solid rgba(120,120,128,.16);background:transparent;color:var(--blue);font:inherit;font-size:13px;font-weight:650;text-align:left}
+.card-summary-link i{font-size:12px}
+.card-summary-empty{padding:15px 4px;color:var(--sub);font-size:12px;text-align:center;line-height:1.5}
