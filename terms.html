@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f8fa">
+<meta name="description" content="Terms and Privacy Policy for Card Calendar, your credit card and payment tracker.">
+<title>Terms &amp; Privacy Policy — Card Calendar</title>
+<style>
+:root{color-scheme:light;--ink:#17191f;--muted:#686d78;--line:#e7e9ee;--blue:#1769e8;--surface:#fff;--page:#f7f8fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.nav{width:min(900px,calc(100% - 40px));margin:auto;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:17px;font-weight:750;letter-spacing:-.4px;text-decoration:none;color:var(--ink)}
+.back{font-size:13px;font-weight:650;text-decoration:none}
+main{width:min(780px,calc(100% - 36px));margin:42px auto 72px}
+.hero{padding:0 0 25px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.eyebrow{color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.12;letter-spacing:-1.5px;margin:9px 0}
+.updated{color:var(--muted);font-size:13px}
+.intro{font-size:17px;color:#454a55;max-width:680px}
+.notice{padding:17px 18px;border:1px solid #dce8fb;background:#f0f6ff;border-radius:15px;margin:24px 0;color:#243b5e}
+section{padding:23px 0;border-bottom:1px solid var(--line)}
+h2{font-size:20px;line-height:1.3;letter-spacing:-.35px;margin:0 0 10px}
+h3{font-size:15px;margin:18px 0 5px}
+p{margin:8px 0;color:#454a55}
+ul{padding-left:22px;color:#454a55}
+li{padding:3px 0}
+footer{padding:24px 0;color:var(--muted);font-size:12px}
+@media(max-width:560px){main{margin-top:28px}.nav{width:calc(100% - 32px)}}
+</style>
+</head>
+<body>
+<header><div class="nav"><a class="brand" href="./">Card Calendar</a><a class="back" href="./">Back to sign in</a></div></header>
+<main>
+<div class="hero">
+<div class="eyebrow">Your account · Your data</div>
+<h1>Terms &amp; Privacy Policy</h1>
+<p class="updated">Last updated: December 3, 2026</p>
+<p class="intro">Card Calendar helps you organize credit cards, purchases, installments, bills, payment dates, reconciliations, and savings goals. This page explains the basic terms for using the tracker and how account data is handled.</p>
+</div>
+<div class="notice"><strong>Privacy by design:</strong> For signed-in accounts, tracker information is encrypted in your browser before it is saved to cloud storage. The app uses AES-256-GCM authenticated encryption. The encryption key is kept in browser device storage and is not included in the encrypted tracker record sent to the cloud.</div>
+
+<section>
+<h2>1. Agreement and account access</h2>
+<p>By selecting “Continue with Google,” you ask Google to authenticate your account and you agree to these Terms &amp; Privacy Policy. If you do not agree, do not continue to sign in or use the account features.</p>
+<p>You are responsible for using an account you control, keeping access to your Google account secure, and using the tracker lawfully.</p>
+</section>
+
+<section>
+<h2>2. Information the tracker handles</h2>
+<p>Depending on the features you use, Card Calendar may store information you enter, such as:</p>
+<ul>
+<li>Card names, issuers, card limits, statement and due dates, and other card details you choose to enter.</li>
+<li>Purchases, installments, payment records, reconciliations, and recurring expenses.</li>
+<li>Categories, savings goals, monthly income, and your chosen display name.</li>
+<li>Account identifiers and technical information needed for sign-in, syncing, and device pairing.</li>
+</ul>
+<p>Google handles the sign-in process. Card Calendar receives the account information made available through the authentication session; it does not receive your Google password.</p>
+</section>
+
+<section>
+<h2>3. How encryption works</h2>
+<p>For signed-in tracker data, the app encrypts the tracker payload in your browser using the Web Crypto API and AES-256-GCM before writing it to cloud storage. A fresh, random initialization vector is used for each encryption operation. The app decrypts the data on a device that has the corresponding key.</p>
+<p>The encryption key is generated for the account on the first device and stored in that browser's IndexedDB device-key store. The cloud tracker record contains the encrypted payload and encryption metadata, not the plaintext tracker payload or the key itself.</p>
+<p>This design is intended to prevent the cloud database from storing readable tracker details. It does not mean that information is invisible to the browser or device while you are signed in and using the tracker: the app must decrypt information locally to display and edit it.</p>
+</section>
+
+<section>
+<h2>4. Using multiple devices and QR pairing</h2>
+<p>A new device cannot automatically decrypt an existing account's tracker. To connect another device, use the in-app QR pairing flow from a device that already opens the account successfully.</p>
+<p>Pairing uses an ephemeral ECDH key exchange and an AES-GCM wrapped key to transfer access to the existing encryption key. Pairing codes are single-use and expire after 10 minutes. Only approve a pairing request you initiated on a device you control. Do not share pairing codes or QR images with anyone else.</p>
+</section>
+
+<section>
+<h2>5. Device security and your responsibility</h2>
+<p>Your browser stores the device key locally so the tracker can reopen your encrypted cloud data. Anyone with access to your unlocked device or browser profile may be able to use the tracker as you. Use a device passcode, keep your browser and operating system updated, and sign out on shared devices.</p>
+<p>If you clear browser data, lose the device that holds your key, or cannot access a trusted paired device, you may lose the ability to decrypt your cloud tracker. Keep any exports or backups you create in a secure place. The app cannot promise recovery if every device with the required key is lost.</p>
+</section>
+
+<section>
+<h2>6. Cloud storage, syncing, and service providers</h2>
+<p>Card Calendar uses Supabase services for authentication, database storage, and synchronization. Google provides account authentication. These providers process the information required to deliver their respective services under their own terms and privacy policies.</p>
+<p>Encrypted tracker content is synchronized between your signed-in devices. The service also needs limited operational information, such as account identifiers and record update times, to authenticate requests and coordinate syncing. Encryption does not conceal all service metadata.</p>
+</section>
+
+<section>
+<h2>7. Your choices and data management</h2>
+<p>You choose what financial details to enter. You can stop using the tracker and sign out. You should export or otherwise back up information you want to retain before clearing browser data or losing access to a trusted device.</p>
+<p>Signing out does not itself guarantee deletion of cloud records. This version of the policy does not promise an in-app account or cloud-data deletion workflow. If you need your account data removed, use the support channel provided by the app owner before relying on deletion.</p>
+</section>
+
+<section>
+<h2>8. Appropriate use and important limitations</h2>
+<p>Use Card Calendar for personal organization and record keeping. It is not a bank, card issuer, payment processor, credit bureau, or financial adviser. It does not make payments, verify balances with your bank, or guarantee that reminders or calculations match your issuer's records.</p>
+<p>Always confirm balances, transactions, fees, statement dates, and payment deadlines with your financial institution. You remain responsible for making payments on time and maintaining independent records where necessary.</p>
+</section>
+
+<section>
+<h2>9. Availability and changes</h2>
+<p>The tracker is provided as an organizational tool and may change, be interrupted, or become unavailable. We will update this page when material changes are made to these terms or the way the app handles data. Continued use after an update means you accept the revised terms.</p>
+</section>
+
+<section>
+<h2>10. Contact</h2>
+<p>For questions about these terms or the handling of tracker data, contact the app owner through the support channel made available with Card Calendar.</p>
+</section>
+<footer>Card Calendar · Terms &amp; Privacy Policy</footer>
+</main>
+</body>
+</html>
