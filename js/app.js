@@ -2360,6 +2360,27 @@ function cardsView(){
       <button class="card-preview-trigger" type="button" data-a="edit" data-v="${card.__placeholder?"new":card.id}" aria-label="${card.__placeholder?"Add your first card":"Edit "+esc(card.name)}">${cardFace(card)}</button>
     </div>`;
   }).join("");
+  const selected=cards[active],hasRealCard=!selected.__placeholder;
+  const unpaid=S.buys.filter(buy=>!buy.paid&&buy.card===selected.id);
+  const balance=unpaid.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const limit=Math.max(0,Number(selected.limit)||0);
+  const available=limit>0?Math.max(0,limit-balance):null;
+  const utilization=limit>0?Math.min(100,balance/limit*100):0;
+  const nextPayment=hasRealCard?upcomingPaymentsData(selected)[0]:null;
+  const summary=hasRealCard?`<section class="card-financial-summary glass">
+    <div class="row card-summary-heading"><div class="col" style="gap:3px"><b>${esc(selected.name||"Card")}</b><span class="sub">Your card overview</span></div><span class="card-summary-status"><i class="dot" style="background:#34c759"></i> Active</span></div>
+    <div class="card-summary-balance"><span class="sub">Unpaid purchases</span><strong>${money(balance)}</strong></div>
+    <div class="card-summary-credit">
+      <div class="card-summary-credit-item"><span class="sub">${limit>0?"Available credit":"Credit limit"}</span><b>${limit>0?money(available):"Not set"}</b></div>
+      <div class="card-summary-credit-item"><span class="sub">${limit>0?"Credit limit":"Add a limit in Edit card"}</span><b>${limit>0?money(limit):"Optional"}</b></div>
+    </div>
+    ${limit>0?`<div class="card-summary-util"><div class="row"><span class="sub">Tracked usage</span><b>${utilization.toFixed(1)}%</b></div><div class="card-summary-track"><span style="width:${utilization}%"></span></div></div>`:""}
+    <div class="card-summary-next">
+      <div class="col" style="gap:4px"><span class="sub">NEXT PAYMENT</span><b>${nextPayment?fd(nextPayment.dueDate):"No upcoming payments"}</b><span class="sub">${nextPayment?money(nextPayment.amount)+" due":"You're all caught up"}</span></div>
+      <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+    </div>
+    <button type="button" class="card-summary-link" data-a="cardViewPayments" data-v="${selected.id}">View card payments <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+  </section>`:`<div class="card-summary-empty"><span>Add your first card to see its balance, available credit and next payment here.</span></div>`;
   return `<section class="cards-screen">
     <div class="head cards-screen-head"><div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div><button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button></div>
     <div class="card-deck" id="cardCarousel" data-active-index="${active}">${deck}</div>
@@ -2368,6 +2389,7 @@ function cardsView(){
       <span class="card-page-current" aria-current="true"></span>
       <span class="card-page-side ${active<cards.length-1?"available":""}"></span>
     </div>
+    ${summary}
   </section>`;
 }
 function pv(){
@@ -2901,6 +2923,7 @@ if(a==='tab'){
   else if(a==='cardTemplate'){
     readForm();S.edit.template=v;S.cardDesignOpen=false;render();return;
   }
+  else if(a==='cardViewPayments'){S.tab='pay';S.f=v;render();return;}
   else if(a==='cardDot'){S.cardCarouselIndex=Math.min(Math.max(0,+v),Math.max(0,S.cards.length-1));render();return;}
   else if(a==='cardPagePrev'){S.cardCarouselIndex=Math.max(0,(S.cardCarouselIndex||0)-1);render();return;}
   else if(a==='cardPageNext'){S.cardCarouselIndex=Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+1);render();return;}
