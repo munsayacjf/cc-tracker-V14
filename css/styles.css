@@ -2494,5 +2494,15 @@ h1 {
 .payment-bill-footer{display:flex;justify-content:space-between;gap:8px;padding-top:10px;font-size:11px;color:var(--sub)}
 .payment-bills-note{font-size:11px}
 .upcoming-payments-heading{display:flex;align-items:center;gap:10px}
-.upcoming-payments-viewall{margin-left:auto;background:transparent;color:var(--accent,#007aff);font:650 12px inherit;white-space:nowrap;padding:5px 0}
+.bills-summary-manage{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;margin-top:15px;padding:12px 0 0;
+  border-top:1px solid rgba(255,255,255,.16);
+  background:transparent;color:inherit;text-align:left;
+}
+.bills-summary-manage>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bills-summary-manage b{font-size:13px;font-weight:700}
+.bills-summary-manage small{font-size:11px;line-height:1.35;color:rgba(255,255,255,.62)}
+.bills-summary-manage-link{display:inline-flex;align-items:center;gap:5px;color:#8dbbff;font-size:12px;font-weight:650;white-space:nowrap}
+.bills-summary-manage:active{opacity:.75}
 @media(max-width:380px){.payment-bill-toggle{gap:7px;padding:11px 9px}.payment-bill-copy>b{font-size:13px}.payment-bill-total>strong{font-size:12px}.payment-bill-footer{flex-direction:column;gap:3px}}
