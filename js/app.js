@@ -334,28 +334,44 @@ async function createAutomaticEncryptedAccount(user,payload){
 }
 
 async function runFreshTrackerRecovery(user,button){
-  const confirmed=window.confirm("This will replace the encrypted cloud tracker for this Google account with a new empty tracker. Your exported CSV and encrypted backup are separate recovery copies. Continue?");
+  const confirmed=window.confirm("Start or finish setting up the new empty tracker for this Google account? The old encrypted cloud record may already have been replaced. Your exported CSV and encrypted backup remain separate recovery copies. Continue?");
   if(!confirmed)return;
   button.disabled=true;
-  button.textContent="Preparing fresh tracker…";
+  button.textContent="Verifying fresh tracker…";
   const pendingId=user.id+".pending-reset";
   try{
-    const payload={
-      cards:[],buys:[],inst:[],archiveBuys:[],archiveInst:[],reconciliations:[],
-      categories:DEFAULT_CATEGORIES.slice(),customCategories:[],recurringExpenses:[],
-      savingsGoals:[],monthlyIncome:0,
-      name:user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.given_name||""
-    };
-    const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-    if(!await rememberDeviceKey(pendingId,key))throw new Error("Could not safely store the new key on this device. Cloud data was not changed.");
-    const salt=bytesToBase64(randomBytes(16));
-    const encrypted=await encryptObject(payload,key);
-    const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
-    const {error:writeError}=await cloudClient.from("cc_tracker_data").upsert({user_id:user.id,data:envelope},{onConflict:"user_id"});
-    if(writeError)throw writeError;
+    let key=await getRememberedDeviceKey(pendingId);
+    let payload=null;
+    let salt=null;
+    if(key){
+      const {data:existing,error:existingError}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).single();
+      if(existingError)throw existingError;
+      const envelope=existing?.data;
+      if(envelope?.__ccEncrypted){
+        try{
+          payload=await decryptObject(envelope,key);
+          salt=envelope.salt;
+        }catch(_){}
+      }
+    }
+    if(!payload){
+      payload={
+        cards:[],buys:[],inst:[],archiveBuys:[],archiveInst:[],reconciliations:[],
+        categories:DEFAULT_CATEGORIES.slice(),customCategories:[],recurringExpenses:[],
+        savingsGoals:[],monthlyIncome:0,
+        name:user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.given_name||""
+      };
+      key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+      if(!await rememberDeviceKey(pendingId,key))throw new Error("Could not safely store the new key on this device. Cloud data was not changed.");
+      salt=bytesToBase64(randomBytes(16));
+      const encrypted=await encryptObject(payload,key);
+      const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
+      const {error:writeError}=await cloudClient.from("cc_tracker_data").upsert({user_id:user.id,data:envelope},{onConflict:"user_id"});
+      if(writeError)throw writeError;
+    }
     const {data:check,error:readError}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).single();
     if(readError)throw readError;
-    const verified=await decryptObject(check.data.data,key);
+    const verified=await decryptObject(check.data,key);
     if(!verified||!Array.isArray(verified.cards)||verified.cards.length!==0)throw new Error("Cloud verification did not match the new empty tracker.");
     if(!await rememberDeviceKey(user.id,key))throw new Error("Cloud record is saved and verified. The temporary local recovery key is preserved; retry setup on this Mac.");
     await forgetDeviceKey(pendingId);
