@@ -1,4 +1,5 @@
 const FRESH_MODE=new URLSearchParams(location.search).get('fresh')==='1';
+const RECOVERY_MODE=new URLSearchParams(location.search).get('recovery')==='1';
 const STORAGE_BASE='cardcalendar.v1'+(FRESH_MODE?'.fresh':'');
 let KEY=STORAGE_BASE+'.guest';
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -301,6 +302,7 @@ async function loadCloudForUser(user){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
         cloudReady=false;
         authMsg("This device cannot decrypt this account's cloud data. No cloud data has been changed. Use the device that last successfully opened this tracker.");
+        offerRecoveryAction(user);
         return;
       }
     }
@@ -330,6 +332,65 @@ async function createAutomaticEncryptedAccount(user,payload){
   showAuth(false);
   render();
 }
+
+async function runFreshTrackerRecovery(user,button){
+  const confirmed=window.confirm("This will replace the encrypted cloud tracker for this Google account with a new empty tracker. Your exported CSV and encrypted backup are separate recovery copies. Continue?");
+  if(!confirmed)return;
+  button.disabled=true;
+  button.textContent="Preparing fresh tracker…";
+  const pendingId=user.id+".pending-reset";
+  try{
+    const payload={
+      cards:[],buys:[],inst:[],archiveBuys:[],archiveInst:[],reconciliations:[],
+      categories:DEFAULT_CATEGORIES.slice(),customCategories:[],recurringExpenses:[],
+      savingsGoals:[],monthlyIncome:0,
+      name:user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.given_name||""
+    };
+    const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    if(!await rememberDeviceKey(pendingId,key))throw new Error("Could not safely store the new key on this device. Cloud data was not changed.");
+    const salt=bytesToBase64(randomBytes(16));
+    const encrypted=await encryptObject(payload,key);
+    const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
+    const {error:writeError}=await cloudClient.from("cc_tracker_data").upsert({user_id:user.id,data:envelope},{onConflict:"user_id"});
+    if(writeError)throw writeError;
+    const {data:check,error:readError}=await cloudClient.from("cc_tracker_data").select("data").eq("user_id",user.id).single();
+    if(readError)throw readError;
+    const verified=await decryptObject(check.data.data,key);
+    if(!verified||!Array.isArray(verified.cards)||verified.cards.length!==0)throw new Error("Cloud verification did not match the new empty tracker.");
+    if(!await rememberDeviceKey(user.id,key))throw new Error("Cloud record is saved and verified. The temporary local recovery key is preserved; retry setup on this Mac.");
+    await forgetDeviceKey(pendingId);
+    cloudUser=user;
+    activeDataKey=key;
+    activeEnvelopeSalt=salt;
+    activeRecoveryEnvelope=null;
+    setAccountStorageScope(user.id);
+    hydratePayload(payload);
+    encryptionReady=true;
+    cloudReady=true;
+    showAuth(false);
+    render();
+    authNotice("Fresh tracker ready","Your new empty tracker is encrypted, saved, and verified on this Mac.","success");
+  }catch(error){
+    console.error("Fresh tracker recovery failed",error);
+    button.disabled=false;
+    button.textContent="Retry fresh tracker setup";
+    authMsg("Fresh tracker setup failed: "+(error.message||error));
+  }
+}
+function offerRecoveryAction(user){
+  if(!RECOVERY_MODE)return;
+  const status=document.getElementById("auth-status");
+  if(!status||document.getElementById("fresh-tracker-recovery"))return;
+  const button=document.createElement("button");
+  button.id="fresh-tracker-recovery";
+  button.type="button";
+  button.className="auth-primary";
+  button.style.marginTop="12px";
+  button.textContent="Start fresh with an empty tracker";
+  button.onclick=()=>runFreshTrackerRecovery(user,button);
+  status.insertAdjacentElement("afterend",button);
+}
+
 
 function scheduleCloudSave(){
   if(!cloudUser||!cloudReady)return;
