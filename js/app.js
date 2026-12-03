@@ -2420,7 +2420,7 @@ function profView(){
   </b><span class="sub">${
     esc(cloudUser.email||'Signed in')
   }
-  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair a new device (show QR)</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
+  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair another device (show QR)</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col">
     <div class="stat">
   <div>
