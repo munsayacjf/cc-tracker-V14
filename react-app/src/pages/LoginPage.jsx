@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { CreditCard } from 'lucide-react';
 import { signInWithGoogle } from '../services/auth.js';
 
 export default function LoginPage() {
@@ -13,13 +12,13 @@ export default function LoginPage() {
   }
   return <main className="login-background flex min-h-screen items-center justify-center p-5">
     <section className="login-panel w-full max-w-md rounded-[30px] px-7 py-10 text-center shadow-xl sm:px-10">
-      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-950 text-white shadow-lg"><CreditCard size={38} strokeWidth={1.5} /></div>
+      <img src="/images/Credit%20Cards%20Hero%20Image.png" alt="A stack of credit cards" className="mx-auto mb-5 w-full max-w-[330px] object-contain" />
       <h1 className="mt-8 text-3xl font-bold tracking-tight text-slate-950">The Tracker for Your Digital Life</h1>
       <p className="mt-3 text-sm leading-6 text-slate-500">Track your credit cards, purchases, installments, bills, and payment dates—all in one place.</p>
       <button type="button" onClick={handleGoogleSignIn} disabled={!ready || busy} className="mt-9 flex min-h-[55px] w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
         <GoogleMark />{busy ? "Connecting to Google…" : "Continue with Google"}
       </button>
-      <p className="mt-5 text-xs leading-5 text-slate-400">By continuing with Google, you agree to our <a className="font-semibold text-blue-600" href="/terms.html" target="_blank" rel="noreferrer">Terms &amp; Privacy Policy</a>.</p>
+      <p className="mt-5 text-xs leading-5 text-slate-400">By continuing with Google, you agree to our <a className="font-semibold text-blue-600" href="https://munsayacjf.github.io/cc-tracker-V14/terms.html" target="_blank" rel="noreferrer">Terms &amp; Privacy Policy</a>.</p>
       {!ready && <p className="mt-4 text-xs text-amber-700">Supabase environment variables are not configured yet.</p>}
       {error && <p role="alert" className="mt-4 text-xs text-red-600">{error}</p>}
     </section>
