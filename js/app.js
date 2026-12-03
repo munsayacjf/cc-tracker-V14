@@ -205,14 +205,21 @@ async function approveDevicePairing(pairCode){
   const oldKey=activeDataKey,backupId=cloudUser.id+".pre-pair";
   if(!await rememberDeviceKey(backupId,oldKey))throw new Error("Could not preserve the current device key before rotation.");
   if(!await rememberDeviceKey(cloudUser.id,newLocalKey))throw new Error("Could not save the new shared key locally.");
+  let cloudRotated=false;
   try{
     const {error:writeError}=await cloudClient.from("cc_tracker_data").upsert({user_id:cloudUser.id,data:envelope},{onConflict:"user_id"});
     if(writeError)throw writeError;
+    cloudRotated=true;
+    activeDataKey=newLocalKey;activeEnvelopeSalt=salt;
     const {error:pairError}=await cloudClient.from("cc_device_pairings").update({source_public_key:bytesToBase64(new Uint8Array(sourcePublic)),wrapped_key:JSON.stringify({iv:bytesToBase64(wrapIv),ciphertext:bytesToBase64(wrapped)}),completed_at:new Date().toISOString()}).eq("pair_code",code).eq("user_id",cloudUser.id).is("completed_at",null);
     if(pairError)throw pairError;
-    activeDataKey=newLocalKey;activeEnvelopeSalt=salt;await forgetDeviceKey(backupId);
+    await forgetDeviceKey(backupId);
     return "Device paired. The shared encryption key is now active.";
-  }catch(error){await rememberDeviceKey(cloudUser.id,oldKey);throw error;}
+  }catch(error){
+    if(!cloudRotated){await rememberDeviceKey(cloudUser.id,oldKey);activeDataKey=oldKey;}
+    else console.error("Cloud key rotated; keep the new key and pre-pair backup until pairing notification is retried.");
+    throw error;
+  }
 }
 async function completeDevicePairing(user){
   const {data:rows,error}=await cloudClient.from("cc_device_pairings").select("*").eq("user_id",user.id).not("completed_at","is",null).order("completed_at",{ascending:false}).limit(5);
@@ -238,11 +245,22 @@ async function completeDevicePairing(user){
   }
   return false;
 }
+async function waitForPairingCompletion(user,button){
+  button.textContent="Waiting for your Mac to approve…";
+  for(let attempt=0;attempt<180;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,3000));
+    try{if(await completeDevicePairing(user))return;}
+    catch(error){console.warn("Pairing check failed",error);}
+    if(!cloudUser&&attempt>0)return;
+  }
+  button.disabled=false;button.textContent="Pairing timed out — create a new code";
+  authMsg("Pairing request expired or was not approved. Create a new code and try again.");
+}
 function offerPairingRequest(user){
   const status=document.getElementById("auth-status");
   if(!status||document.getElementById("pair-this-device"))return;
   const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Create one-time pairing code";
-  button.onclick=async()=>{button.disabled=true;try{await createPairingRequest(user);button.textContent="Code created — check the notice";}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
+  button.onclick=async()=>{button.disabled=true;try{await createPairingRequest(user);await waitForPairingCompletion(user,button);}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
   status.insertAdjacentElement("afterend",button);
 }
 
