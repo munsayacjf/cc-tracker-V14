@@ -2729,7 +2729,7 @@ function sheet(){
   return `<div class="scrim" data-a="close">
     <div class="sheet card-editor-sheet">
       <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">${c.id?'Edit card':'New card'}</b><button class="ib" data-a="close" aria-label="Close">×</button></div>
-      <div class="card-editor-preview">${cardFace({...c,name:c.name||"Bank name"})}${cardMeta({...c,cardholder:c.cardholder||S.name||"Cardholder",cut:c.cut||1,due:c.due||1})}</div>
+      <div class="card-editor-preview">${cardFace({...c,name:c.name||"Bank name",cardholder:c.cardholder||S.name||"Cardholder",cut:c.cut||1,due:c.due||1})}</div>
       <b class="card-editor-section-title">Choose your design</b>
       <div class="card-template-gallery">${templateOptions}
         <button type="button" class="card-template-option blank-option ${selectedTemplate==="blank"?"selected":""}" data-a="cardTemplate" data-v="blank"><span class="blank-template-swatch" style="--card-custom-color:${esc(c.customColor||"#4f46e5")}"></span><span>Blank canvas</span></button>
