@@ -2336,7 +2336,7 @@ function cardsView(){
     const offset=i-active,depth=Math.abs(offset),side=offset>0?1:-1;
     const x=offset===0?0:side*(22+Math.max(0,depth-1)*13),scale=offset===0?1:Math.max(.88,1-depth*.035),y=depth*3,opacity=depth>2?0:depth===2?.72:depth===1?.9:1;
     return `<div class="card-deck-item ${offset===0?"is-active":""}" style="--deck-x:${x}px;--deck-y:${y}px;--deck-scale:${scale};--deck-opacity:${opacity};--deck-z:${cards.length-depth}" data-card-index="${i}">
-      <button class="card-preview-trigger" type="button" data-a="${card.__placeholder?"edit":"cardPreview"}" data-v="${card.__placeholder?"new":card.id}" aria-label="${card.__placeholder?"Add your first card":"Preview "+esc(card.name)}">${cardFace(card)}</button>
+      <button class="card-preview-trigger" type="button" data-a="edit" data-v="${card.__placeholder?"new":card.id}" aria-label="${card.__placeholder?"Add your first card":"Edit "+esc(card.name)}">${cardFace(card)}</button>
     </div>`;
   }).join("");
   return `<section class="cards-screen">
