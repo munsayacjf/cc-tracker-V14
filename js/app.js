@@ -141,7 +141,7 @@ function showAuth(show){
 }
 function trackerPayload(){
   return {
-    cards:S.cards,
+    cards:S.cards.map(c=>({...c,template:c.template||"7",customColor:c.customColor||null,cardholder:c.cardholder||""})),
     buys:S.buys,
     inst:S.inst,
     archiveBuys:S.archiveBuys,
@@ -454,7 +454,7 @@ function saveLocalOnly(){
   },100);
 }
 function hydratePayload(d){
-  S.cards=Array.isArray(d.cards)?d.cards:[];
+  S.cards=Array.isArray(d.cards)?d.cards.map(c=>({...c,template:c.template||"7",customColor:c.customColor||null,cardholder:c.cardholder||""})):[];
   S.buys=Array.isArray(d.buys)?d.buys:[];
   S.inst=Array.isArray(d.inst)?d.inst:[];
   S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];
@@ -2322,35 +2322,27 @@ const CARD_TEMPLATES=[7,8,9,10,11];
 const cardTemplateSrc=n=>"assets/images/Custom%20Cards/Custom%20Cards%20Design%20"+n+".svg";
 function cardholderName(c){return c.cardholder||S.name||"Cardholder";}
 function cardFace(c,extraClass=""){
-  const template=c.template||"7",blank=template==="blank";
-  const artwork=blank?`<div class="card-art-blank" style="--card-custom-color:${esc(c.customColor||c.color||"#4f46e5")}"></div>`:`<img class="card-art-svg" src="${cardTemplateSrc(template)}" alt="" draggable="false">`;
-  return `<div class="portrait-card ${extraClass}" style="${blank?"--card-custom-color:"+esc(c.customColor||c.color||"#4f46e5"):""}">
-    ${artwork}
-    <div class="card-bank-overlay">${esc(c.name||"Bank name")}</div>
-  </div>`;
-}
-function cardMeta(c){
-  return `<div class="portrait-card-meta">
-    <b>${esc(cardholderName(c))}</b>
-    <span>Cutoff ${ord(+c.cut)} · Due ${ord(+c.due)} · Buy from ${ord(+c.cut>=31?1:+c.cut+1)}</span>
+  const template=c.template||"7",blank=template==="blank",placeholder=!!c.__placeholder;
+  const artwork=placeholder?`<div class="card-art-blank card-art-placeholder"></div>`:blank?`<div class="card-art-blank" style="--card-custom-color:${esc(c.customColor||c.color||"#4f46e5")}"></div>`:`<img class="card-art-svg" src="${cardTemplateSrc(template)}" alt="" draggable="false">`;
+  return `<div class="portrait-card ${extraClass}" style="${blank&&!placeholder?"--card-custom-color:"+esc(c.customColor||c.color||"#4f46e5"):""}">
+    ${artwork}<div class="card-bank-overlay">${esc(placeholder?"Add your first card":c.name||"Bank name")}</div>
+    <div class="card-details-overlay"><b>${esc(placeholder?"Cardholder":cardholderName(c))}</b><span>Cutoff ${placeholder?"—":ord(+c.cut)} · Due ${placeholder?"—":ord(+c.due)} · Buy from ${placeholder?"—":ord(+c.cut>=31?1:+c.cut+1)}</span></div>
   </div>`;
 }
 function cardsView(){
-  const active=Math.min(Math.max(0,S.cardCarouselIndex||0),Math.max(0,S.cards.length-1));
-  const cards=S.cards.map((c,i)=>`<div class="card-carousel-slide" data-card-index="${i}">
-    <button class="card-preview-trigger" type="button" data-a="cardPreview" data-v="${c.id}" aria-label="Preview ${esc(c.name)}">
-      ${cardFace(c)}
-    </button>
-    ${cardMeta(c)}
-  </div>`).join("");
+  const cards=S.cards.length?S.cards:[{id:"__empty-card-placeholder",name:"",cardholder:"",cut:0,due:0,template:"blank",customColor:"#dfe3ec",__placeholder:true}];
+  const active=Math.min(Math.max(0,S.cardCarouselIndex||0),cards.length-1);
+  const deck=cards.map((card,i)=>{
+    const offset=i-active,depth=Math.abs(offset),side=offset>0?1:-1;
+    const x=offset===0?0:side*(22+Math.max(0,depth-1)*13),scale=offset===0?1:Math.max(.88,1-depth*.035),y=depth*3,opacity=depth>2?0:depth===2?.72:depth===1?.9:1;
+    return `<div class="card-deck-item ${offset===0?"is-active":""}" style="--deck-x:${x}px;--deck-y:${y}px;--deck-scale:${scale};--deck-opacity:${opacity};--deck-z:${cards.length-depth}" data-card-index="${i}">
+      <button class="card-preview-trigger" type="button" data-a="${card.__placeholder?"edit":"cardPreview"}" data-v="${card.__placeholder?"new":card.id}" aria-label="${card.__placeholder?"Add your first card":"Preview "+esc(card.name)}">${cardFace(card)}</button>
+    </div>`;
+  }).join("");
   return `<section class="cards-screen">
-    <div class="head cards-screen-head">
-      <div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div>
-      <button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button>
-    </div>
-    ${S.cards.length?`<div class="card-carousel" id="cardCarousel">${cards}</div>
-      <div class="card-pagination" aria-label="Choose card">${S.cards.map((c,i)=>`<button type="button" class="card-page-dot ${i===active?"active":""}" data-a="cardDot" data-v="${i}" aria-label="Show card ${i+1}"></button>`).join("")}</div>
-    `:'<div class="cards-empty glass pad col"><b>No cards yet</b><span class="sub">Add your first card and choose a design.</span><button class="btn" data-a="edit" data-v="new">Add your first card</button></div>'}
+    <div class="head cards-screen-head"><div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div><button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button></div>
+    <div class="card-deck" id="cardCarousel" data-active-index="${active}">${deck}</div>
+    <div class="card-pagination" aria-label="Card position"><button type="button" class="card-page-side ${active>0?"available":""}" data-a="cardPagePrev" aria-label="Previous card" ${active<=0?"disabled":""}></button><span class="card-page-current" aria-current="true"></span><button type="button" class="card-page-side ${active<cards.length-1?"available":""}" data-a="cardPageNext" aria-label="Next card" ${active>=cards.length-1?"disabled":""}></button></div>
   </section>`;
 }
 function pv(){
@@ -2725,7 +2717,7 @@ function sheet(){
     if(c)return `<div class="card-preview-scrim" data-a="cardPreviewClose">
       <div class="card-preview-modal" role="dialog" aria-modal="true" aria-label="Card preview" data-stop-close="true">
         <button class="card-preview-close" type="button" data-a="cardPreviewClose" aria-label="Close preview">×</button>
-        ${cardFace(c,"card-preview-large")}${cardMeta(c)}
+        ${cardFace(c,"card-preview-large")}
         <button class="btn card-preview-edit" type="button" data-a="cardPreviewEdit" data-v="${c.id}">Edit card design</button>
       </div></div>`;
   }
@@ -2865,9 +2857,9 @@ if(a==='tab'){
   else if(a==='cardTemplate'){
     readForm();S.edit.template=v;
   }
-  else if(a==='cardDot'){
-    S.cardCarouselIndex=+v;document.getElementById("cardCarousel")?.children[+v]?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});return;
-  }
+  else if(a==='cardDot'){S.cardCarouselIndex=Math.min(Math.max(0,+v),Math.max(0,S.cards.length-1));render();return;}
+  else if(a==='cardPagePrev'){S.cardCarouselIndex=Math.max(0,(S.cardCarouselIndex||0)-1);render();return;}
+  else if(a==='cardPageNext'){S.cardCarouselIndex=Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+1);render();return;}
   else if(a==='col'){
     readForm();S.edit.color=v
   }
@@ -3403,19 +3395,10 @@ if(document.readyState==='loading'){
 initCloudSession();
 
 
-let cardCarouselScrollFrame=0;
-document.addEventListener('scroll',e=>{
-  const carousel=e.target;
-  if(!carousel||carousel.id!=="cardCarousel")return;
-  if(cardCarouselScrollFrame)return;
-  cardCarouselScrollFrame=requestAnimationFrame(()=>{
-    cardCarouselScrollFrame=0;
-    const slides=[...carousel.querySelectorAll(".card-carousel-slide")];
-    if(!slides.length)return;
-    const center=carousel.getBoundingClientRect().left+carousel.clientWidth/2;
-    let nearest=0,best=Infinity;
-    slides.forEach((slide,index)=>{const r=slide.getBoundingClientRect(),distance=Math.abs(r.left+r.width/2-center);if(distance<best){best=distance;nearest=index;}});
-    S.cardCarouselIndex=nearest;
-    document.querySelectorAll(".card-page-dot").forEach((dot,index)=>dot.classList.toggle("active",index===nearest));
-  });
-},true);
+let cardDeckTouchStart=null;
+document.addEventListener("touchstart",e=>{if(!e.target.closest("#cardCarousel"))return;cardDeckTouchStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY};},{passive:true});
+document.addEventListener("touchend",e=>{if(!e.target.closest("#cardCarousel")||!cardDeckTouchStart)return;const dx=e.changedTouches[0].clientX-cardDeckTouchStart.x,dy=e.changedTouches[0].clientY-cardDeckTouchStart.y;cardDeckTouchStart=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+(dx<0?1:-1)));render();}},{passive:true});
+let cardDeckPointerStart=null;
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#cardCarousel")||e.pointerType==="touch")return;cardDeckPointerStart={x:e.clientX,y:e.clientY};});
+document.addEventListener("pointerup",e=>{if(!e.target.closest("#cardCarousel")||!cardDeckPointerStart)return;const dx=e.clientX-cardDeckPointerStart.x,dy=e.clientY-cardDeckPointerStart.y;cardDeckPointerStart=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.15){S.cardCarouselIndex=Math.max(0,Math.min(Math.max(0,S.cards.length-1),(S.cardCarouselIndex||0)+(dx<0?1:-1)));render();}});
+
