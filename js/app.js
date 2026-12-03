@@ -1,5 +1,4 @@
 const FRESH_MODE=new URLSearchParams(location.search).get('fresh')==='1';
-const RECOVERY_MODE=new URLSearchParams(location.search).get('recovery')==='1';
 const STORAGE_BASE='cardcalendar.v1'+(FRESH_MODE?'.fresh':'');
 let KEY=STORAGE_BASE+'.guest';
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -520,7 +519,6 @@ async function runFreshTrackerRecovery(user,button){
   }
 }
 function offerRecoveryAction(user){
-  if(!RECOVERY_MODE)return;
   const status=document.getElementById("auth-status");
   if(!status||document.getElementById("fresh-tracker-recovery"))return;
   const button=document.createElement("button");
