@@ -3401,3 +3401,21 @@ if(document.readyState==='loading'){
 }
 
 initCloudSession();
+
+
+let cardCarouselScrollFrame=0;
+document.addEventListener('scroll',e=>{
+  const carousel=e.target;
+  if(!carousel||carousel.id!=="cardCarousel")return;
+  if(cardCarouselScrollFrame)return;
+  cardCarouselScrollFrame=requestAnimationFrame(()=>{
+    cardCarouselScrollFrame=0;
+    const slides=[...carousel.querySelectorAll(".card-carousel-slide")];
+    if(!slides.length)return;
+    const center=carousel.getBoundingClientRect().left+carousel.clientWidth/2;
+    let nearest=0,best=Infinity;
+    slides.forEach((slide,index)=>{const r=slide.getBoundingClientRect(),distance=Math.abs(r.left+r.width/2-center);if(distance<best){best=distance;nearest=index;}});
+    S.cardCarouselIndex=nearest;
+    document.querySelectorAll(".card-page-dot").forEach((dot,index)=>dot.classList.toggle("active",index===nearest));
+  });
+},true);
