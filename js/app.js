@@ -2801,12 +2801,12 @@ function render(){
 function readForm(){
   if(!S.edit)return;
   const g=i=>document.getElementById(i);
-  S.edit.name=g('f-name').value;
-  S.edit.cut=+g('f-cut').value;
-  S.edit.due=+g('f-due').value;
+  if(g('f-name'))S.edit.name=g('f-name').value;
+  if(g('f-cut'))S.edit.cut=+g('f-cut').value;
+  if(g('f-due'))S.edit.due=+g('f-due').value;
   if(g('f-note'))S.edit.note=g('f-note').value;
   if(g('f-limit'))S.edit.limit=Math.max(0,+g('f-limit').value||0);
-  S.edit.cardholder=g('f-cardholder')?.value||"";
+  if(g('f-cardholder'))S.edit.cardholder=g('f-cardholder').value;
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;    if(a==='recurringNew'){S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),reminderDays:3,category:'',card:null,active:true,history:[]};render();return;}
