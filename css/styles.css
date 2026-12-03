@@ -2597,18 +2597,26 @@ h1 {
 
 /* Figma-matched layered portrait deck and text overlaid within card artwork */
 .card-deck{position:relative;width:100%;height:min(480.38px,calc((100vw - 70px)*1.5875));max-height:480.38px;min-height:390px;margin:24px auto 0;display:flex;align-items:flex-start;justify-content:center;isolation:isolate;overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.card-deck-item{position:absolute;top:0;left:50%;width:min(302.55px,calc(100vw - 70px));transform:translate3d(calc(-50% + var(--deck-x,0px)),var(--deck-y,0px),0) scale(var(--deck-scale,1));transform-origin:center top;opacity:var(--deck-opacity,1);z-index:var(--deck-z,1);transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .35s ease;pointer-events:none;will-change:transform,opacity}
+.card-deck-item{position:absolute;top:0;left:50%;width:min(302.55px,calc(100vw - 70px));transform:translate3d(calc(-50% + var(--deck-x-live,var(--deck-x,0px))),var(--deck-y-live,var(--deck-y,0px)),0) scale(var(--deck-scale-live,var(--deck-scale,1)));transform-origin:center top;opacity:var(--deck-opacity-live,var(--deck-opacity,1));z-index:var(--deck-z,1);transition:transform .48s cubic-bezier(.22,.75,.18,1),opacity .4s cubic-bezier(.22,.75,.18,1);pointer-events:none;will-change:transform,opacity}
+.card-deck.is-dragging .card-deck-item{transition:none!important}
+.card-deck.is-dragging .card-deck-item.is-active{filter:drop-shadow(0 18px 25px rgba(20,24,45,.16))}
+.card-deck.is-settling .card-deck-item{transition:transform .52s cubic-bezier(.16,1,.3,1),opacity .46s ease}
+.card-deck{cursor:grab}
+.card-deck.is-dragging{cursor:grabbing}
 .card-deck-item.is-active{pointer-events:auto}
 .card-deck .card-preview-trigger{width:100%;display:block;padding:0;border:0;border-radius:16px;background:transparent;overflow:hidden;line-height:0;box-shadow:0 16px 36px rgba(22,25,45,.16)}
 .card-deck .portrait-card{width:100%;aspect-ratio:240/381;border-radius:16px;overflow:hidden}
 .card-details-overlay{position:absolute;z-index:3;left:13.5%;right:13%;bottom:9.5%;display:flex;flex-direction:column;align-items:flex-start;gap:5px;color:#fff;text-align:left;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.16)}
 .card-details-overlay>b{font-size:clamp(13px,4.5vw,17px);font-weight:650;line-height:1.15;letter-spacing:-.2px}
 .card-details-overlay>span{font-size:clamp(10px,3.35vw,13px);font-style:italic;font-weight:450;line-height:1.25;white-space:nowrap}
-.card-pagination{display:flex;align-items:center;justify-content:center;gap:8px;min-height:14px;margin-top:0}
-.card-page-side{width:18px;height:7px;padding:0;border-radius:99px;background:rgba(142,142,147,.28);transition:width .25s ease,background .25s ease}
-.card-page-side.available{background:rgba(142,142,147,.48)}
-.card-page-current{width:9px;height:9px;border-radius:50%;background:#8e8e93;display:block}
-.card-page-side:disabled{opacity:.45}
+.card-pagination{--page-drag:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:16px;margin-top:0}
+.card-page-side{display:block;width:18px;height:7px;padding:0;border-radius:99px;background:rgba(142,142,147,.28);transform:scaleX(calc(1 + var(--page-drag)*.32));transition:width .42s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.2,.8,.2,1),background .35s ease,opacity .35s ease}
+.card-page-side.available{background:rgba(142,142,147,.55)}
+.card-page-current{width:9px;height:9px;border-radius:50%;background:#8e8e93;display:block;transition:transform .42s cubic-bezier(.16,1,.3,1),width .42s cubic-bezier(.16,1,.3,1),border-radius .42s ease;animation:pageDotSettle .48s cubic-bezier(.16,1,.3,1)}
+.card-pagination:has(.card-page-side.available:first-child) .card-page-current{transform:scale(1)}
+.card-pagination:has(.card-page-side.available:last-child) .card-page-current{transform:scale(1)}
+.card-pagination:has(.card-page-side.available:first-child):has(.card-page-side.available:last-child) .card-page-current{transform:scale(1.08)}
+@keyframes pageDotSettle{0%{transform:scale(.72)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
 .card-art-placeholder{background:linear-gradient(145deg,#e9eaf0,#cfd2dc)}
 .card-art-placeholder~.card-bank-overlay,.card-art-placeholder~.card-details-overlay{color:#606575;text-shadow:none}
 .card-preview-modal .card-details-overlay{left:13.5%;bottom:9.5%}
