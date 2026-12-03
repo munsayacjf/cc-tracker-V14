@@ -2946,7 +2946,7 @@ document.getElementById('auth-google').onclick=async()=>{
   const {error}=await cloudClient.auth.signInWithOAuth({
     provider:'google',
     options:{
-      redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/',
+      redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'+(PAIR_MODE?'?pair=1':''),
       queryParams:{prompt:'select_account'}
     }
   });
