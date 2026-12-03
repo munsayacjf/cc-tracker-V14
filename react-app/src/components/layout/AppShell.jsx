@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, CreditCard, Plus, UserRound } from 'lucide-react';
+import { CalendarDays, BarChart3, CreditCard, Plus, UserRound } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 
 const items = [
