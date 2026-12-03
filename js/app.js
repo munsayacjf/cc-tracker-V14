@@ -6,6 +6,53 @@ const SUPABASE_URL='https://mmtprogptncshnvojugb.supabase.co', SUPABASE_KEY='sb_
 const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null;
 let cloudSyncTimer=null,cloudSyncChannel=null,lastCloudUpdatedAt=null,localEditVersion=0,lastSyncedEditVersion=0,cloudSaveQueued=false;
+let cloudConflict=false,cloudSyncState="synced";
+let lastToastSyncState=null,toastTimer=null;
+function setCloudSyncState(state){
+  const previous=cloudSyncState;
+  cloudSyncState=state;
+  updateSyncStatus();
+  if(previous!==state)showSyncToast(state,previous);
+}
+function showSyncToast(state,previous){
+  const messages={
+    offline:{icon:"⌁",title:"You're offline",body:"Changes are saved securely on this device.",tone:"neutral",duration:4200},
+    error:{icon:"!",title:"Sync issue",body:"Your encrypted local copy is safe. We'll try again.",tone:"warning",duration:5200},
+    conflict:{icon:"!",title:"Sync conflict",body:"Your local edits are kept. Review is needed before syncing.",tone:"warning",duration:0},
+    synced:{icon:"✓",title:"All changes synced",body:"Your tracker is up to date.",tone:"success",duration:2400}
+  };
+  const config=messages[state];
+  if(!config||!cloudUser||!cloudReady)return;
+  if(state==="synced"&&!["syncing","pending","offline","error"].includes(previous))return;
+  let host=document.getElementById("cc-sync-toasts");
+  if(!host){host=document.createElement("div");host.id="cc-sync-toasts";host.setAttribute("aria-live","polite");host.setAttribute("aria-atomic","true");document.body.appendChild(host);}
+  host.innerHTML="";
+  const toast=document.createElement("div");
+  toast.className="cc-sync-toast "+config.tone;
+  toast.innerHTML='<span class="cc-sync-toast-icon" aria-hidden="true">'+config.icon+'</span><span class="cc-sync-toast-copy"><b>'+config.title+'</b><small>'+config.body+'</small></span><button type="button" class="cc-sync-toast-close" aria-label="Dismiss notification">×</button>';
+  host.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add("visible"));
+  const dismiss=()=>{toast.classList.remove("visible");setTimeout(()=>toast.remove(),220);};
+  toast.querySelector(".cc-sync-toast-close").addEventListener("click",dismiss);
+  clearTimeout(toastTimer);
+  if(config.duration)toastTimer=setTimeout(dismiss,config.duration);
+}
+function syncIndicatorMarkup(){
+  const states={
+    synced:{icon:"✓",label:"Synced"},
+    pending:{icon:"↻",label:"Saving"},
+    syncing:{icon:"↻",label:"Syncing"},
+    offline:{icon:"⌁",label:"Offline"},
+    error:{icon:"!",label:"Sync issue"},
+    conflict:{icon:"!",label:"Conflict"}
+  };
+  const item=states[cloudSyncState]||states.synced;
+  return cloudUser&&cloudReady?'<span id="cc-sync-indicator" class="sync-indicator '+cloudSyncState+'" role="status" aria-live="polite" title="'+item.label+'"><span class="sync-indicator-icon" aria-hidden="true">'+item.icon+'</span><span class="sync-indicator-label">'+item.label+'</span></span>':"";
+}
+function updateSyncStatus(){
+  const el=document.getElementById("cc-sync-indicator");
+  if(el){el.outerHTML=syncIndicatorMarkup()||'<span id="cc-sync-indicator" hidden></span>';}
+}
 
 function setAccountStorageScope(userId){
   KEY=STORAGE_BASE+(userId?'.user.'+userId:'.guest');
@@ -171,16 +218,107 @@ async function derivePairWrappingKey(privateKey,publicKey){
 async function makePairAesKey(hkdfKey,context){
   return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:encoder.encode("cc-tracker-pair-v1"),info:encoder.encode(context)},hkdfKey,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-async function createPairingRequest(user){
-  const pairCode=bytesToHex(randomBytes(16));
+async function createPairingRequest(user,pairCode){
+  const code=String(pairCode||"").trim().toLowerCase();
+  if(!/^[a-f0-9]{32}$/.test(code))throw new Error("Invalid pairing QR code.");
   const keys=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
   const publicBytes=await crypto.subtle.exportKey("raw",keys.publicKey);
   const expiresAt=new Date(Date.now()+10*60*1000).toISOString();
-  if(!await rememberDeviceKey("pair.pending."+pairCode,keys.privateKey))throw new Error("Could not securely save the temporary pairing key on this device.");
-  const {error}=await cloudClient.from("cc_device_pairings").insert({pair_code:pairCode,user_id:user.id,target_public_key:bytesToBase64(new Uint8Array(publicBytes)),expires_at:expiresAt});
-  if(error){await forgetDeviceKey("pair.pending."+pairCode);throw error;}
-  authNotice("Pairing code created","On your working Mac, open Profile → Pair a device and enter this code: "+pairCode+". It expires in 10 minutes.","success");
-  return pairCode;
+  if(!await rememberDeviceKey("pair.pending."+code,keys.privateKey))throw new Error("Could not securely save the temporary pairing key on this device.");
+  const {error}=await cloudClient.from("cc_device_pairings").insert({pair_code:code,user_id:user.id,target_public_key:bytesToBase64(new Uint8Array(publicBytes)),expires_at:expiresAt});
+  if(error){await forgetDeviceKey("pair.pending."+code);throw error;}
+  return code;
+}
+function loadPairingLibrary(src,globalName){
+  return new Promise((resolve,reject)=>{
+    if(window[globalName]){resolve(window[globalName]);return;}
+    const script=document.createElement("script");script.src=src;script.async=true;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("QR utility did not initialize."));
+    script.onerror=()=>reject(new Error("Could not load the QR utility. Check your internet connection."));
+    document.head.appendChild(script);
+  });
+}
+async function renderPairingQr(button,code){
+  let panel=document.getElementById("pairing-qr-panel");
+  if(!panel){panel=document.createElement("div");panel.id="pairing-qr-panel";panel.style.cssText="margin:14px auto;padding:18px;border:1px solid var(--line,#ddd);border-radius:18px;background:var(--card,#fff);text-align:center;max-width:340px;color:var(--text,#222)";button.insertAdjacentElement("afterend",panel);}
+  panel.innerHTML='<div style="font-weight:700;margin-bottom:8px">Scan this QR with your other device</div><div id="pairing-qr-image" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px;min-height:210px;align-items:center">Loading QR…</div><div style="font-size:12px;opacity:.75;margin-top:8px">One-time pairing · expires in 10 minutes</div><div id="pairing-host-status" style="font-size:13px;margin-top:8px">Waiting for your other device to scan…</div>';
+  await loadPairingLibrary("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js","QRCode");
+  const target=document.getElementById("pairing-qr-image");target.innerHTML="";
+  new QRCode(target,{text:code,width:210,height:210,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+}
+async function scanDevicePairingQr(user,button){
+  let modal=document.getElementById("pairing-scan-modal");
+  if(!modal){
+    modal=document.createElement("div");modal.id="pairing-scan-modal";
+    modal.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,18,24,.58);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px";
+    modal.innerHTML='<section style="width:min(420px,100%);background:var(--card,#fff);color:var(--text,#1c1c1e);border:1px solid rgba(120,120,128,.18);border-radius:28px;padding:24px 20px 18px;box-shadow:0 24px 80px rgba(0,0,0,.2);text-align:center"><div style="width:42px;height:42px;border-radius:50%;background:rgba(0,122,255,.1);color:#007aff;display:grid;place-items:center;margin:0 auto 14px;font-size:21px">⌗</div><h2 style="font-size:22px;letter-spacing:-.5px;margin:0 0 7px;font-weight:700">Scan QR code</h2><p style="font-size:14px;line-height:1.45;color:var(--muted,#86868b);margin:0 auto 18px;max-width:290px">Scan the QR code displayed on your trusted device to connect this device securely.</p><div id="pair-qr-reader" style="width:100%;min-height:250px;overflow:hidden;border-radius:20px;background:#111"></div><div id="pair-scan-status" style="font-size:13px;color:var(--muted,#86868b);margin:14px 0 4px">Starting camera…</div><button id="pair-scan-close" type="button" style="width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:rgba(120,120,128,.12);color:var(--text,#1c1c1e);font-size:16px;font-weight:600">Cancel</button></section>';
+    document.body.appendChild(modal);
+  }
+  modal.style.display="flex";
+  let scanner=null,finished=false;
+  const close=async()=>{if(finished)return;finished=true;try{if(scanner)await scanner.stop();}catch(e){}try{if(scanner)scanner.clear();}catch(e){}modal.style.display="none";button.disabled=false;};
+  const submit=async(raw)=>{
+    if(finished)return;
+    const code=String(raw||"").trim().toLowerCase();
+    if(!/^[a-f0-9]{32}$/.test(code)){const status=document.getElementById("pair-scan-status");if(status)status.textContent="That QR code isn't a valid pairing code. Try again.";return;}
+    finished=true;try{if(scanner)await scanner.stop();}catch(e){}try{if(scanner)scanner.clear();}catch(e){}
+    modal.style.display="none";
+    try{
+      await createPairingRequest(user,code);
+      await waitForPairingCompletion(user,button);
+    }catch(error){button.disabled=false;authMsg("Pairing failed: "+(error.message||error));}
+  };
+  document.getElementById("pair-scan-close").onclick=close;
+  try{
+    await loadPairingLibrary("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js","Html5Qrcode");
+    scanner=new Html5Qrcode("pair-qr-reader",{verbose:false});
+    const config={fps:12,qrbox:{width:230,height:230},aspectRatio:1.0};
+    try{
+      await scanner.start({facingMode:"environment"},config,decoded=>submit(decoded),()=>{});
+    }catch(rearError){
+      const cameras=await Html5Qrcode.getCameras();
+      const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const rearCamera=(isMobile?cameras.find(camera=>/back|rear|environment|wide/i.test(camera.label||"")):null)||cameras[0];
+      if(!rearCamera)throw rearError;
+      await scanner.start(rearCamera.id,config,decoded=>submit(decoded),()=>{});
+    }
+    const video=document.querySelector("#pair-qr-reader video");
+    if(video){video.style.transform="none";video.style.webkitTransform="none";video.setAttribute("playsinline","true");}
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Camera ready · scan the QR on your other device";
+  }catch(error){
+    const status=document.getElementById("pair-scan-status");if(status)status.textContent="Unable to start the camera. Check camera permission and try again.";
+    console.warn("Rear camera scanner unavailable",error);
+  }
+}
+async function startDevicePairing(button){
+  button.disabled=true;
+  const code=bytesToHex(randomBytes(16));
+  try{
+    await renderPairingQr(button,code);
+    const status=document.getElementById("pairing-host-status");
+    for(let attempt=0;attempt<180;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,3000));
+      const {data:pair,error}=await cloudClient.from("cc_device_pairings").select("pair_code,target_public_key,expires_at,completed_at").eq("pair_code",code).eq("user_id",cloudUser.id).maybeSingle();
+      if(error)throw error;
+      if(pair){
+        if(Date.parse(pair.expires_at)<=Date.now())throw new Error("Pairing QR expired. Generate a new one.");
+        if(pair.target_public_key){
+          if(status)status.textContent="Device connected. Approving securely…";
+          const message=await approveDevicePairing(code);
+          if(status)status.textContent=message;
+          authNotice("Pairing complete",message,"success");
+          button.disabled=false;button.textContent="Pair another device (show QR)";
+          return;
+        }
+      }
+      if(status)status.textContent="Waiting for your other device to scan…";
+    }
+    throw new Error("Pairing request timed out. Generate a new QR code.");
+  }catch(error){
+    const status=document.getElementById("pairing-host-status");if(status)status.textContent=error.message||String(error);
+    authNotice("Pairing not completed",error.message||String(error),"error");
+    button.disabled=false;
+  }
 }
 async function approveDevicePairing(pairCode){
   const code=String(pairCode||"").trim().toLowerCase();
@@ -189,7 +327,7 @@ async function approveDevicePairing(pairCode){
   if(readError)throw readError;
   if(!pair)throw new Error("Pairing request not found for this Google account.");
   if(pair.completed_at)throw new Error("This pairing code has already been used.");
-  if(Date.parse(pair.expires_at)<=Date.now())throw new Error("This pairing code has expired. Create a new one on the iPhone.");
+  if(Date.parse(pair.expires_at)<=Date.now())throw new Error("This pairing code has expired. Generate a new QR code on the trusted device.");
   if(!activeDataKey||!cloudReady)throw new Error("Unlock the tracker on this Mac before pairing.");
   await cloudSaveNow();
   const targetPublic=await crypto.subtle.importKey("raw",base64ToBytes(pair.target_public_key),{name:"ECDH",namedCurve:"P-256"},false,[]);
@@ -250,7 +388,7 @@ async function completeDevicePairing(user){
   return false;
 }
 async function waitForPairingCompletion(user,button){
-  button.textContent="Waiting for your Mac to approve…";
+  button.textContent="Waiting for your other device to approve…";
   for(let attempt=0;attempt<180;attempt++){
     await new Promise(resolve=>setTimeout(resolve,3000));
     try{if(await completeDevicePairing(user))return;}
@@ -263,8 +401,8 @@ async function waitForPairingCompletion(user,button){
 function offerPairingRequest(user){
   const status=document.getElementById("auth-status");
   if(!status||document.getElementById("pair-this-device"))return;
-  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Create one-time pairing code";
-  button.onclick=async()=>{button.disabled=true;try{await createPairingRequest(user);await waitForPairingCompletion(user,button);}catch(error){button.disabled=false;authMsg("Pairing setup failed: "+(error.message||error));}};
+  const button=document.createElement("button");button.id="pair-this-device";button.type="button";button.className="auth-primary";button.textContent="Connect to an existing device (scan QR)";
+  button.onclick=async()=>{button.disabled=true;await scanDevicePairingQr(user,button);};
   status.insertAdjacentElement("afterend",button);
 }
 
@@ -308,13 +446,12 @@ function saveLocalOnly(){
   localSaveTimer=setTimeout(async()=>{
     try{
       const encrypted=await encryptObject(trackerPayload(),activeDataKey);
-      localStorage.setItem(KEY+".encrypted",JSON.stringify(encrypted));
+      localStorage.setItem(KEY+".encrypted",JSON.stringify({...encrypted,salt:activeEnvelopeSalt}));
       [KEY,KEY+".buys",KEY+".inst",KEY+".archiveBuys",KEY+".archiveInst",KEY+".reconciliations",KEY+".categories",KEY+".customCategories",KEY+".recurringExpenses",KEY+".savingsGoals",KEY+".monthlyIncome"].forEach(key=>localStorage.removeItem(key));
       localStorage.removeItem(KEY+".autosnapshots");
-    }catch(error){
-      S.storageError="Encrypted browser save failed";
-    }
-  },250);
+      S.storageError=null;updateSyncStatus();
+    }catch(error){S.storageError="Encrypted browser save failed";setCloudSyncState("error");}
+  },100);
 }
 function hydratePayload(d){
   S.cards=Array.isArray(d.cards)?d.cards:[];
@@ -335,32 +472,35 @@ function hydratePayload(d){
 }
 async function cloudSaveNow(){
   if(!cloudUser||!cloudReady||!encryptionReady||!activeDataKey)return;
+  if(!navigator.onLine){setCloudSyncState("offline");return;}
+  if(cloudConflict){setCloudSyncState("conflict");return;}
   if(cloudBusy){cloudSaveQueued=true;return;}
   cloudBusy=true;
-  const saveVersion=localEditVersion;
+  const saveVersion=localEditVersion,userId=cloudUser.id;
   try{
+    setCloudSyncState("syncing");
+    if(lastCloudUpdatedAt){
+      const {data:current,error:checkError}=await cloudClient.from("cc_tracker_data").select("updated_at").eq("user_id",userId).maybeSingle();
+      if(checkError)throw checkError;
+      if(current?.updated_at&&Date.parse(current.updated_at)>Date.parse(lastCloudUpdatedAt)){
+        cloudConflict=true;S.storageError="Another device has newer cloud changes. Your local edits have been preserved.";
+        setCloudSyncState("conflict");return;
+      }
+    }
     const encrypted=await encryptObject(trackerPayload(),activeDataKey);
-    const envelope={
-      __ccEncrypted:true,
-      version:ENCRYPTION_VERSION,
-      keyMode:"device",
-      kdf:"AES-256-GCM",
-      salt:activeEnvelopeSalt,
-      iv:encrypted.iv,
-      ciphertext:encrypted.ciphertext
-    };
-    const {data:written,error}=await cloudClient.from("cc_tracker_data").upsert({
-      user_id:cloudUser.id,data:envelope
-    },{onConflict:"user_id"}).select("updated_at").single();
+    const envelope={__ccEncrypted:true,version:ENCRYPTION_VERSION,keyMode:"device",kdf:"AES-256-GCM",salt:activeEnvelopeSalt,iv:encrypted.iv,ciphertext:encrypted.ciphertext};
+    const {data:written,error}=await cloudClient.from("cc_tracker_data").upsert({user_id:userId,data:envelope},{onConflict:"user_id"}).select("updated_at").single();
     if(error)throw error;
     if(written?.updated_at)lastCloudUpdatedAt=written.updated_at;
     lastSyncedEditVersion=Math.max(lastSyncedEditVersion,saveVersion);
+    localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:localEditVersion,syncedVersion:lastSyncedEditVersion,dirty:localEditVersion>lastSyncedEditVersion}));
+    S.storageError=null;setCloudSyncState(localEditVersion>lastSyncedEditVersion?"pending":"synced");
   }catch(error){
-    console.warn("Encrypted cloud sync failed",error);
-    S.storageError="Encrypted cloud sync failed — changes remain in this browser";
+    console.warn("Encrypted cloud sync failed",error);S.storageError="Cloud sync unavailable — your encrypted changes remain on this device";
+    setCloudSyncState(navigator.onLine?"error":"offline");
   }finally{
     cloudBusy=false;
-    if(cloudSaveQueued||localEditVersion>lastSyncedEditVersion){cloudSaveQueued=false;scheduleCloudSave();}
+    if(!cloudConflict&&(cloudSaveQueued||localEditVersion>lastSyncedEditVersion)){cloudSaveQueued=false;scheduleCloudSave(false);}
   }
 }
 let activeEnvelopeSalt=null;
@@ -405,18 +545,33 @@ async function loadCloudForUser(user){
         return;
       }
       try{
-        const payload=await decryptObject(stored,deviceKey);
         activeDataKey=deviceKey;
         activeEnvelopeSalt=stored.salt;
         activeRecoveryEnvelope=null;
         lastCloudUpdatedAt=data?.updated_at||null;
-        localEditVersion=0;lastSyncedEditVersion=0;
+        const meta=JSON.parse(localStorage.getItem(KEY+".syncmeta")||"null")||{};
+        const cachedRaw=localStorage.getItem(KEY+".encrypted");
+        let payload;
+        if(meta.dirty&&cachedRaw){
+          const cached=JSON.parse(cachedRaw);
+          payload=await decryptObject(cached,deviceKey);
+          localEditVersion=Number(meta.editVersion)||1;
+          lastSyncedEditVersion=Number(meta.syncedVersion)||0;
+          if(localEditVersion<=lastSyncedEditVersion)localEditVersion=lastSyncedEditVersion+1;
+          cloudConflict=!!(meta.baseUpdatedAt&&lastCloudUpdatedAt&&meta.baseUpdatedAt!==lastCloudUpdatedAt);
+        }else{
+          payload=await decryptObject(stored,deviceKey);
+          localEditVersion=0;lastSyncedEditVersion=0;cloudConflict=false;
+          localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:0,syncedVersion:0,dirty:false}));
+        }
         hydratePayload(payload);
         encryptionReady=true;
         cloudReady=true;
         startCloudSync();
+        setCloudSyncState(cloudConflict?"conflict":localEditVersion>lastSyncedEditVersion?"pending":"synced");
         showAuth(false);
         render();
+        if(!cloudConflict&&localEditVersion>lastSyncedEditVersion)setTimeout(()=>cloudSaveNow(),700);
         return;
       }catch(error){
         console.warn("This device key could not decrypt the cloud record. Cloud data was left untouched.",error);
@@ -430,11 +585,27 @@ async function loadCloudForUser(user){
       await createAutomaticEncryptedAccount(user,stored);
       return;
     }
+    // The first device on any platform initializes the encrypted tracker.
+    // Any later device without the local key must pair with this trusted device.
     resetTrackerForAccount(user);
     await createAutomaticEncryptedAccount(user,trackerPayload());
   }catch(error){
-    cloudReady=false;
-    authMsg("Cloud load failed: "+(error.message||error));
+    console.warn("Cloud load failed; checking encrypted local cache.",error);
+    try{
+      const deviceKey=await getRememberedDeviceKey(user.id),cachedRaw=localStorage.getItem(KEY+".encrypted");
+      if(!deviceKey||!cachedRaw)throw error;
+      const cached=JSON.parse(cachedRaw),payload=await decryptObject(cached,deviceKey);
+      const meta=JSON.parse(localStorage.getItem(KEY+".syncmeta")||"null")||{};
+      activeDataKey=deviceKey;activeEnvelopeSalt=cached.salt||bytesToBase64(randomBytes(16));activeRecoveryEnvelope=null;
+      lastCloudUpdatedAt=meta.baseUpdatedAt||null;localEditVersion=Number(meta.editVersion)||0;lastSyncedEditVersion=Number(meta.syncedVersion)||0;
+      if(meta.dirty&&localEditVersion<=lastSyncedEditVersion)localEditVersion=lastSyncedEditVersion+1;
+      encryptionReady=true;cloudReady=true;cloudConflict=false;hydratePayload(payload);startCloudSync();
+      setCloudSyncState(navigator.onLine?(localEditVersion>lastSyncedEditVersion?"pending":"error"):"offline");
+      showAuth(false);render();
+      authNotice("Opened saved copy","Cloud is unavailable. Your encrypted local tracker is open; edits will sync when connection returns.","success");
+      if(navigator.onLine&&localEditVersion>lastSyncedEditVersion)setTimeout(()=>cloudSaveNow(),1000);
+      return;
+    }catch(cacheError){cloudReady=false;authMsg("Cloud load failed: "+(error.message||error));}
   }
 }
 async function createAutomaticEncryptedAccount(user,payload){
@@ -448,9 +619,10 @@ async function createAutomaticEncryptedAccount(user,payload){
   if(!remembered)throw new Error("This browser could not securely store the encryption key. Please enable IndexedDB and try again.");
   encryptionReady=true;
   cloudReady=true;
-  lastCloudUpdatedAt=null;localEditVersion=0;lastSyncedEditVersion=0;
+  lastCloudUpdatedAt=null;localEditVersion=0;lastSyncedEditVersion=0;cloudConflict=false;
+  localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:null,editVersion:0,syncedVersion:0,dirty:false}));
   startCloudSync();
-  hideEncryptionPanel();
+  // Obsolete encryption panel was removed; finish account setup directly.
   showAuth(false);
   render();
 }
@@ -530,40 +702,62 @@ function offerRecoveryAction(user){
   status.insertAdjacentElement("afterend",button);
 }
 
-function scheduleCloudSave(){
+function scheduleCloudSave(increment=true){
   if(!cloudUser||!cloudReady)return;
-  clearTimeout(cloudTimer);
-  cloudTimer=setTimeout(cloudSaveNow,500)
+  if(increment){
+    localEditVersion++;
+    try{localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:localEditVersion,syncedVersion:lastSyncedEditVersion,dirty:true}));}catch(e){}
+  }
+  saveLocalOnly();
+  if(!navigator.onLine){setCloudSyncState("offline");return;}
+  setCloudSyncState("pending");clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSaveNow,500);
 }
 async function pullCloudChanges(){
-  if(!cloudUser||!cloudReady||!encryptionReady||!activeDataKey||cloudBusy||document.hidden)return;
+  if(!cloudUser||!cloudReady||!encryptionReady||!activeDataKey||cloudBusy||document.hidden||!navigator.onLine)return;
   try{
     const {data,error}=await cloudClient.from("cc_tracker_data").select("data,updated_at").eq("user_id",cloudUser.id).maybeSingle();
     if(error)throw error;
     if(!data?.data?.__ccEncrypted||!data.updated_at||data.updated_at===lastCloudUpdatedAt)return;
     if(lastCloudUpdatedAt&&Date.parse(data.updated_at)<=Date.parse(lastCloudUpdatedAt))return;
-    if(localEditVersion!==lastSyncedEditVersion){cloudSaveQueued=true;return;}
+    if(localEditVersion!==lastSyncedEditVersion){
+      cloudConflict=true;S.storageError="This device has unsynced edits and another device has newer cloud changes. Your local data has been kept.";
+      setCloudSyncState("conflict");return;
+    }
     const payload=await decryptObject(data.data,activeDataKey);
-    lastCloudUpdatedAt=data.updated_at;
+    lastCloudUpdatedAt=data.updated_at;localEditVersion=lastSyncedEditVersion=0;cloudConflict=false;
     hydratePayload(payload);
-    render();
-  }catch(error){console.warn("Cloud refresh failed; local data was kept.",error);}
+    localStorage.setItem(KEY+".syncmeta",JSON.stringify({baseUpdatedAt:lastCloudUpdatedAt,editVersion:0,syncedVersion:0,dirty:false}));
+    setCloudSyncState("synced");render();
+  }catch(error){console.warn("Cloud refresh failed; local data was kept.",error);setCloudSyncState("error");}
 }
 function startCloudSync(){
   if(cloudSyncTimer)clearInterval(cloudSyncTimer);
   if(cloudSyncChannel){cloudClient.removeChannel(cloudSyncChannel);cloudSyncChannel=null;}
   if(!cloudUser||!cloudReady)return;
-  cloudSyncTimer=setInterval(pullCloudChanges,4000);
+  cloudSyncTimer=setInterval(()=>{if(localEditVersion>lastSyncedEditVersion&&!cloudConflict)cloudSaveNow();else pullCloudChanges();},4000);
   document.addEventListener("visibilitychange",handleCloudVisibility);
-  window.addEventListener("focus",pullCloudChanges);
+  window.addEventListener("focus",handleCloudVisibility);
+  window.addEventListener("online",handleCloudOnline);
+  window.addEventListener("offline",handleCloudOffline);
+  updateSyncStatus();
   try{
     cloudSyncChannel=cloudClient.channel("cc-tracker-"+cloudUser.id)
       .on("postgres_changes",{event:"UPDATE",schema:"public",table:"cc_tracker_data",filter:"user_id=eq."+cloudUser.id},()=>pullCloudChanges())
       .subscribe();
   }catch(error){console.warn("Realtime unavailable; polling remains active.",error);}
 }
-function handleCloudVisibility(){if(!document.hidden)pullCloudChanges();}
-function stopCloudSync(){if(cloudSyncTimer){clearInterval(cloudSyncTimer);cloudSyncTimer=null;}if(cloudSyncChannel){cloudClient.removeChannel(cloudSyncChannel);cloudSyncChannel=null;}clearTimeout(cloudTimer);}
+function handleCloudVisibility(){if(!document.hidden)handleCloudOnline();}
+function handleCloudOnline(){if(!cloudUser||!cloudReady)return;if(cloudConflict){setCloudSyncState("conflict");return;}if(localEditVersion>lastSyncedEditVersion)cloudSaveNow();else pullCloudChanges();}
+function handleCloudOffline(){setCloudSyncState("offline");}
+function stopCloudSync(){
+  if(cloudSyncTimer){clearInterval(cloudSyncTimer);cloudSyncTimer=null;}
+  if(cloudSyncChannel){cloudClient.removeChannel(cloudSyncChannel);cloudSyncChannel=null;}
+  clearTimeout(cloudTimer);
+  document.removeEventListener("visibilitychange",handleCloudVisibility);
+  window.removeEventListener("focus",handleCloudVisibility);
+  window.removeEventListener("online",handleCloudOnline);
+  window.removeEventListener("offline",handleCloudOffline);
+}
 async function initCloudSession(){
   showAuth(true);
   authMsg('Checking session…');
@@ -775,6 +969,10 @@ const S={
   upcomingPaymentsExpanded:true,
   upcomingPaymentsMonths:{},
   upcomingPaymentsCards:{},
+  categoryFilter:"all",
+  paymentGroups:{},
+  analyticsSection:"overview",
+
   search:'',
   instExpanded:{
   }
@@ -1889,7 +2087,7 @@ function calView(){
   }
   return `<section class="home-top">
     <div class="home-greeting"><div class="home-greeting-copy"><span class="sub">${greeting},</span><h1>${esc(firstName||'Welcome')} <span aria-hidden="true">👋</span></h1></div>
-      <button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div>
+      <div class="home-greeting-actions">${syncIndicatorMarkup()}<button class="profile-shortcut" data-a="searchNav" data-v="prof" aria-label="Open profile">${ICON.prof}</button></div></div>
     <div class="home-search"><span class="home-search-icon" aria-hidden="true">⌕</span>
       <input id="home-search-input" type="search" value="${esc(S.search)}" placeholder="Search cards, transactions, or pages..." autocomplete="off" aria-label="Search cards, transactions, or pages">
       <kbd>⌘ K</kbd><div class="search-results" id="home-search-results" role="listbox">${searchSuggestions(S.search)}</div></div>
@@ -1905,6 +2103,10 @@ function calView(){
       <span class="spending-meta-pill">${upcomingPaymentsCurrentMonthCount(fc)} card${upcomingPaymentsCurrentMonthCount(fc) === 1 ? '' : 's'} due this month</span>
       <span>Due dates vary by card</span>
     </div>
+    <button class="bills-summary-manage" type="button" data-a="searchNav" data-v="pay">
+      <span><b>Manage bills</b><small>View statements and mark purchases paid</small></span>
+      <span class="bills-summary-manage-link">View payments <span aria-hidden="true">→</span></span>
+    </button>
   </section>
  ${upcomingPaymentsView(fc)}
  <div class="chips">${chips}</div>
@@ -1991,52 +2193,128 @@ function analyticsView(){
  const change=prev?(total-prev)/prev*100:null,cats=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),'Installment'])].map(name=>({name,total:entries.filter(x=>x.category===name).reduce((s,x)=>s+x.amount,0)})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total),palette=['#007aff','#34c759','#ff9500','#af52de','#ff3b30','#5ac8fa','#ff2d55','#8e8e93'];
  const trend=Array.from({length:6},(_,n)=>{const d=new Date(yy,mm-1-5+n,1),k=iso(d).slice(0,7),p=[...S.buys,...S.archiveBuys].filter(b=>b.date?.startsWith(k)&&cardOf(b.card)).reduce((s,b)=>s+(+b.amt||0),0),i=[...S.inst,...S.archiveInst].flatMap(x=>installmentMonths(x).map((dt,j)=>({dt,x,j}))).filter(x=>x.x.paidMonths?.[x.j]&&iso(x.dt).slice(0,7)===k).reduce((s,x)=>s+(+x.x.monthly||(+x.x.totalPayable||+x.x.total)/Math.max(1,+x.x.term)),0);return{label:MO[d.getMonth()],value:p+i}});
  const maxTrend=Math.max(1,...trend.map(x=>x.value)),latest=S.cards.map(c=>({c,r:S.reconciliations.filter(x=>x.card===c.id).sort((a,b)=>new Date(b.date)-new Date(a.date))[0]})),known=latest.filter(x=>x.r&&+x.c.limit>0),limit=known.reduce((s,x)=>s+(+x.c.limit||0),0),balance=known.reduce((s,x)=>s+(+x.r.actual||0),0),util=limit?balance/limit*100:0,plans=S.inst.filter(i=>cardOf(i.card)),remaining=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term))*Math.max(0,+i.term-(i.paidMonths||[]).filter(Boolean).length),0),commit=plans.reduce((s,i)=>s+(+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,+i.term)),0);
- return `<div class="head"><div class="col" style="gap:4px"><h1>Analytics</h1><span class="sub">Spending and credit overview</span></div></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Monthly spending</b><input id="analyticsMonth" type="month" value="${esc(month)}" style="max-width:155px;padding:8px;border-radius:10px;background:rgba(120,120,128,.12)"></div><div class="col" style="gap:4px"><span class="sub">TOTAL SPENDING</span><strong style="font-size:32px;font-variant-numeric:tabular-nums">${money(total)}</strong><span class="sub">${entries.length} entries · ${change===null?'No previous-month comparison':(change>0?'+':'')+change.toFixed(1)+'% vs previous month'}</span></div><div class="analytics-bars">${trend.map(x=>`<div class="analytics-bar-col"><div class="analytics-bar" style="height:${Math.max(3,x.value/maxTrend*100)}%" title="${money(x.value)}"></div><small>${x.label}</small></div>`).join('')}</div><b>Category breakdown</b>${cats.length?cats.map((x,n)=>`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${money(x.total)}</b></div><div class="analytics-track"><span style="width:${total?x.total/total*100:0}%;background:${palette[n%palette.length]}"></span></div></div>`).join(''):'<div class="empty">No categorized spending for this month.</div>'}<span class="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</span></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Credit utilization</b><button class="btn g" style="padding:7px 10px" data-a="searchNav" data-v="prof">Reconcile</button></div>${known.length?`<div class="util-ring" style="--util:${Math.min(100,util)}%"><div><b>${util.toFixed(1)}%</b><small>UTILIZED</small></div></div><div class="feature-grid"><div class="feature-stat"><small>Reconciled limits</small><b>${money(limit)}</b></div><div class="feature-stat"><small>Outstanding</small><b>${money(balance)}</b></div><div class="feature-stat"><small>Available</small><b>${money(Math.max(0,limit-balance))}</b></div><div class="feature-stat"><small>Cards reconciled</small><b>${known.length}/${S.cards.length}</b></div></div>${latest.map(x=>{const p=x.r&&+x.c.limit>0?+x.r.actual/+x.c.limit*100:null;return`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><b>${esc(x.c.name)}</b><span class="sub">${p===null?'No balance':p.toFixed(1)+'%'}</span></div><div class="analytics-track"><span style="width:${Math.min(100,p||0)}%;background:${p>=70?'#ff3b30':p>=35?'#ff9500':'#34c759'}"></span></div><span class="sub">${x.r?money(x.r.actual)+' · limit '+money(x.c.limit)+' · updated '+new Date(x.r.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</span></div>`}).join('')}`:'<div class="empty">Add each card’s credit limit, then save a statement reconciliation in Profile to establish its outstanding balance.</div>'}<span class="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</span></div>
- <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div><div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}<button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>${recurringView()}${paymentCalendarView()}${savingsGoalsView()}${financialHealthView()}${forecastView()}`;
+ const section=S.analyticsSection||"overview";
+ const spendingMarkup=`
+ <div class="glass pad col">
+  <div class="row" style="justify-content:space-between"><b style="font-size:18px">Monthly spending</b><input id="analyticsMonth" type="month" value="${esc(month)}" style="max-width:155px;padding:8px;border-radius:10px;background:rgba(120,120,128,.12)"></div>
+  <div class="col" style="gap:4px"><span class="sub">TOTAL SPENDING</span><strong style="font-size:32px;font-variant-numeric:tabular-nums">${money(total)}</strong><span class="sub">${entries.length} entries · ${change===null?'No previous-month comparison':(change>0?'+':'')+change.toFixed(1)+'% vs previous month'}</span></div>
+  <div class="analytics-bars">${trend.map(x=>`<div class="analytics-bar-col"><div class="analytics-bar" style="height:${Math.max(3,x.value/maxTrend*100)}%" title="${money(x.value)}"></div><small>${x.label}</small></div>`).join('')}</div>
+  <b>Category breakdown</b>${cats.length?cats.map((x,n)=>`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${money(x.total)}</b></div><div class="analytics-track"><span style="width:${total?x.total/total*100:0}%;background:${palette[n%palette.length]}"></span></div></div>`).join(''):'<div class="empty">No categorized spending for this month.</div>'}
+  <span class="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</span>
+ </div>`;
+ const creditMarkup=`
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Credit utilization</b><button class="btn g" style="padding:7px 10px" data-a="searchNav" data-v="prof">Reconcile</button></div>
+ ${known.length?`<div class="util-ring" style="--util:${Math.min(100,util)}%"><div><b>${util.toFixed(1)}%</b><small>UTILIZED</small></div></div><div class="feature-grid"><div class="feature-stat"><small>Reconciled limits</small><b>${money(limit)}</b></div><div class="feature-stat"><small>Outstanding</small><b>${money(balance)}</b></div><div class="feature-stat"><small>Available</small><b>${money(Math.max(0,limit-balance))}</b></div><div class="feature-stat"><small>Cards reconciled</small><b>${known.length}/${S.cards.length}</b></div></div>${latest.map(x=>{const p=x.r&&+x.c.limit>0?+x.r.actual/+x.c.limit*100:null;return`<div class="col" style="gap:5px"><div class="row" style="justify-content:space-between"><b>${esc(x.c.name)}</b><span class="sub">${p===null?'No balance':p.toFixed(1)+'%'}</span></div><div class="analytics-track"><span style="width:${Math.min(100,p||0)}%;background:${p>=70?'#ff3b30':p>=35?'#ff9500':'#34c759'}"></span></div><span class="sub">${x.r?money(x.r.actual)+' · limit '+money(x.c.limit)+' · updated '+new Date(x.r.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</span></div>`}).join('')}`:'<div class="empty">Add each card’s credit limit, then save a statement reconciliation in Profile to establish its outstanding balance.</div>'}
+ <span class="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</span></div>`;
+ const installmentsMarkup=`
+ <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div>
+ <div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>
+ ${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}
+ <button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>`;
+ const overviewMarkup=`
+ <div class="analytics-quick-stats">
+  <div class="feature-stat"><small>Credit utilization</small><b>${known.length?util.toFixed(1)+'%':'Not reconciled'}</b></div>
+  <div class="feature-stat"><small>Monthly installment commitment</small><b>${money(commit)}</b></div>
+ </div>
+ ${spendingMarkup}`;
+ const planningMarkup=`
+ ${recurringView()}
+ ${savingsGoalsView()}
+ ${financialHealthView()}
+ ${forecastView()}`;
+ const sections=[["overview","Overview"],["credit","Credit"],["planning","Planning"]];
+ return `
+ <div class="head"><div class="col" style="gap:4px"><h1>Analytics</h1><span class="sub">Spending, credit and financial planning</span></div></div>
+ <div class="analytics-section-nav" role="tablist" aria-label="Analytics sections">
+  ${sections.map(([id,label])=>`<button type="button" role="tab" aria-selected="${section===id}" class="analytics-section-tab ${section===id?'active':''}" data-a="analyticsSection" data-v="${id}">${label}</button>`).join('')}
+ </div>
+ <div class="analytics-section-content">
+  ${section==="overview"?overviewMarkup:section==="credit"?creditMarkup+installmentsMarkup:planningMarkup}
+ </div>`;
 }
 
+function paymentBillsView(){
+  const category=S.categoryFilter||"all";
+  const purchases=S.buys.filter(buy=>cardOf(buy.card));
+  const groups=new Map();
+  purchases.forEach(buy=>{
+    const card=cardOf(buy.card),statement=stmt(card,pd(buy.date)),due=statement.due;
+    const key=card.id+"_"+iso(due);
+    if(!groups.has(key))groups.set(key,{key,card,due,purchases:[]});
+    groups.get(key).purchases.push(buy);
+  });
+  const allGroups=[...groups.values()].sort((x,y)=>x.due-y.due);
+  const visibleGroups=allGroups.map(group=>({...group,purchases:group.purchases.filter(buy=>category==="all"||(buy.category||"Others")===category)})).filter(group=>group.purchases.length);
+  const unpaidAll=purchases.filter(buy=>!buy.paid);
+  const nextUnpaid=[...unpaidAll].sort((x,y)=>stmt(cardOf(x.card),pd(x.date)).due-stmt(cardOf(y.card),pd(y.date)).due);
+  const next=nextUnpaid[0],nextCard=next?cardOf(next.card):null,nextDue=next?stmt(nextCard,pd(next.date)).due:null;
+  const totalUnpaid=unpaidAll.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const categories=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),"Others"])];
+  const rows=visibleGroups.map(group=>{
+    const key=group.key,isOpen=!!S.paymentGroups?.[key];
+    const total=group.purchases.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+    const unpaid=group.purchases.filter(buy=>!buy.paid).reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+    const pendingCount=group.purchases.filter(buy=>!buy.paid).length;
+    const overdue=group.due<today&&pendingCount>0;
+    const details=group.purchases.slice().sort((x,y)=>x.date.localeCompare(y.date)).map(buy=>`
+      <div class="payment-purchase-row ${buy.paid?"is-paid":""}">
+        <span class="dot" style="background:${group.card.color}"></span>
+        <div class="payment-purchase-copy">
+          <b>${esc(buy.note||"Purchase")}</b>
+          <span>${fd(pd(buy.date))} · ${esc(buy.category||"Others")}</span>
+        </div>
+        <strong>${money(buy.amt||0)}</strong>
+        <button class="paid-toggle ${buy.paid?"":"unpaid"} payment-mark-button" data-a="togglePaid" data-v="${buy.id}">${buy.paid?"Paid ✓":"Mark paid"}</button>
+      </div>
+    `).join("");
+    return `
+      <section class="payment-bill-group ${isOpen?"is-open":""}">
+        <button class="payment-bill-toggle" type="button" data-a="paymentGroupToggle" data-v="${key}" aria-expanded="${isOpen}">
+          <span class="dot" style="background:${group.card.color}"></span>
+          <span class="payment-bill-copy">
+            <b>${esc(group.card.name)}</b>
+            <span>Due ${fd(group.due)} · ${pendingCount?pendingCount+" unpaid":"Fully paid"} · ${group.purchases.length} purchase${group.purchases.length===1?"":"s"}</span>
+          </span>
+          <span class="payment-bill-total">
+            <strong>${money(unpaid)}</strong>
+            ${overdue?'<small class="payment-overdue">Overdue</small>':pendingCount?'<small>Remaining</small>':'<small class="payment-paid-label">Paid</small>'}
+          </span>
+          <span class="payment-bill-chevron">${isOpen?"−":"+"}</span>
+        </button>
+        ${isOpen?`<div class="payment-bill-details">${details}<div class="payment-bill-footer"><span>${pendingCount} unpaid · ${money(total)} total purchases</span>${pendingCount?'<span>Mark purchases individually</span>':'<span class="payment-paid-label">Statement purchases settled</span>'}</div></div>`:""}
+      </section>
+    `;
+  }).join("");
+  return `
+    <section class="glass pad col payment-bills-section">
+      <div class="payment-bills-heading"><div><b>Bills by card</b><span>Sorted by closest due date</span></div><strong>${money(totalUnpaid)}<small>Total unpaid</small></strong></div>
+      <div class="chips payment-category-filters">
+        ${["all",...categories].map(name=>`<button class="chip ${category===name?"on":""}" data-a="categoryFilter" data-v="${esc(name)}">${name==="all"?"All":esc(name)}</button>`).join("")}
+      </div>
+      ${rows||'<div class="empty">No purchases found for this category.</div>'}
+      <span class="sub payment-bills-note">Mark each purchase paid after you've settled it. The remaining amount updates automatically.</span>
+    </section>
+  `;
+}
 function payView(){
-  const it=[];
-  S.cards.forEach(c=>{
-    const cur=stmt(c,today),pv=prevStmt(c,cur.s);   if(pv.due>=today)it.push({
-      c,...pv,kind:'Statement issued '+fd(pv.s)
-    }
-    );   it.push({
-      c,...cur,kind:'Open cycle closes '+fd(cur.s)
-    }
-    )
-  }
-  );
-  it.sort((a,b)=>a.due-b.due);
-  const rows=it.map(r=>{
-    const d=diff(r.due,today),cls=d<=3?'red':d<=7?'or':'',amt=S.buys.filter(b=>b.card===r.c.id&&+stmt(r.c,pd(b.date)).s===+r.s).reduce((a,b)=>a+(+b.amt||0),0);   return `<div class="item">
-    <i class="dot" style="background:${r.c.color};width:14px;height:14px">
-    </i>
-    <div class="t">
-    <b>${esc(r.c.name)}</b>
-    <i>${r.kind}${amt?' · '+money(amt)+' logged':''}</i>
-    </div>
-    <div class="r">
-    <b>${fd(r.due)}</b>
-    <span class="badge ${cls}">${d===0?'Today':d+' days'}</span>
-    </div>
-    </div>`
-  }
-  ).join('');
-  return `<div class="head">
-    <div class="col" style="gap:4px">
-    <h1>Payments</h1>
-    <span class="sub">Soonest due first</span>
-    </div>
-    </div>
- <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet.</div>'}</div>
- <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
- <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Purchases</b><div class="chips"><button class="chip ${S.categoryFilter==='all'?'on':''}" data-a="categoryFilter" data-v="all">All</button>${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<button class="chip ${S.categoryFilter===x?'on':''}" data-a="categoryFilter" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>${S.buys.filter(b=>cardOf(b.card)&&(S.categoryFilter==='all'||(b.category||'Others')===S.categoryFilter)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">No purchases in this category.</div>'}</div>
- <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
+  const unpaid=S.buys.filter(buy=>!buy.paid&&cardOf(buy.card));
+  const total=unpaid.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const next=unpaid.slice().sort((x,y)=>stmt(cardOf(x.card),pd(x.date)).due-stmt(cardOf(y.card),pd(y.date)).due)[0];
+  const nextCard=next?cardOf(next.card):null;
+  const nextDue=next?stmt(nextCard,pd(next.date)).due:null;
+  const nextBillTotal=next?unpaid.filter(buy=>buy.card===next.card&&+stmt(nextCard,pd(buy.date)).due===+nextDue).reduce((sum,buy)=>sum+(Number(buy.amt)||0),0):0;
+  return `
+    <div class="head"><div class="col" style="gap:4px"><h1>Payments</h1><span class="sub">Your bills, sorted by payment due date</span></div></div>
+    <section class="payment-summary glass">
+      <span>Next unpaid bill</span>
+      <strong>${next?money(nextBillTotal):money(0)}</strong>
+      <b>${next?esc(nextCard.name):"You're all caught up"}</b>
+      <small>${next?"Next due "+fd(nextDue):"No unpaid purchases recorded"}</small>
+    </section>
+    ${paymentBillsView()}
+    <div class="glass pad col" style="gap:0"><b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
+    ${S.archiveOpen?archiveView():`<button class="btn g" data-a="archiveOpen">View paid history & archive</button>`}
+  `;
 }
 function cardsView(){
   const rows=S.cards.map(c=>`<button class="item" data-a="edit" data-v="${c.id}">
@@ -2327,7 +2605,7 @@ function profView(){
   </b><span class="sub">${
     esc(cloudUser.email||'Signed in')
   }
-  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair a device</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
+  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair another device (show QR)</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
  <div class="glass pad col">
     <div class="stat">
   <div>
@@ -2520,6 +2798,12 @@ if(a==='tab'){
   }
   else if(a==='upcomingCardToggle'){
     S.upcomingPaymentsCards[v]=!S.upcomingPaymentsCards[v]
+  }
+  else if(a==='paymentGroupToggle'){
+    S.paymentGroups[v]=!S.paymentGroups[v]
+  }
+  else if(a==='analyticsSection'){
+    S.analyticsSection=["overview","credit","planning"].includes(v)?v:"overview";render();return
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
@@ -3000,15 +3284,11 @@ document.getElementById('auth-feedback-close').onclick=closeAuthNotice;
 document.querySelector('[data-auth-dismiss]').onclick=closeAuthNotice;
 
 document.addEventListener('click',async event=>{
-  if(event.target.id==='pair-device'){
-    const code=window.prompt("Enter the 32-character pairing code shown on your new device:");
-    if(code===null)return;
-    const button=event.target;button.disabled=true;
-    try{const message=await approveDevicePairing(code);authNotice("Pairing complete",message,"success");}
-    catch(error){authNotice("Pairing failed",error.message||String(error),"error");}
-    finally{button.disabled=false;}
-  }
-  if(event.target.id==='cloud-logout'){
+  const clickedElement=event.target instanceof Element?event.target:null;
+  const pairButton=clickedElement?.closest('#pair-device');
+  if(pairButton){event.preventDefault();await startDevicePairing(pairButton);return;}
+  const logoutButton=clickedElement?.closest('#cloud-logout');
+  if(logoutButton){
     stopCloudSync();
     await cloudClient.auth.signOut();
     cloudUser=null;
