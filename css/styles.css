@@ -2893,3 +2893,17 @@ h1 {
 .selected-date-billing>summary i{font-style:normal;color:var(--sub);transition:transform .2s ease}
 .selected-date-billing-list{padding-top:5px}
 @media(prefers-reduced-motion:reduce){.calendar-guide-hint i,.selected-date-billing>summary i{transition:none}}
+
+
+/* Keep the dashboard summary-first; expand detailed purchase lists on demand */
+.cycle-purchases-card{gap:10px}
+.cycle-purchases-details{border-top:1px solid var(--line);padding-top:8px}
+.cycle-purchases-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;cursor:pointer;list-style:none;color:var(--sub);font-size:12px;font-weight:600}
+.cycle-purchases-details>summary::-webkit-details-marker{display:none}
+.cycle-purchases-details>summary i{font-style:normal;transition:transform .2s ease}
+.cycle-purchases-details[open]>summary i{transform:rotate(180deg)}
+.cycle-purchases-breakdown{padding-top:8px}
+.cycle-purchases-breakdown .cycle-card-group:first-child{border-top:0;padding-top:0}
+.upcoming-payments{gap:8px}
+.upcoming-payments-list{padding-top:8px}
+@media(prefers-reduced-motion:reduce){.cycle-purchases-details>summary i{transition:none}}
