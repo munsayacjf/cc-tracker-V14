@@ -84,7 +84,7 @@ function resetTrackerForAccount(user){
 // ─────────────────────────────────────────────────────────────
 // SUPABASE AUTHENTICATION AND CLOUD SYNC
 // ─────────────────────────────────────────────────────────────
-let authStep='email';
+let authStep='google';
 
 function authNotice(title,message,tone='success'){
   const modal=document.getElementById('auth-feedback');
@@ -106,28 +106,14 @@ function authMsg(msg){
   }
 }
 
-function setAuthStep(step){
-  authStep=step;
+function setAuthStep(){
+  authStep='google';
   const cover=document.getElementById('auth-cover');
-  const emailStep=document.getElementById('auth-email-step');
-  const passwordStep=document.getElementById('auth-password-step');
-  const divider=document.getElementById('auth-divider');
+  if(cover)cover.dataset.step='google';
   const title=document.getElementById('auth-title');
   const description=document.getElementById('auth-description');
-  cover.dataset.step=step;
-  emailStep.hidden=step!=='email';
-  passwordStep.hidden=step!=='password';
-  divider.hidden=step!=='email';
-  title.textContent=step==='email'?'Welcome back':'Enter your password';
-  description.textContent=step==='email'
-    ?'Sign in to access your personal cloud tracker.'
-    :'Enter your password to continue to your account.';
-  if(step==='password'){
-    document.getElementById('auth-email-chip').textContent=document.getElementById('auth-email').value.trim();
-    document.getElementById('auth-password').focus();
-  }else{
-    document.getElementById('auth-email').focus();
-  }
+  if(title)title.innerHTML='The Tracker for<br>Your Digital Life';
+  if(description)description.textContent='Sign in to access your personal cloud tracker.';
 }
 
 function closeAuthNotice(){
@@ -3331,95 +3317,7 @@ document.addEventListener('touchend',e=>{
 }
 );
 // ─────────────────────────────────────────────────────────────
-// AUTHENTICATION EVENT HANDLERS
-// ─────────────────────────────────────────────────────────────
-
-document.getElementById('auth-continue').onclick=()=>{
-  const email=document.getElementById('auth-email').value.trim();
-  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    authNotice('Check your email','Enter a valid email address to continue.','error');
-    return;
-  }
-  document.getElementById('auth-status').textContent='';
-  setAuthStep('password');
-};
-
-document.getElementById('auth-back').onclick=()=>{
-  document.getElementById('auth-password').value='';
-  document.getElementById('auth-status').textContent='';
-  setAuthStep('email');
-};
-
-document.getElementById('auth-password').addEventListener('keydown',event=>{
-  if(event.key==='Enter')document.getElementById('auth-login').click();
-});
-
-document.getElementById('auth-login').onclick=async()=>{
-  const email=document.getElementById('auth-email').value.trim();
-  const password=document.getElementById('auth-password').value;
-  if(!password){
-    authNotice('Password required','Enter your password to sign in.','error');
-    return;
-  }
-
-  authMsg('Signing in…');
-  const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
-  if(error){
-    authMsg(error.message);
-    return;
-  }
-
-  await loadCloudForUser(data.user);
-  if(cloudReady){
-    authNotice('Welcome back','You have successfully signed in to your CC Tracker account.','success');
-  }
-};
-
-document.getElementById('auth-signup').onclick=async()=>{
-  const email=document.getElementById('auth-email').value.trim();
-  const password=document.getElementById('auth-password').value;
-  if(password.length<6){
-    authNotice('Password too short','Your password must contain at least 6 characters.','error');
-    return;
-  }
-
-  authMsg('Creating account…');
-  const {data,error}=await cloudClient.auth.signUp({
-    email,
-    password,
-    options:{emailRedirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'}
-  });
-
-  if(error){
-    authMsg(error.message);
-    return;
-  }
-
-  if(data.session){
-    await loadCloudForUser(data.user);
-    if(cloudReady)authNotice('Account created','Your account is ready and your cloud tracker has been initialized.','success');
-  }else{
-    authNotice('Check your inbox','We sent a confirmation link to '+email+'. Confirm your email, then return here to log in.','success');
-  }
-};
-
-document.getElementById('auth-reset').onclick=async()=>{
-  const email=document.getElementById('auth-email').value.trim();
-  if(!email){
-    authNotice('Email required','Go back and enter your email address first.','error');
-    return;
-  }
-
-  const {error}=await cloudClient.auth.resetPasswordForEmail(email,{
-    redirectTo:'https://munsayacjf.github.io/cc-tracker-V14/'
-  });
-  if(error){
-    authMsg(error.message);
-  }else{
-    authNotice('Reset email sent','Check '+email+' for a password reset link.','success');
-  }
-};
-
+// AUTHENTICATION EVENT HANDLERS — Google sign-in is the only login option.
 document.getElementById('auth-google').onclick=async()=>{
   authMsg('Redirecting to Google…');
   try{sessionStorage.setItem('cc-google-login-pending','1');}catch(_){}
@@ -3458,7 +3356,7 @@ document.addEventListener('click',async event=>{
     pendingLegacyPayload=null;
     setAccountStorageScope(null);
     resetTrackerForAccount(null);
-    setAuthStep('email');
+    setAuthStep();
     showAuth(true);
     authNotice('Signed out','You have safely signed out of your account.','success');
   }
