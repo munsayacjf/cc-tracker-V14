@@ -3399,6 +3399,7 @@ document.getElementById('auth-reset').onclick=async()=>{
 
 document.getElementById('auth-google').onclick=async()=>{
   authMsg('Redirecting to Google…');
+  try{sessionStorage.setItem('cc-google-login-pending','1');}catch(_){}
   const {error}=await cloudClient.auth.signInWithOAuth({
     provider:'google',
     options:{
@@ -3406,7 +3407,10 @@ document.getElementById('auth-google').onclick=async()=>{
       queryParams:{prompt:'select_account'}
     }
   });
-  if(error)authMsg(error.message);
+  if(error){
+    try{sessionStorage.removeItem('cc-google-login-pending');}catch(_){}
+    authMsg(error.message);
+  }
 };
 
 document.getElementById('auth-feedback-close').onclick=closeAuthNotice;
@@ -3455,7 +3459,14 @@ cloudClient.auth.onAuthStateChange(async(event,session)=>{
     showAuth(true);
   }else if(session && event==='SIGNED_IN' && !cloudReady){
     await loadCloudForUser(session.user);
-    if(cloudReady && authStep==='email'){
+    // Only show the Google welcome notice after an OAuth sign-in initiated
+    // in this tab. Session restoration on refresh must stay silent.
+    let showGoogleWelcome=false;
+    try{
+      showGoogleWelcome=sessionStorage.getItem('cc-google-login-pending')==='1';
+      if(showGoogleWelcome)sessionStorage.removeItem('cc-google-login-pending');
+    }catch(_){}
+    if(cloudReady && showGoogleWelcome){
       authNotice('Welcome back','Your Google account is connected and your cloud tracker is ready.','success');
     }
   }
