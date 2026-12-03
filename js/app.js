@@ -969,6 +969,9 @@ const S={
   upcomingPaymentsExpanded:true,
   upcomingPaymentsMonths:{},
   upcomingPaymentsCards:{},
+  categoryFilter:"all",
+  paymentGroups:{},
+
   search:'',
   instExpanded:{
   }
@@ -1925,6 +1928,7 @@ function upcomingPaymentsView(selectedCard) {
       <div class="upcoming-payments-header">
         <div class="upcoming-payments-heading">
           <b>Upcoming Payments</b>
+          <button class="upcoming-payments-viewall" type="button" data-a="searchNav" data-v="pay">View all payments <span aria-hidden="true">→</span></button>
           <button class="upcoming-payments-toggle" type="button" data-a="upcomingToggle" aria-label="${expanded ? "Collapse" : "Expand"} upcoming payments" aria-expanded="${expanded ? "true" : "false"}">
             <svg class="upcoming-chevron ${expanded ? "is-open" : ""}" width="10" height="5" viewBox="0 0 10 5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M0.75 0.750008L3.80719 3.8072C4.32789 4.3279 5.17211 4.3279 5.69281 3.8072L8.75 0.750008" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -2191,46 +2195,87 @@ function analyticsView(){
  <div class="glass pad col"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Installments</b><span class="badge">${plans.length} active</span></div><div class="feature-grid"><div class="feature-stat"><small>Remaining scheduled payments</small><b>${money(remaining)}</b></div><div class="feature-stat"><small>Monthly commitment</small><b>${money(commit)}</b></div></div>${plans.length?plans.map(i=>{const pc=(i.paidMonths||[]).filter(Boolean).length,t=+i.term,m=+i.monthly||(+i.totalPayable||+i.total)/Math.max(1,t),left=Math.max(0,t-pc),open=!!S.instExpanded[i.id],c=cardOf(i.card);return`<div class="installment-compact"><button class="installment-summary" data-a="instExpand" data-v="${i.id}"><span class="dot" style="background:${c.color}"></span><span class="t"><b>${esc(i.note||'Installment plan')}</b><i>${esc(c.name)} · ${pc}/${t} paid</i></span><span class="r"><b>${money(m)}/mo</b><i>${left} left</i></span><span>${open?'⌃':'⌄'}</span></button><div class="analytics-track"><span style="width:${pc/Math.max(1,t)*100}%"></span></div>${open?`<div class="col" style="gap:6px;padding:8px 4px">${installmentMonths(i).map((d,n)=>`<div class="row" style="justify-content:space-between"><span class="sub">${n+1}/${t} · ${MO[d.getMonth()]} ${d.getFullYear()}</span><button class="paid-toggle ${i.paidMonths?.[n]?'':'unpaid'}" data-a="instPaid" data-v="${i.id}" data-n="${n}">${i.paidMonths?.[n]?'Paid ✓':'Mark paid'}</button></div>`).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">No active installment plans.</div>'}<button class="btn g" data-a="searchNav" data-v="pay">Open payments and full installment list</button></div>${recurringView()}${paymentCalendarView()}${savingsGoalsView()}${financialHealthView()}${forecastView()}`;
 }
 
+function paymentBillsView(){
+  const category=S.categoryFilter||"all";
+  const purchases=S.buys.filter(buy=>cardOf(buy.card));
+  const groups=new Map();
+  purchases.forEach(buy=>{
+    const card=cardOf(buy.card),statement=stmt(card,pd(buy.date)),due=statement.due;
+    const key=card.id+"_"+iso(due);
+    if(!groups.has(key))groups.set(key,{key,card,due,purchases:[]});
+    groups.get(key).purchases.push(buy);
+  });
+  const allGroups=[...groups.values()].sort((x,y)=>x.due-y.due);
+  const visibleGroups=allGroups.map(group=>({...group,purchases:group.purchases.filter(buy=>category==="all"||(buy.category||"Others")===category)})).filter(group=>group.purchases.length);
+  const unpaidAll=purchases.filter(buy=>!buy.paid);
+  const nextUnpaid=[...unpaidAll].sort((x,y)=>stmt(cardOf(x.card),pd(x.date)).due-stmt(cardOf(y.card),pd(y.date)).due);
+  const next=nextUnpaid[0],nextCard=next?cardOf(next.card):null,nextDue=next?stmt(nextCard,pd(next.date)).due:null;
+  const totalUnpaid=unpaidAll.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const categories=[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[]),"Others"])];
+  const rows=visibleGroups.map(group=>{
+    const key=group.key,isOpen=!!S.paymentGroups?.[key];
+    const total=group.purchases.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+    const unpaid=group.purchases.filter(buy=>!buy.paid).reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+    const pendingCount=group.purchases.filter(buy=>!buy.paid).length;
+    const overdue=group.due<today&&pendingCount>0;
+    const details=group.purchases.slice().sort((x,y)=>x.date.localeCompare(y.date)).map(buy=>`
+      <div class="payment-purchase-row ${buy.paid?"is-paid":""}">
+        <span class="dot" style="background:${group.card.color}"></span>
+        <div class="payment-purchase-copy">
+          <b>${esc(buy.note||"Purchase")}</b>
+          <span>${fd(pd(buy.date))} · ${esc(buy.category||"Others")}</span>
+        </div>
+        <strong>${money(buy.amt||0)}</strong>
+        <button class="paid-toggle ${buy.paid?"":"unpaid"} payment-mark-button" data-a="togglePaid" data-v="${buy.id}">${buy.paid?"Paid ✓":"Mark paid"}</button>
+      </div>
+    `).join("");
+    return `
+      <section class="payment-bill-group ${isOpen?"is-open":""}">
+        <button class="payment-bill-toggle" type="button" data-a="paymentGroupToggle" data-v="${key}" aria-expanded="${isOpen}">
+          <span class="dot" style="background:${group.card.color}"></span>
+          <span class="payment-bill-copy">
+            <b>${esc(group.card.name)}</b>
+            <span>Due ${fd(group.due)} · ${pendingCount?pendingCount+" unpaid":"Fully paid"} · ${group.purchases.length} purchase${group.purchases.length===1?"":"s"}</span>
+          </span>
+          <span class="payment-bill-total">
+            <strong>${money(unpaid)}</strong>
+            ${overdue?'<small class="payment-overdue">Overdue</small>':pendingCount?'<small>Remaining</small>':'<small class="payment-paid-label">Paid</small>'}
+          </span>
+          <span class="payment-bill-chevron">${isOpen?"−":"+"}</span>
+        </button>
+        ${isOpen?`<div class="payment-bill-details">${details}<div class="payment-bill-footer"><span>${pendingCount} unpaid · ${money(total)} total purchases</span>${pendingCount?'<span>Mark purchases individually</span>':'<span class="payment-paid-label">Statement purchases settled</span>'}</div></div>`:""}
+      </section>
+    `;
+  }).join("");
+  return `
+    <section class="glass pad col payment-bills-section">
+      <div class="payment-bills-heading"><div><b>Bills by card</b><span>Sorted by closest due date</span></div><strong>${money(totalUnpaid)}<small>Total unpaid</small></strong></div>
+      <div class="chips payment-category-filters">
+        ${["all",...categories].map(name=>`<button class="chip ${category===name?"on":""}" data-a="categoryFilter" data-v="${esc(name)}">${name==="all"?"All":esc(name)}</button>`).join("")}
+      </div>
+      ${rows||'<div class="empty">No purchases found for this category.</div>'}
+      <span class="sub payment-bills-note">Mark each purchase paid after you've settled it. The remaining amount updates automatically.</span>
+    </section>
+  `;
+}
 function payView(){
-  const it=[];
-  S.cards.forEach(c=>{
-    const cur=stmt(c,today),pv=prevStmt(c,cur.s);   if(pv.due>=today)it.push({
-      c,...pv,kind:'Statement issued '+fd(pv.s)
-    }
-    );   it.push({
-      c,...cur,kind:'Open cycle closes '+fd(cur.s)
-    }
-    )
-  }
-  );
-  it.sort((a,b)=>a.due-b.due);
-  const rows=it.map(r=>{
-    const d=diff(r.due,today),cls=d<=3?'red':d<=7?'or':'',amt=S.buys.filter(b=>b.card===r.c.id&&+stmt(r.c,pd(b.date)).s===+r.s).reduce((a,b)=>a+(+b.amt||0),0);   return `<div class="item">
-    <i class="dot" style="background:${r.c.color};width:14px;height:14px">
-    </i>
-    <div class="t">
-    <b>${esc(r.c.name)}</b>
-    <i>${r.kind}${amt?' · '+money(amt)+' logged':''}</i>
-    </div>
-    <div class="r">
-    <b>${fd(r.due)}</b>
-    <span class="badge ${cls}">${d===0?'Today':d+' days'}</span>
-    </div>
-    </div>`
-  }
-  ).join('');
-  return `<div class="head">
-    <div class="col" style="gap:4px">
-    <h1>Payments</h1>
-    <span class="sub">Soonest due first</span>
-    </div>
-    </div>
- <div class="glass pad col" style="gap:0">${rows||'<div class="empty">No cards yet.</div>'}</div>
- <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
- <div class="glass pad col" style="gap:0">
-    <b style="font-size:18px;padding-bottom:6px">Purchases</b><div class="chips"><button class="chip ${S.categoryFilter==='all'?'on':''}" data-a="categoryFilter" data-v="all">All</button>${[...new Set([...(S.categories||DEFAULT_CATEGORIES),...(S.customCategories||[])])].map(x=>`<button class="chip ${S.categoryFilter===x?'on':''}" data-a="categoryFilter" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>${S.buys.filter(b=>cardOf(b.card)&&(S.categoryFilter==='all'||(b.category||'Others')===S.categoryFilter)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(buyRow).join('')||'<div class="empty">No purchases in this category.</div>'}</div>
- <span class="sub" style="padding:0 6px">Open cycle: purchases you make now, due on the date shown. Issued statements are already billed.</span>`
+  const unpaid=S.buys.filter(buy=>!buy.paid&&cardOf(buy.card));
+  const total=unpaid.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
+  const next=unpaid.slice().sort((x,y)=>stmt(cardOf(x.card),pd(x.date)).due-stmt(cardOf(y.card),pd(y.date)).due)[0];
+  const nextCard=next?cardOf(next.card):null;
+  const nextDue=next?stmt(nextCard,pd(next.date)).due:null;
+  return `
+    <div class="head"><div class="col" style="gap:4px"><h1>Payments</h1><span class="sub">Your bills, sorted by payment due date</span></div></div>
+    <section class="payment-summary glass">
+      <span>Next unpaid bill</span>
+      <strong>${next?money(total):money(0)}</strong>
+      <b>${next?esc(nextCard.name):"You're all caught up"}</b>
+      <small>${next?"Next due "+fd(nextDue):"No unpaid purchases recorded"}</small>
+    </section>
+    ${paymentBillsView()}
+    <div class="glass pad col" style="gap:0"><b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
+    ${S.archiveOpen?archiveView():`<button class="btn g" data-a="archiveOpen">View paid history & archive</button>`}
+  `;
 }
 function cardsView(){
   const rows=S.cards.map(c=>`<button class="item" data-a="edit" data-v="${c.id}">
@@ -2714,6 +2759,9 @@ if(a==='tab'){
   }
   else if(a==='upcomingCardToggle'){
     S.upcomingPaymentsCards[v]=!S.upcomingPaymentsCards[v]
+  }
+  else if(a==='paymentGroupToggle'){
+    S.paymentGroups[v]=!S.paymentGroups[v]
   }
   else if(a==='searchNav'){
     S.search='';S.tab=v
