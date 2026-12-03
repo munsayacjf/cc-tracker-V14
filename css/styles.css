@@ -2855,3 +2855,41 @@ h1 {
 #auth-cover .auth-legal{color:#929292;font-size:12px;line-height:1.5}
 #auth-cover .auth-legal a{color:#2563eb;text-decoration:none;font-weight:600}
 #auth-cover .auth-legal a:hover{text-decoration:underline}
+
+/* Calendar clarity and selected-date activity */
+.calendar-guide{border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.calendar-guide>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;cursor:pointer;list-style:none;font-size:12px;font-weight:650;color:var(--ink)}
+.calendar-guide>summary::-webkit-details-marker{display:none}
+.calendar-guide-hint{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:11px;font-weight:500}
+.calendar-guide[open] .calendar-guide-hint i,.selected-date-billing[open]>summary i{transform:rotate(180deg)}
+.calendar-guide-hint i,.selected-date-billing>summary i{font-style:normal;transition:transform .2s ease}
+.calendar-guide-list{display:flex;flex-direction:column;gap:10px;padding:10px 2px 3px}
+.calendar-guide-list>div{display:flex;align-items:center;gap:11px;min-height:34px}
+.calendar-guide-list>div>span{display:flex;flex-direction:column;gap:1px}
+.calendar-guide-list b{font-size:12px}
+.calendar-guide-list small,.calendar-guide>p{font-size:11px;color:var(--sub);margin:0}
+.calendar-guide .ring,.calendar-guide .sq,.calendar-guide .dm{width:10px;height:10px;flex:none}
+.calendar-guide .ring{border-width:2.5px;border-color:var(--sub)!important}
+.calendar-guide .sq{background:var(--sub)!important;border-radius:3px}
+.calendar-guide .dm{background:var(--sub)!important;width:8px;height:8px}
+.day .ring,.day .sq{width:9px;height:9px}
+.day .dm{width:8px;height:8px}
+.day .mk{gap:4px}
+.selected-date-outcome{gap:12px}
+.selected-date-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.selected-date-heading>div{display:flex;flex-direction:column;gap:3px}
+.selected-date-heading>div>b{font-size:17px}
+.selected-date-count{flex:none;padding:5px 9px;border-radius:999px;background:rgba(120,120,128,.1);font-size:11px;color:var(--sub);font-weight:650}
+.selected-date-purchase-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border-radius:14px;background:rgba(120,120,128,.08)}
+.selected-date-purchase-summary>div{display:flex;flex-direction:column;gap:2px}
+.selected-date-purchase-summary b{font-size:13px}
+.selected-date-purchase-summary span{font-size:11px;color:var(--sub)}
+.selected-date-purchase-summary>strong{font-size:17px;white-space:nowrap}
+.selected-date-purchase-list{display:flex;flex-direction:column;gap:0}
+.selected-date-empty{padding:13px;border-radius:14px;background:rgba(120,120,128,.07);font-size:12px;line-height:1.5;color:var(--sub)}
+.selected-date-billing{border-top:1px solid var(--line);padding-top:9px}
+.selected-date-billing>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;cursor:pointer;list-style:none;font-size:12px;font-weight:650}
+.selected-date-billing>summary::-webkit-details-marker{display:none}
+.selected-date-billing>summary i{font-style:normal;color:var(--sub);transition:transform .2s ease}
+.selected-date-billing-list{padding-top:5px}
+@media(prefers-reduced-motion:reduce){.calendar-guide-hint i,.selected-date-billing>summary i{transition:none}}
