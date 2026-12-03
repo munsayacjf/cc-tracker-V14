@@ -1901,7 +1901,7 @@ function upcomingPaymentsView(selectedCard) {
         </div>
         <div class="upcoming-payments-next">
           <span>Next payment</span>
-          <strong>${next ? esc(next.card.name) + " · " + fd(next.dueDate) : "No payments scheduled"}</strong>
+          <strong>${next ? esc(next.card.name) + " · " + fd(next.dueDate) + " · " + money(next.amount) : "No payments scheduled"}</strong>
         </div>
       </div>
       ${expanded ? `
