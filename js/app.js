@@ -2356,9 +2356,9 @@ function cardsView(){
   const deck=cards.map((card,i)=>{
     const offset=i-active,depth=Math.abs(offset),side=offset>0?1:-1;
     const x=offset===0?0:side*(22+Math.max(0,depth-1)*13),scale=offset===0?1:Math.max(.88,1-depth*.035),y=depth*3,opacity=depth>2?0:depth===2?.72:depth===1?.9:1;
-    return \`<div class="card-deck-item \${offset===0?"is-active":""}" style="--deck-x:\${x}px;--deck-y:\${y}px;--deck-scale:\${scale};--deck-opacity:\${opacity};--deck-z:\${cards.length-depth}" data-card-index="\${i}">
-      <button class="card-preview-trigger" type="button" data-a="edit" data-v="\${card.__placeholder?"new":card.id}" aria-label="\${card.__placeholder?"Add your first card":"Edit "+esc(card.name)}">\${cardFace(card)}</button>
-    </div>\`;
+    return `<div class="card-deck-item ${offset===0?"is-active":""}" style="--deck-x:${x}px;--deck-y:${y}px;--deck-scale:${scale};--deck-opacity:${opacity};--deck-z:${cards.length-depth}" data-card-index="${i}">
+      <button class="card-preview-trigger" type="button" data-a="edit" data-v="${card.__placeholder?"new":card.id}" aria-label="${card.__placeholder?"Add your first card":"Edit "+esc(card.name)}">${cardFace(card)}</button>
+    </div>`;
   }).join("");
   const selected=cards[active],hasRealCard=!selected.__placeholder;
   const unpaid=S.buys.filter(buy=>!buy.paid&&buy.card===selected.id);
@@ -2370,16 +2370,16 @@ function cardsView(){
   const archivedIds=new Set((S.archiveBuys||[]).map(item=>item.id));
   const activityItems=hasRealCard?[...(S.buys||[]).filter(item=>item.card===selected.id),...(S.archiveBuys||[]).filter(item=>item.card===selected.id)].map(item=>({...item,_date:pd(item.date),_paid:!!item.paid||archivedIds.has(item.id)})).filter(item=>item._date&&!Number.isNaN(+item._date)).sort((a,b)=>b._date-a._date):[];
   const recentItems=activityItems.slice(0,5);
-  const activityMarkup=recentItems.length?recentItems.map(item=>\`
+  const activityMarkup=recentItems.length?recentItems.map(item=>`
     <div class="card-activity-row">
-      <span class="card-activity-icon"><i class="fa-solid fa-\${item._paid?"check":"receipt"}" aria-hidden="true"></i></span>
-      <span class="card-activity-copy"><b>\${esc(item.note||"Purchase")}</b><small>\${fd(item._date)} · \${esc(item.category||"Others")} · <em class="\${item._paid?"paid":"unpaid"}">\${item._paid?"Paid":"Unpaid"}</em></small></span>
-      <strong>\${money(Number(item.amt)||0)}</strong>
-    </div>\`).join(""):\`<div class="card-insights-empty">No purchases recorded for this card yet.</div>\`;
+      <span class="card-activity-icon"><i class="fa-solid fa-${item._paid?"check":"receipt"}" aria-hidden="true"></i></span>
+      <span class="card-activity-copy"><b>${esc(item.note||"Purchase")}</b><small>${fd(item._date)} · ${esc(item.category||"Others")} · <em class="${item._paid?"paid":"unpaid"}">${item._paid?"Paid":"Unpaid"}</em></small></span>
+      <strong>${money(Number(item.amt)||0)}</strong>
+    </div>`).join(""):`<div class="card-insights-empty">No purchases recorded for this card yet.</div>`;
   const monthKeys=Array.from({length:6},(_,index)=>new Date(today.getFullYear(),today.getMonth()-(5-index),1));
   const monthTotals=monthKeys.map(date=>({label:date.toLocaleDateString("en-PH",{month:"short"}),amount:activityItems.filter(item=>item._date.getFullYear()===date.getFullYear()&&item._date.getMonth()===date.getMonth()).reduce((sum,item)=>sum+(Number(item.amt)||0),0)}));
   const maxMonth=Math.max(1,...monthTotals.map(item=>item.amount));
-  const trendMarkup=monthTotals.map(item=>\`<div class="card-trend-item"><div class="card-trend-track"><span style="height:\${item.amount>0?Math.max(5,item.amount/maxMonth*100):0}%"></span></div><b>\${money(item.amount)}</b><small>\${item.label}</small></div>\`).join("");
+  const trendMarkup=monthTotals.map(item=>`<div class="card-trend-item"><div class="card-trend-track"><span style="height:${item.amount>0?Math.max(5,item.amount/maxMonth*100):0}%"></span></div><b>${money(item.amount)}</b><small>${item.label}</small></div>`).join("");
   const currentMonthItems=activityItems.filter(item=>item._date.getFullYear()===today.getFullYear()&&item._date.getMonth()===today.getMonth());
   const categoryTotals=Object.entries(currentMonthItems.reduce((totals,item)=>{const category=item.category||"Others";totals[category]=(totals[category]||0)+(Number(item.amt)||0);return totals;},{})).sort((a,b)=>b[1]-a[1]);
   const monthSpend=currentMonthItems.reduce((sum,item)=>sum+(Number(item.amt)||0),0);
@@ -2387,33 +2387,33 @@ function cardsView(){
   const previousSpend=activityItems.filter(item=>item._date.getFullYear()===previousDate.getFullYear()&&item._date.getMonth()===previousDate.getMonth()).reduce((sum,item)=>sum+(Number(item.amt)||0),0);
   const paidTotal=activityItems.filter(item=>item._paid).reduce((sum,item)=>sum+(Number(item.amt)||0),0);
   const unpaidTotal=activityItems.filter(item=>!item._paid).reduce((sum,item)=>sum+(Number(item.amt)||0),0);
-  const categoryMarkup=categoryTotals.length?categoryTotals.slice(0,6).map(([category,amount])=>\`<div class="card-category-row"><span>\${esc(category)}</span><b>\${money(amount)}</b></div>\`).join(""):\`<div class="card-insights-empty">No spending recorded this month.</div>\`;
+  const categoryMarkup=categoryTotals.length?categoryTotals.slice(0,6).map(([category,amount])=>`<div class="card-category-row"><span>${esc(category)}</span><b>${money(amount)}</b></div>`).join(""):`<div class="card-insights-empty">No spending recorded this month.</div>`;
   const comparison=previousSpend>0?(monthSpend-previousSpend)/previousSpend*100:null;
-  const insightsMarkup=\`
+  const insightsMarkup=`
     <div class="card-insights-metrics">
-      <div><small>This month</small><b>\${money(monthSpend)}</b></div><div><small>Previous month</small><b>\${money(previousSpend)}</b></div>
-      <div><small>Paid purchases</small><b>\${money(paidTotal)}</b></div><div><small>Unpaid purchases</small><b>\${money(unpaidTotal)}</b></div>
+      <div><small>This month</small><b>${money(monthSpend)}</b></div><div><small>Previous month</small><b>${money(previousSpend)}</b></div>
+      <div><small>Paid purchases</small><b>${money(paidTotal)}</b></div><div><small>Unpaid purchases</small><b>${money(unpaidTotal)}</b></div>
     </div>
-    <div class="card-insights-comparison">\${comparison===null?"No previous-month spending to compare.":(comparison>0?"+":"")+comparison.toFixed(1)+"% "+(comparison>0?"higher":comparison<0?"lower":"unchanged")+" than last month"}</div>
-    <div class="card-insights-subsection"><b>Spending trend</b><div class="card-trend-chart">\${trendMarkup}</div></div>
-    <div class="card-insights-subsection"><b>Categories · This month</b><div class="card-category-list">\${categoryMarkup}</div></div>\`;
-  const summary=hasRealCard?\`<section class="card-financial-summary glass">
-    <div class="row card-summary-heading"><div class="col" style="gap:3px"><b>\${esc(selected.name||"Card")}</b><span class="sub">Your card overview</span></div><span class="card-summary-status"><i class="dot" style="background:#34c759"></i> Active</span></div>
-    <div class="card-summary-balance"><span class="sub">Unpaid purchases</span><strong>\${money(balance)}</strong></div>
-    <div class="card-summary-credit"><div class="card-summary-credit-item"><span class="sub">\${limit>0?"Available credit":"Credit limit"}</span><b>\${limit>0?money(available):"Not set"}</b></div><div class="card-summary-credit-item"><span class="sub">\${limit>0?"Credit limit":"Add a limit in Edit card"}</span><b>\${limit>0?money(limit):"Optional"}</b></div></div>
-    \${limit>0?\`<div class="card-summary-util"><div class="row"><span class="sub">Tracked usage</span><b>\${utilization.toFixed(1)}%</b></div><div class="card-summary-track"><span style="width:\${utilization}%"></span></div></div>\`:""}
-    <div class="card-summary-next"><div class="col" style="gap:4px"><span class="sub">NEXT PAYMENT</span><b>\${nextPayment?fd(nextPayment.dueDate):"No upcoming payments"}</b><span class="sub">\${nextPayment?money(nextPayment.amount)+" due":"You're all caught up"}</span></div><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></div>
-    <button type="button" class="card-summary-link" data-a="cardViewPayments" data-v="\${selected.id}">View card payments <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+    <div class="card-insights-comparison">${comparison===null?"No previous-month spending to compare.":(comparison>0?"+":"")+comparison.toFixed(1)+"% "+(comparison>0?"higher":comparison<0?"lower":"unchanged")+" than last month"}</div>
+    <div class="card-insights-subsection"><b>Spending trend</b><div class="card-trend-chart">${trendMarkup}</div></div>
+    <div class="card-insights-subsection"><b>Categories · This month</b><div class="card-category-list">${categoryMarkup}</div></div>`;
+  const summary=hasRealCard?`<section class="card-financial-summary glass">
+    <div class="row card-summary-heading"><div class="col" style="gap:3px"><b>${esc(selected.name||"Card")}</b><span class="sub">Your card overview</span></div><span class="card-summary-status"><i class="dot" style="background:#34c759"></i> Active</span></div>
+    <div class="card-summary-balance"><span class="sub">Unpaid purchases</span><strong>${money(balance)}</strong></div>
+    <div class="card-summary-credit"><div class="card-summary-credit-item"><span class="sub">${limit>0?"Available credit":"Credit limit"}</span><b>${limit>0?money(available):"Not set"}</b></div><div class="card-summary-credit-item"><span class="sub">${limit>0?"Credit limit":"Add a limit in Edit card"}</span><b>${limit>0?money(limit):"Optional"}</b></div></div>
+    ${limit>0?`<div class="card-summary-util"><div class="row"><span class="sub">Tracked usage</span><b>${utilization.toFixed(1)}%</b></div><div class="card-summary-track"><span style="width:${utilization}%"></span></div></div>`:""}
+    <div class="card-summary-next"><div class="col" style="gap:4px"><span class="sub">NEXT PAYMENT</span><b>${nextPayment?fd(nextPayment.dueDate):"No upcoming payments"}</b><span class="sub">${nextPayment?money(nextPayment.amount)+" due":"You're all caught up"}</span></div><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></div>
+    <button type="button" class="card-summary-link" data-a="cardViewPayments" data-v="${selected.id}">View card payments <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
     <div class="card-insights-stack">
-      <details class="card-insight-collapse"><summary><span><b>Card activity</b><small>Latest \${Math.min(5,activityItems.length)} transactions</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="card-insight-content"><div class="card-activity-list">\${activityMarkup}</div></div></details>
-      <details class="card-insight-collapse"><summary><span><b>Spending insights</b><small>Monthly trends and category breakdown</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="card-insight-content">\${insightsMarkup}</div></details>
+      <details class="card-insight-collapse"><summary><span><b>Card activity</b><small>Latest ${Math.min(5,activityItems.length)} transactions</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="card-insight-content"><div class="card-activity-list">${activityMarkup}</div></div></details>
+      <details class="card-insight-collapse"><summary><span><b>Spending insights</b><small>Monthly trends and category breakdown</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="card-insight-content">${insightsMarkup}</div></details>
     </div>
     <p class="card-insights-footnote">Insights are based on purchases recorded in this tracker, including completed payments.</p>
-  </section>\`:\`<div class="card-summary-empty"><span>Add your first card to see its balance, available credit and next payment here.</span></div>\`;
-  return \`<section class="cards-screen"><div class="head cards-screen-head"><div class="col" style="gap:4px"><span class="sub">Good \${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div><button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">\${ICON.plus}</button></div>
-    <div class="card-deck" id="cardCarousel" data-active-index="\${active}">\${deck}</div>
-    <div class="card-pagination" id="cardPagination" aria-label="Card position" style="--page-progress:0"><span class="card-page-side \${active>0?"available":""}"></span><span class="card-page-current" aria-current="true"></span><span class="card-page-side \${active<cards.length-1?"available":""}"></span></div>
-    \${summary}</section>\`;
+  </section>`:`<div class="card-summary-empty"><span>Add your first card to see its balance, available credit and next payment here.</span></div>`;
+  return `<section class="cards-screen"><div class="head cards-screen-head"><div class="col" style="gap:4px"><span class="sub">Good ${now.getHours()<12?"morning":now.getHours()<18?"afternoon":"evening"},</span><h1>Cards 👋</h1></div><button class="ib cards-add-button" data-a="edit" data-v="new" aria-label="Add card">${ICON.plus}</button></div>
+    <div class="card-deck" id="cardCarousel" data-active-index="${active}">${deck}</div>
+    <div class="card-pagination" id="cardPagination" aria-label="Card position" style="--page-progress:0"><span class="card-page-side ${active>0?"available":""}"></span><span class="card-page-current" aria-current="true"></span><span class="card-page-side ${active<cards.length-1?"available":""}"></span></div>
+    ${summary}</section>`;
 }
 function pv(){
   const p=S.pe,
