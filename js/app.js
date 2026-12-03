@@ -455,9 +455,14 @@ function saveLocalOnly(){
 }
 function hydratePayload(d){
   S.cards=Array.isArray(d.cards)?d.cards.map(c=>({...c,template:c.template||"7",customColor:c.customColor||null,cardholder:c.cardholder||""})):[];
-  S.buys=Array.isArray(d.buys)?d.buys:[];
+  const incomingBuys=Array.isArray(d.buys)?d.buys:[];
   S.inst=Array.isArray(d.inst)?d.inst:[];
   S.archiveBuys=Array.isArray(d.archiveBuys)?d.archiveBuys:[];
+  // Move legacy paid purchases into the archive without losing their details.
+  const alreadyArchived=new Set(S.archiveBuys.map(x=>x.id));
+  const paidLegacy=incomingBuys.filter(x=>x.paid).map(x=>({...x,archivedAt:x.archivedAt||x.paidAt||new Date().toISOString()}));
+  S.archiveBuys.push(...paidLegacy.filter(x=>!alreadyArchived.has(x.id)));
+  S.buys=incomingBuys.filter(x=>!x.paid);
   S.archiveInst=Array.isArray(d.archiveInst)?d.archiveInst:[];
   S.reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];
   S.categories=Array.isArray(d.categories)?d.categories:DEFAULT_CATEGORIES;
@@ -1764,7 +1769,8 @@ function selectedDateOutcomeView(selectedCard, selectedDate, loggedPurchases) {
 
 
 function upcomingPaymentsData(selectedCard) {
-  const purchases = [...S.buys, ...S.archiveBuys];
+  // Upcoming obligations only include active, unpaid purchases.
+  const purchases = S.buys.filter(buy => !buy.paid);
   const cards = selectedCard ? [selectedCard] : S.cards;
 
   return cards.flatMap(card => {
@@ -2239,7 +2245,7 @@ function analyticsView(){
 
 function paymentBillsView(){
   const category=S.categoryFilter||"all";
-  const purchases=S.buys.filter(buy=>cardOf(buy.card));
+  const purchases=S.buys.filter(buy=>!buy.paid&&cardOf(buy.card));
   const groups=new Map();
   purchases.forEach(buy=>{
     const card=cardOf(buy.card),statement=stmt(card,pd(buy.date)),due=statement.due;
@@ -2417,30 +2423,16 @@ function readBuy(){
   if(g('p-rate'))S.pe.rate=g('p-rate').value
 }
 function archiveView(){
-  const items=[...S.archiveBuys.map(x=>({
-    ...x,kind:'purchase'
-  }
-  )),
-  ...S.archiveInst.map(x=>({
-    ...x,kind:'installment'
-  }
-  ))];
+  const items=[...S.archiveBuys.map(x=>({...x,kind:'purchase'})),...S.archiveInst.map(x=>({...x,kind:'installment'}))];
   return `<div class="glass pad col">
-    <div class="row">
-    <b style="font-size:18px">Completed payments archive</b>
-    <button class="ib archive-close" data-a="archiveClose" aria-label="Close archive">×</button>
-    </div>
+    <div class="row"><b style="font-size:18px">Completed payments archive</b><button class="ib archive-close" data-a="archiveClose" aria-label="Close archive">×</button></div>
     <div class="chips">
-    <button class="chip ${S.archiveFilter==='all'?'on':''}" data-a="archiveFilter" data-v="all">All</button>
-    <button class="chip ${S.archiveFilter==='purchase'?'on':''}" data-a="archiveFilter" data-v="purchase">Purchases</button>
-    <button class="chip ${S.archiveFilter==='installment'?'on':''}" data-a="archiveFilter" data-v="installment">Installments</button>
-    </div>${items.filter(x=>S.archiveFilter==='all'||x.kind===S.archiveFilter).map(x=>`<div class="item"><div class="t"><b>${
-    esc(x.note|| (x.kind==='purchase'?'Purchase':'Installment plan'))
-  }
-  </b><i>${
-    x.kind==='purchase'?`${esc(cardOf(x.card)?.name||'Card')} · ${x.date}`:`${esc(cardOf(x.card)?.name||'Card')} · ${x.term} months · ${x.term}/${x.term} paid`
-  }
-  </i></div><button class="btn d" style="padding:7px 10px" data-a="archiveDelete" data-v="${x.id}" data-kind="${x.kind}">Delete</button></div>`).join('')||'<div class="empty">Nothing archived in this filter.</div>'}</div>`
+      <button class="chip ${S.archiveFilter==='all'?'on':''}" data-a="archiveFilter" data-v="all">All</button>
+      <button class="chip ${S.archiveFilter==='purchase'?'on':''}" data-a="archiveFilter" data-v="purchase">Purchases</button>
+      <button class="chip ${S.archiveFilter==='installment'?'on':''}" data-a="archiveFilter" data-v="installment">Installments</button>
+    </div>
+    ${items.filter(x=>S.archiveFilter==='all'||x.kind===S.archiveFilter).map(x=>`<div class="item"><div class="t"><b>${esc(x.note||(x.kind==='purchase'?'Purchase':'Installment plan'))}</b><i>${x.kind==='purchase'?`${esc(cardOf(x.card)?.name||'Card')} · ${x.date} · Paid`:`${esc(cardOf(x.card)?.name||'Card')} · ${x.term} months · ${x.term}/${x.term} paid`}</i></div><div class="archive-actions">${x.kind==='purchase'?'<button class="btn g" style="padding:7px 10px" data-a="archiveRestore" data-v="'+x.id+'">Restore</button>':''}<button class="btn d" style="padding:7px 10px" data-a="archiveDelete" data-v="${x.id}" data-kind="${x.kind}">Delete</button></div></div>`).join('')||'<div class="empty">Nothing archived in this filter.</div>'}
+  </div>`;
 }
 function forecastView(){
   const months=Math.max(1,Math.min(12,+S.forecastMonths||3));
@@ -2969,7 +2961,12 @@ if(a==='tab'){
     if(b.classList.contains('scrim')&&e.target!==b)return;S.confirmAction=null;render();return
   }
   else if(a==='confirmAction'){
-    const q=S.confirmAction;if(!q)return;if(q.type==='archiveBuy'){
+    const q=S.confirmAction;if(!q)return;
+    if(q.type==='markPurchasePaid'){
+      const x=S.buys.find(x=>x.id===q.id);
+      if(x){x.paid=true;x.paidAt=new Date().toISOString();x.archivedAt=x.paidAt;S.archiveBuys.push(x);S.buys=S.buys.filter(item=>item.id!==q.id);}
+    }
+    else if(q.type==='archiveBuy'){
       const x=S.buys.find(x=>x.id===q.id);if(x){
         S.archiveBuys.push(x);S.buys=S.buys.filter(x=>x.id!==q.id)
       }
@@ -2990,7 +2987,15 @@ if(a==='tab'){
     S.confirmAction=null;save();render();return
   }
   else if(a==='togglePaid'){
-    const x=S.buys.find(x=>x.id===v);if(!x)return;x.paid=!x.paid;save();render();return
+    const x=S.buys.find(x=>x.id===v);if(!x)return;
+    S.confirmAction={type:'markPurchasePaid',id:v,title:'Mark as paid?',message:'This purchase will be marked paid and moved to your Completed Payments archive. You can restore it later or delete it permanently.',ok:'Mark paid & archive'};
+    render();return
+  }
+  else if(a==='archiveRestore'){
+    const x=S.archiveBuys.find(x=>x.id===v);if(!x)return;
+    S.archiveBuys=S.archiveBuys.filter(item=>item.id!==v);
+    S.buys.push({...x,paid:false,archivedAt:null});
+    save();render();return
   }
   else if(a==='pedit'){
     S.pe={
