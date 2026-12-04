@@ -80,7 +80,11 @@ export function TrackerProvider({ children }) {
           payload = await decryptObject(envelope, deviceKey);
           localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({ baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false }));
         }
-        setData(normalizeTracker(payload));
+        const normalized = normalizeTracker(payload);
+        setData(normalized);
+        encryptObject(normalized, deviceKey).then(encrypted => {
+          localStorage.setItem(storageKey + '.encrypted', JSON.stringify({ ...encrypted, salt: envelope.salt }));
+        }).catch(cacheError => console.warn('Encrypted local cache refresh failed', cacheError));
         setAuthStatus('authenticated');
         setSyncStatus(conflict.current ? 'conflict' : editVersion.current > syncedVersion.current ? 'pending' : 'synced');
         setNotice('');
