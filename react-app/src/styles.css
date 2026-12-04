@@ -408,3 +408,9 @@ button{cursor:pointer}
 .purchase-sheet-actions .btn.g{background:rgba(120,125,140,.14)!important;color:#24262c!important}
 .purchase-empty{display:flex;flex-direction:column;gap:12px}
 @media(min-width:700px){.purchase-sheet-scrim{align-items:flex-end!important;padding:0 18px!important}.purchase-sheet{border-radius:28px 28px 0 0!important}}
+
+/* Clean centered month slider: no redundant Calendar heading or dropdown affordance */
+.dashboard-calendar .calendar-month-slider{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;justify-items:center;gap:10px;width:100%;margin:0 0 2px}
+.dashboard-calendar .calendar-month-slider .month-title{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;min-height:52px;padding:0 22px;border:0;border-radius:20px;background:rgba(120,125,140,.10);font-size:clamp(20px,4.5vw,28px);font-weight:750;letter-spacing:-.035em;white-space:nowrap;cursor:default}
+.dashboard-calendar .calendar-month-slider .ib{width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(25,30,45,.06);display:grid;place-items:center}
+.dashboard-calendar .calendar-month-slider .ib:active{transform:scale(.96)}
