@@ -330,12 +330,51 @@ button{cursor:pointer}
   background:linear-gradient(180deg,#1687ff,#007aff) !important;
   box-shadow:0 7px 18px rgba(0,122,255,.3),0 1px 0 rgba(255,255,255,.35) inset !important;
 }
+/* Keep the V14 bottom-sheet interaction at every viewport size. */
+.scrim,.react-modal-scrim {
+  align-items:flex-end !important;
+  justify-content:center !important;
+  padding:0 14px max(0px,env(safe-area-inset-bottom)) !important;
+}
+.sheet,.react-modal-scrim .sheet {
+  width:min(100%,560px) !important;
+  max-width:560px !important;
+  max-height:min(90dvh,820px) !important;
+  margin:0 auto !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  border:1px solid rgba(255,255,255,.82) !important;
+  border-bottom:0 !important;
+  border-radius:30px 30px 0 0 !important;
+  padding:22px 20px calc(20px + env(safe-area-inset-bottom)) !important;
+  flex-shrink:0 !important;
+}
+.sheet > button,.sheet .modal-actions button {
+  flex:0 0 auto !important;
+  width:100%;
+}
+.sheet .modal-actions {
+  position:sticky;
+  bottom:calc(-20px - env(safe-area-inset-bottom));
+  z-index:3;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  margin:0 -20px calc(-20px - env(safe-area-inset-bottom));
+  padding:12px 20px calc(20px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(250,250,253,.72),rgba(250,250,253,.97) 24%);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
 @media(min-width:700px) {
-  .scrim,.react-modal-scrim {align-items:center !important;padding:24px !important}
+  .scrim,.react-modal-scrim {
+    align-items:flex-end !important;
+    padding:0 18px !important;
+  }
   .sheet,.react-modal-scrim .sheet {
-    border:1px solid rgba(255,255,255,.8) !important;
-    border-radius:28px !important;
-    padding:26px !important;
+    width:min(100%,560px) !important;
+    border-radius:30px 30px 0 0 !important;
+    border-bottom:0 !important;
   }
 }
 @media(prefers-reduced-motion:reduce) {
