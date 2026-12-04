@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import CardsPage from './pages/CardsPage.jsx';
 import AnalyticsPage from './pages/AnalyticsPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import './theme.css';
 
 function PlaceholderPage({ title }) {
@@ -24,7 +25,7 @@ export default function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/cards" element={<CardsPage />} />
-        <Route path="/profile" element={<PlaceholderPage title="Profile" />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
