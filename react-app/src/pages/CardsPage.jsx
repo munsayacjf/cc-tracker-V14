@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, CreditCard, ChevronDown } from 'lucide-react';
 import { useTracker } from '../context/TrackerProvider.jsx';
-import { formatPHP } from '../services/trackerModel.js';
+import { formatPHP,upcomingPayments } from '../services/trackerModel.js';
 
 const COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
 const DESIGNS=[7,8,9,10,11];
@@ -45,7 +45,11 @@ export default function CardsPage(){
    {cards.map(card=><article className="react-card-item" key={card.id}>
     <button className="react-card-preview-button" type="button" onClick={()=>setExpanded(current=>({...current,[card.id]:!current[card.id]}))} aria-expanded={!!expanded[card.id]}><CardArtwork card={card}/><div className="react-card-summary"><span><b>{card.name}</b><small>Cutoff {card.cut} · Payment due {card.due}</small></span><ChevronDown size={17}/></div></button>
     <div className="react-card-metrics"><div><small>Unpaid purchases</small><b>{formatPHP(totals[card.id]||0)}</b></div><div><small>Credit limit</small><b>{Number(card.limit)>0?formatPHP(card.limit):'Not set'}</b></div><div><small>Available credit</small><b>{Number(card.limit)>0?formatPHP(Math.max(0,Number(card.limit)-(totals[card.id]||0))):'—'}</b></div></div>
-    {expanded[card.id]&&<div className="react-card-actions"><button type="button" className="btn g" onClick={()=>openEdit(card)}><Pencil size={15}/> Edit details</button><button type="button" className="btn g" onClick={()=>setConfirmDelete(card)}><Trash2 size={15}/> Delete card</button></div>}
+    {expanded[card.id]&&<div className="react-card-expanded">
+     <div className="react-card-next-payment"><small>NEXT PAYMENT</small><b>{upcomingPayments(data).find(item=>item.card.id===card.id)?upcomingPayments(data).find(item=>item.card.id===card.id).dueDate.toLocaleDateString('en-PH',{day:'numeric',month:'short',year:'numeric'}):'No upcoming payments'}</b><span>{upcomingPayments(data).find(item=>item.card.id===card.id)?formatPHP(upcomingPayments(data).find(item=>item.card.id===card.id).amount)+' due':'You are all caught up'}</span></div>
+     <div className="react-card-insights"><b>Card activity</b>{[...(data.buys||[]),...(data.archiveBuys||[])].filter(item=>item.card===card.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5).map(item=><div className="react-card-activity" key={item.id}><span><b>{item.note||'Purchase'}</b><small>{item.date} · {item.category||'Others'} · {(item.paid||(data.archiveBuys||[]).some(x=>x.id===item.id))?'Paid':'Unpaid'}</small></span><strong>{formatPHP(item.amt)}</strong></div>)}{![...(data.buys||[]),...(data.archiveBuys||[])].some(item=>item.card===card.id)&&<small className="sub">No purchases recorded for this card yet.</small>}</div>
+     <div className="react-card-actions"><button type="button" className="btn g" onClick={()=>openEdit(card)}><Pencil size={15}/> Edit details</button><button type="button" className="btn g" onClick={()=>setConfirmDelete(card)}><Trash2 size={15}/> Delete card</button></div>
+    </div>}
    </article>)}
   </section>
   {editing&&<div className="scrim react-modal-scrim" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setEditing(null)}}><section className="sheet react-card-editor" role="dialog" aria-modal="true" aria-label="Card details">
