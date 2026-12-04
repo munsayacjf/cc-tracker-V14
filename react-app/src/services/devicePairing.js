@@ -68,8 +68,11 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}) {
     if (!record?.data?.__ccEncrypted) throw new Error('The encrypted tracker record was not found after pairing.');
     await decryptObject(record.data, sharedKey);
     await rememberDeviceKey(userId, sharedKey);
+    const persistedKey = await getDeviceKey(userId);
+    if (!persistedKey) throw new Error('The encryption key was received but could not be saved on this browser. Check that site data is allowed, then retry pairing.');
+    await decryptObject(record.data, persistedKey);
     await forgetDeviceKey(pendingId);
-    return { key: sharedKey, salt: record.data.salt, updatedAt: record.updated_at };
+    return { key: persistedKey, salt: record.data.salt, updatedAt: record.updated_at };
   }
   throw new Error('Pairing timed out. Keep the V14 trusted device open and try again.');
 }
