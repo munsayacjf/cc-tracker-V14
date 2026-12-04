@@ -64,9 +64,9 @@ export const dashboardMetrics = (data,selectedMonth=new Date()) => {
  const dueTotal=upcomingPayments(data,new Date(selectedMonth.getFullYear(),selectedMonth.getMonth(),1)).filter(item=>monthKey(item.dueDate)===key).reduce((sum,item)=>sum+item.amount,0);
  return {purchaseTotal,installmentPaid,totalSpending:purchaseTotal+installmentPaid,dueTotal,purchaseCount:purchases.length+archived.length};
 };
-export function upcomingPayments(data,fromDate=new Date()) {
+export function upcomingPayments(data,fromDate=new Date(),selectedCard=null) {
  const activePurchases=(data.buys||[]).filter(item=>!item.paid);
- return (data.cards||[]).flatMap(card=>{
+ return (data.cards||[]).filter(card=>!selectedCard||card.id===selectedCard).flatMap(card=>{
   const statement=statementFor(card,fromDate);
   const previousCutoff=addMonthsClamped(statement.statement,-1,Number(card.cut));
   const cycleStart=new Date(previousCutoff.getFullYear(),previousCutoff.getMonth(),previousCutoff.getDate()+1);
@@ -116,9 +116,9 @@ export function upcomingPaymentsForMonth(entries, offset=0, fromDate=new Date())
  const end=new Date(fromDate.getFullYear(),fromDate.getMonth()+offset+1,1);
  return entries.filter(item=>item.dueDate>=start&&item.dueDate<end);
 }
-export function upcomingPaymentsTotal(data, fromDate=new Date()) {
- return upcomingPaymentsForMonth(upcomingPayments(data,fromDate),0,fromDate).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+export function upcomingPaymentsTotal(data, fromDate=new Date(), selectedCard=null) {
+ return upcomingPaymentsForMonth(upcomingPayments(data,fromDate,selectedCard),0,fromDate).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
 }
-export function upcomingPaymentsCurrentMonthCount(data, fromDate=new Date()) {
- return new Set(upcomingPaymentsForMonth(upcomingPayments(data,fromDate),0,fromDate).map(item=>item.card.id)).size;
+export function upcomingPaymentsCurrentMonthCount(data, fromDate=new Date(), selectedCard=null) {
+ return new Set(upcomingPaymentsForMonth(upcomingPayments(data,fromDate,selectedCard),0,fromDate).map(item=>item.card.id)).size;
 }
