@@ -113,7 +113,13 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
     await forgetDeviceKey(backupId);
     return { key: newLocalKey, salt, updatedAt: written?.updated_at || null };
   } catch (error) {
-    if (!cloudRotated) await rememberDeviceKey(userId, currentKey);
+    if (!cloudRotated) {
+      await rememberDeviceKey(userId, currentKey);
+    } else {
+      // The cloud key has rotated; keep the new key active even if the final
+      // pairing notification failed, matching V14's recovery behavior.
+      error.rotation = { key: newLocalKey, salt, updatedAt: written?.updated_at || null };
+    }
     throw error;
   }
 }
