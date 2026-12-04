@@ -3,6 +3,7 @@ import { emptyTracker, normalizeTracker } from '../services/trackerModel.js';
 import { loadLegacyGuestData } from '../services/trackerStorage.js';
 import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
 import { createDeviceKey, decryptObject, encryptCloudPayload, encryptObject, getDeviceKey, randomBytes, rememberDeviceKey, bytesToBase64 } from '../services/trackerCrypto.js';
+import { pairThisDevice } from '../services/devicePairing.js';
 
 const TrackerContext = createContext(null);
 const STORAGE_BASE = 'cardcalendar.v1';
@@ -214,6 +215,17 @@ export function TrackerProvider({ children }) {
     });
   }, [saveNow]);
 
+  const pairWithCode = useCallback(async code => {
+    if (!userRef.current) throw new Error('Sign in with the Google account that owns the existing tracker first.');
+    setAuthStatus('loading');
+    setNotice('Connecting securely to your trusted V14 device…');
+    const result = await pairThisDevice(userRef.current.id, code, setNotice);
+    keyRef.current = result.key;
+    saltRef.current = result.salt;
+    await loadAccount(userRef.current);
+    return true;
+  }, [loadAccount]);
+
   const handleSignOut = useCallback(async () => {
     await stopRealtime();
     await signOut();
@@ -265,9 +277,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
