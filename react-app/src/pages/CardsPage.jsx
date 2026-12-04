@@ -24,7 +24,7 @@ export default function CardsPage(){
  const gestureRef=useRef(null);
  const cards=data.cards||[];
  const totals=useMemo(()=>Object.fromEntries(cards.map(card=>[card.id,(data.buys||[]).filter(buy=>buy.card===card.id&&!buy.paid).reduce((sum,buy)=>sum+(Number(buy.amt)||0),0)])),[cards,data.buys]);
- const openNew=()=>setEditing({mode:'new',card:blankCard()});
+ const openNew=()=>{const used=new Set(cards.map(card=>card.color).filter(Boolean).map(color=>String(color).toLowerCase()));const nextColor=COLORS.find(color=>!used.has(color))||COLORS[cards.length%COLORS.length];setEditing({mode:'new',card:{...blankCard(),color:nextColor}})};
  const openEdit=card=>setEditing({mode:'edit',card:{...card}});
  const save=()=>{
   const card=editing?.card;if(!card)return;
@@ -64,7 +64,6 @@ export default function CardsPage(){
    <label className="fld">Note<input value={editing.card.note||''} onChange={e=>setEditing(v=>({...v,card:{...v.card,note:e.target.value}}))}/></label>
    <div className="col"><b>Card appearance</b><div className="react-design-grid">{DESIGNS.map(design=><button key={design} type="button" className={String(editing.card.template)===String(design)?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:String(design)}}))}><img src={`/images/Custom%20Cards/Custom%20Cards%20Design ${design}.svg`} alt={`Design ${design}`}/></button>)}<button type="button" className={editing.card.template==='blank'?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:'blank'}}))}><span style={{background:editing.card.customColor}}/>Custom</button></div></div>
    {editing.card.template==='blank'&&<label className="fld">Custom color<input type="color" value={editing.card.customColor||'#4f46e5'} onChange={e=>setEditing(v=>({...v,card:{...v.card,customColor:e.target.value}}))}/></label>}
-   <div className="col"><b>Accent color</b><div className="react-color-row">{COLORS.map(color=><button key={color} type="button" aria-label={color} style={{background:color}} className={editing.card.color===color?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,color}}))}/>)}</div></div>
    <button className="btn" type="button" onClick={save}>Save card</button><button className="btn g" type="button" onClick={()=>setEditing(null)}>Cancel</button>
   </section></div>}
   {confirmDelete&&<div className="scrim react-modal-scrim"><section className="sheet"><b>Delete {confirmDelete.name}?</b><p className="sub">This also removes active purchases linked to this card. This cannot be undone.</p><button className="btn d" onClick={remove}>Delete card</button><button className="btn g" onClick={()=>setConfirmDelete(null)}>Cancel</button></section></div>}
