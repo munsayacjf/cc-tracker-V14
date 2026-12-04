@@ -44,6 +44,7 @@ export async function rememberDeviceKey(userId, key) {
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
+    return true;
   } finally { db.close(); }
 }
 export async function forgetDeviceKey(userId) {
