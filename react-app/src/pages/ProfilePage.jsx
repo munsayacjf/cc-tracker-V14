@@ -7,7 +7,7 @@ import PairThisDevice from '../components/profile/PairThisDevice.jsx';
 import TrackerDataNotice from '../components/dashboard/TrackerDataNotice.jsx';
 
 export default function ProfilePage(){
- const {data,user,exportBackup,restoreBackup,signOut}=useTracker();
+ const {data,updateData,user,exportBackup,restoreBackup,signOut}=useTracker();
  const name=data.name||user?.user_metadata?.full_name||'';
  const [cardId,setCardId]=useState(data.cards[0]?.id||'');
  const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
@@ -27,8 +27,7 @@ export default function ProfilePage(){
   const card=data.cards.find(item=>item.id===cardId);if(!card||actual==='')return;
   const verified=Object.keys(checked).filter(id=>checked[id]);
   const entry={id:'r'+Date.now(),card:cardId,cardName:card.name,month,actual:Number(actual),logged,difference:Number(actual)-logged,verified,date:new Date().toISOString()};
-  // Reconciliation records are saved through the tracker provider.
-  import('../context/TrackerProvider.jsx').catch(()=>{});
+  updateData(previous=>({...previous,reconciliations:[...(previous.reconciliations||[]),entry]}));
   setReconOpen(false);setActual('');setChecked({});
  };
  const download=async()=>{setBusy(true);setMessage('Encrypting backup locally…');try{await exportBackup();setMessage('Encrypted backup downloaded. Keep it somewhere safe.');}catch(error){setMessage(error.message||'Backup export failed.');}finally{setBusy(false);}};
