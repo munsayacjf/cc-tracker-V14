@@ -212,26 +212,26 @@ export function TrackerProvider({ children }) {
   }, []);
 
   const updateData = useCallback(updater => {
-    setData(previous => {
-      const next = normalizeTracker(typeof updater === 'function' ? updater(previous) : updater);
-      dataRef.current = next;
-      const account = userRef.current;
-      if (account && keyRef.current && saltRef.current) {
-        editVersion.current += 1;
-        const storageKey = keyFor(account.id);
-        localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({
-          baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
-          syncedVersion: syncedVersion.current, dirty: true,
-        }));
-        encryptObject(next, keyRef.current).then(encrypted => {
-          localStorage.setItem(storageKey + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
-        }).catch(error => console.warn('Encrypted local cache failed', error));
-        setSyncStatus(navigator.onLine ? 'pending' : 'offline');
-        clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => saveNow(), 500);
-      }
-      return next;
-    });
+    const previous = dataRef.current;
+    const next = normalizeTracker(typeof updater === 'function' ? updater(previous) : updater);
+    dataRef.current = next;
+    setData(next);
+    const account = userRef.current;
+    if (account && keyRef.current && saltRef.current) {
+      editVersion.current += 1;
+      const storageKey = keyFor(account.id);
+      localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({
+        baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
+        syncedVersion: syncedVersion.current, dirty: true,
+      }));
+      encryptObject(next, keyRef.current).then(encrypted => {
+        localStorage.setItem(storageKey + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
+      }).catch(error => console.warn('Encrypted local cache failed', error));
+      setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+      clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => saveNow(), 500);
+    }
+    return next;
   }, [saveNow]);
 
   const pairWithCode = useCallback(async code => {
