@@ -3,7 +3,7 @@ import { emptyTracker, normalizeTracker } from '../services/trackerModel.js';
 import { loadLegacyGuestData } from '../services/trackerStorage.js';
 import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
 import { createDeviceKey, decryptObject, encryptCloudPayload, encryptObject, getDeviceKey, randomBytes, rememberDeviceKey, bytesToBase64 } from '../services/trackerCrypto.js';
-import { pairThisDevice } from '../services/devicePairing.js';
+import { pairThisDevice, startDevicePairing } from '../services/devicePairing.js';
 
 const TrackerContext = createContext(null);
 const STORAGE_BASE = 'cardcalendar.v1';
@@ -249,6 +249,17 @@ export function TrackerProvider({ children }) {
     return true;
   }, [loadAccount]);
 
+  const startPairing = useCallback(async onStatus => {
+    if (!userRef.current || !keyRef.current) throw new Error('Unlock your encrypted tracker before pairing another device.');
+    if (editVersion.current > syncedVersion.current) await saveNow();
+    const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus);
+    keyRef.current = result.key;
+    saltRef.current = result.salt;
+    setSyncStatus('synced');
+    setNotice('');
+    return result;
+  }, [saveNow]);
+
   const exportBackup = useCallback(async () => {
     const account = userRef.current;
     if (!account || !keyRef.current || !saltRef.current) throw new Error('Unlock your encrypted account before exporting a backup.');
@@ -343,9 +354,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, exportBackup, restoreBackup,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, exportBackup, restoreBackup, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
