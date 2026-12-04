@@ -2663,6 +2663,8 @@ function profView(){
     <button class="btn g sp" data-a="exp">Download backup</button>
     <button class="btn g sp" data-a="imp">Restore backup</button>
     </div>
+    <button class="btn g" data-a="expV15">Export encrypted V15 transfer</button>
+    <span class="sub">Create a temporary password-protected package for the React tracker. This does not expose or change your device encryption key.</span>
     <button class="btn g" data-a="snapRestore">Recover recent autosave</button>
     <span class="sub">Autosaves keep up to 5 recent snapshots on this browser. They help recover from accidental changes, but will not survive clearing browser storage or losing this device. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${
     esc(S.storageError)
@@ -3098,6 +3100,56 @@ if(a==='tab'){
       ...c
     }
     ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.recurringExpenses=[];S.savingsGoals=[];S.monthlyIncome=0;S.f='all';save()
+  }
+  else if(a==='expV15'){
+    if(!cloudUser||!encryptionReady||!activeDataKey){
+      alert('Unlock your encrypted account before creating a V15 transfer.');
+      return;
+    }
+    const password=prompt('Create a temporary transfer password (at least 12 characters). You will enter this in V15.');
+    if(password===null)return;
+    if(password.length<12){
+      alert('Please use a temporary transfer password with at least 12 characters.');
+      return;
+    }
+    const confirmation=prompt('Confirm your temporary transfer password.');
+    if(confirmation===null)return;
+    if(password!==confirmation){
+      alert('The passwords do not match. Nothing was exported.');
+      return;
+    }
+    try{
+      const salt=randomBytes(16);
+      const iv=randomBytes(12);
+      const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
+      const transferKey=await crypto.subtle.deriveKey(
+        {name:'PBKDF2',salt,iterations:PBKDF2_ITERATIONS,hash:'SHA-256'},
+        material,{name:'AES-GCM',length:256},false,['encrypt']
+      );
+      const ciphertext=await crypto.subtle.encrypt(
+        {name:'AES-GCM',iv},transferKey,encoder.encode(JSON.stringify(trackerPayload()))
+      );
+      const transfer={
+        format:'cc-tracker-v15-transfer',
+        version:1,
+        kdf:'PBKDF2-SHA256',
+        iterations:PBKDF2_ITERATIONS,
+        createdAt:new Date().toISOString(),
+        salt:bytesToBase64(salt),
+        iv:bytesToBase64(iv),
+        ciphertext:bytesToBase64(new Uint8Array(ciphertext))
+      };
+      const url=URL.createObjectURL(new Blob([JSON.stringify(transfer,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='cc-tracker-v15-transfer-'+iso(today)+'.json';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      alert('V15 transfer package downloaded. Keep the temporary password separate from the file. Your V14 data and encryption key were not changed.');
+    }catch(error){
+      alert('Could not create V15 transfer package: '+(error.message||error));
+    }
+    return;
   }
   else if(a==='exp'){
     if(!cloudUser||!encryptionReady||!activeDataKey){
