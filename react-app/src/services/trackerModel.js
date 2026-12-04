@@ -12,13 +12,21 @@ export const emptyTracker = () => ({
  recurringExpenses:[], savingsGoals:[], monthlyIncome:0, name:'',
 });
 export function normalizeTracker(data={}) {
+ const calendarPalette=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
+ const usedCalendarColors=new Set();
+ const normalizedCards=(Array.isArray(data.cards)?data.cards:[]).map((card,index)=>{
+  let color=card.color;
+  if(!color||usedCalendarColors.has(String(color).toLowerCase()))color=calendarPalette.find(candidate=>!usedCalendarColors.has(candidate))||calendarPalette[index%calendarPalette.length];
+  usedCalendarColors.add(String(color).toLowerCase());
+  return {...card,color,template:card.template||'7',customColor:card.customColor||null,cardholder:card.cardholder||''};
+ });
  const buys=Array.isArray(data.buys)?data.buys:[];
  const archiveBuys=Array.isArray(data.archiveBuys)?[...data.archiveBuys]:[];
  const archivedIds=new Set(archiveBuys.map(item=>item.id));
  const legacyPaid=buys.filter(item=>item.paid).map(item=>({...item,archivedAt:item.archivedAt||item.paidAt||new Date().toISOString()}));
  archiveBuys.push(...legacyPaid.filter(item=>!archivedIds.has(item.id)));
  return {
-  cards:Array.isArray(data.cards)?data.cards.map(card=>({...card,template:card.template||'7',customColor:card.customColor||null,cardholder:card.cardholder||''})):[],
+  cards:normalizedCards,
   buys:buys.filter(item=>!item.paid),inst:Array.isArray(data.inst)?data.inst:[],archiveBuys,
   archiveInst:Array.isArray(data.archiveInst)?data.archiveInst:[],
   reconciliations:Array.isArray(data.reconciliations)?data.reconciliations:[],
