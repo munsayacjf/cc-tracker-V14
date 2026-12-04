@@ -1,5 +1,6 @@
 import { supabase, fetchTrackerRecord } from './auth.js';
-import { base64ToBytes, bytesToBase64, decryptObject, forgetDeviceKey, getDeviceKey, rememberDeviceKey } from './trackerCrypto.js';
+import { base64ToBytes, bytesToBase64, decryptObject, encryptObject, forgetDeviceKey, getDeviceKey, randomBytes, rememberDeviceKey } from './trackerCrypto.js';
+import { saveTrackerRecord } from './auth.js';
 
 const encoder = new TextEncoder();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -69,4 +70,83 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}) {
     return { key: sharedKey, salt: record.data.salt, updatedAt: record.updated_at };
   }
   throw new Error('Pairing timed out. Keep the V14 trusted device open and try again.');
+}
+
+export async function approvePairingRequest(userId, code, currentKey, payload) {
+  const pairCode = String(code || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(pairCode)) throw new Error('Enter the full 32-character pairing code.');
+  const { data: pair, error: readError } = await supabase.from('cc_device_pairings').select('*')
+    .eq('pair_code', pairCode).eq('user_id', userId).maybeSingle();
+  if (readError) throw readError;
+  if (!pair) throw new Error('Pairing request not found for this Google account.');
+  if (pair.completed_at) throw new Error('This pairing code has already been used.');
+  if (Date.parse(pair.expires_at) <= Date.now()) throw new Error('This pairing code has expired. Generate a new QR code.');
+  if (!currentKey) throw new Error('Unlock this tracker before pairing another device.');
+
+  const targetPublic = await crypto.subtle.importKey('raw', base64ToBytes(pair.target_public_key), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const sourceKeys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const hkdf = await derivePairWrappingKey(sourceKeys.privateKey, targetPublic);
+  const wrapKey = await makePairAesKey(hkdf, pairCode);
+  const extractableKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', extractableKey));
+  const newLocalKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const wrapIv = randomBytes(12);
+  const wrapped = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: wrapIv }, wrapKey, raw));
+  raw.fill(0);
+  const sourcePublic = await crypto.subtle.exportKey('raw', sourceKeys.publicKey);
+  const salt = bytesToBase64(randomBytes(16));
+  const encrypted = await encryptObject(payload, newLocalKey);
+  const envelope = { __ccEncrypted: true, version: 1, keyMode: 'device', kdf: 'AES-256-GCM', salt, iv: encrypted.iv, ciphertext: encrypted.ciphertext };
+  const backupId = userId + '.pre-pair';
+  if (!await rememberDeviceKey(backupId, currentKey)) throw new Error('Could not preserve the current encryption key before pairing.');
+  if (!await rememberDeviceKey(userId, newLocalKey)) throw new Error('Could not save the new shared encryption key.');
+  let cloudRotated = false;
+  try {
+    await saveTrackerRecord(userId, envelope);
+    cloudRotated = true;
+    const { error: pairError } = await supabase.from('cc_device_pairings').update({
+      source_public_key: bytesToBase64(new Uint8Array(sourcePublic)),
+      wrapped_key: JSON.stringify({ iv: bytesToBase64(wrapIv), ciphertext: bytesToBase64(wrapped) }),
+      completed_at: new Date().toISOString(),
+    }).eq('pair_code', pairCode).eq('user_id', userId).is('completed_at', null);
+    if (pairError) throw pairError;
+    await forgetDeviceKey(backupId);
+    return { key: newLocalKey, salt };
+  } catch (error) {
+    if (!cloudRotated) await rememberDeviceKey(userId, currentKey);
+    throw error;
+  }
+}
+
+export async function startDevicePairing(userId, currentKey, payload, onStatus = () => {}) {
+  const code = Array.from(randomBytes(16), byte => byte.toString(16).padStart(2, '0')).join('');
+  onStatus({ code, message: 'Show this QR code on your trusted device. Waiting for another device to scan…' });
+  for (let attempt = 0; attempt < 180; attempt += 1) {
+    await sleep(3000);
+    const { data: pair, error } = await supabase.from('cc_device_pairings')
+      .select('pair_code,target_public_key,expires_at,completed_at')
+      .eq('pair_code', code).eq('user_id', userId).maybeSingle();
+    if (error) throw error;
+    if (!pair) continue;
+    if (Date.parse(pair.expires_at) <= Date.now()) throw new Error('Pairing QR expired. Generate a new one.');
+    if (pair.target_public_key) {
+      onStatus({ code, message: 'Device connected. Approving securely…' });
+      const result = await approvePairingRequest(userId, code, currentKey, payload);
+      onStatus({ code: null, message: 'Device paired. The shared encryption key is now active.' });
+      return result;
+    }
+  }
+  throw new Error('Pairing request timed out. Generate a new QR code.');
+}
+
+export function loadQrGeneratorLibrary() {
+  return new Promise((resolve, reject) => {
+    if (window.QRCode) return resolve(window.QRCode);
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    script.async = true;
+    script.onload = () => window.QRCode ? resolve(window.QRCode) : reject(new Error('QR generator failed to initialize.'));
+    script.onerror = () => reject(new Error('Could not load the QR generator.'));
+    document.head.appendChild(script);
+  });
 }
