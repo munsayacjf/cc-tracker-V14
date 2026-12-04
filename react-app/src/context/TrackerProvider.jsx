@@ -1,29 +1,276 @@
-import { createContext,useContext,useMemo,useState } from 'react';
-import { loadLegacyGuestData } from '../services/trackerStorage.js';
-import { normalizeTracker } from '../services/trackerModel.js';
-import { openTransferPackage } from '../services/migrationCrypto.js';
-const TrackerContext=createContext(null);
-export function TrackerProvider({children}){
- const [loaded]=useState(()=>loadLegacyGuestData());
- const [data,setData]=useState(loaded.data);
- const [source,setSource]=useState(loaded.source);
- const [warning,setWarning]=useState(loaded.warning);
- const importTransfer=async(file,password)=>{
-  const text=await file.text();
-  const pkg=JSON.parse(text);
-  const payload=await openTransferPackage(pkg,password);
-  const next=normalizeTracker(payload);
-  setData(next);setSource('imported-transfer');
-  setWarning('Encrypted transfer decrypted successfully and loaded into this React session only. No V14 storage or Supabase records were changed.');
-  return next;
- };
- const importBackup=file=>new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>{try{const next=normalizeTracker(JSON.parse(String(reader.result)));setData(next);setSource('imported-backup');setWarning('Backup loaded into this React session only. Nothing has been written to V14 storage or Supabase.');resolve(next)}catch(error){reject(error)}};
-  reader.onerror=()=>reject(new Error('Could not read the selected backup file.'));
-  reader.readAsText(file);
- });
- const value=useMemo(()=>({data,source,warning,importBackup,importTransfer}),[data,source,warning]);
- return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { emptyTracker, normalizeTracker } from '../services/trackerModel.js';
+import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
+import { createDeviceKey, decryptObject, encryptCloudPayload, encryptObject, getDeviceKey, randomBytes, rememberDeviceKey, bytesToBase64 } from '../services/trackerCrypto.js';
+
+const TrackerContext = createContext(null);
+const STORAGE_BASE = 'cardcalendar.v1';
+const keyFor = userId => STORAGE_BASE + '.user.' + userId;
+const safeRead = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+
+export function TrackerProvider({ children }) {
+  const [data, setData] = useState(emptyTracker);
+  const [user, setUser] = useState(null);
+  const [authStatus, setAuthStatus] = useState('checking');
+  const [syncStatus, setSyncStatus] = useState('synced');
+  const [notice, setNotice] = useState('');
+  const [requiresPairing, setRequiresPairing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const keyRef = useRef(null);
+  const saltRef = useRef(null);
+  const userRef = useRef(null);
+  const editVersion = useRef(0);
+  const syncedVersion = useRef(0);
+  const cloudBusy = useRef(false);
+  const conflict = useRef(false);
+  const channelRef = useRef(null);
+  const saveTimer = useRef(null);
+  const cloudUpdatedAt = useRef(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  userRef.current = user;
+
+  const stopRealtime = useCallback(async () => {
+    if (channelRef.current) {
+      await removeTrackerSubscription(channelRef.current);
+      channelRef.current = null;
+    }
+    clearTimeout(saveTimer.current);
+  }, []);
+
+  const loadAccount = useCallback(async account => {
+    await stopRealtime();
+    setUser(account);
+    userRef.current = account;
+    setAuthStatus('loading');
+    setRequiresPairing(false);
+    setNotice('Opening your encrypted tracker…');
+    keyRef.current = null;
+    saltRef.current = null;
+    editVersion.current = 0;
+    syncedVersion.current = 0;
+    conflict.current = false;
+    const storageKey = keyFor(account.id);
+    try {
+      const record = await fetchTrackerRecord(account.id);
+      const envelope = record?.data || null;
+      if (envelope?.__ccEncrypted) {
+        const deviceKey = await getDeviceKey(account.id);
+        if (!deviceKey) {
+          setRequiresPairing(true);
+          setAuthStatus('pairing-required');
+          setNotice('This device does not have the V14 encryption key. Your cloud data is untouched. Connect using your existing trusted device.');
+          return;
+        }
+        keyRef.current = deviceKey;
+        saltRef.current = envelope.salt;
+        cloudUpdatedAt.current = record.updated_at || null;
+        const meta = safeRead(storageKey + '.syncmeta') || {};
+        const cached = safeRead(storageKey + '.encrypted');
+        let payload;
+        if (meta.dirty && cached) {
+          payload = await decryptObject(cached, deviceKey);
+          editVersion.current = Number(meta.editVersion) || 1;
+          syncedVersion.current = Number(meta.syncedVersion) || 0;
+          if (editVersion.current <= syncedVersion.current) editVersion.current = syncedVersion.current + 1;
+          conflict.current = !!(meta.baseUpdatedAt && cloudUpdatedAt.current && meta.baseUpdatedAt !== cloudUpdatedAt.current);
+        } else {
+          payload = await decryptObject(envelope, deviceKey);
+          localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({ baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false }));
+        }
+        setData(normalizeTracker(payload));
+        setAuthStatus('authenticated');
+        setSyncStatus(conflict.current ? 'conflict' : editVersion.current > syncedVersion.current ? 'pending' : 'synced');
+        setNotice('');
+        channelRef.current = subscribeToTracker(account.id, () => refreshCloud());
+        return;
+      }
+
+      if (envelope) {
+        // V14 upgrades legacy plaintext cloud payloads to device encryption.
+        const key = await createDeviceKey();
+        const salt = bytesToBase64(randomBytes(16));
+        const payload = normalizeTracker(envelope);
+        const encrypted = await encryptCloudPayload(payload, key, salt);
+        await saveTrackerRecord(account.id, encrypted);
+        await rememberDeviceKey(account.id, key);
+        keyRef.current = key;
+        saltRef.current = salt;
+        setData(payload);
+      } else {
+        // V14 creates a new encrypted account only when no cloud row exists.
+        const key = await createDeviceKey();
+        const salt = bytesToBase64(randomBytes(16));
+        const payload = emptyTracker();
+        payload.name = account.user_metadata?.full_name || account.user_metadata?.name || account.user_metadata?.given_name || '';
+        const encrypted = await encryptCloudPayload(payload, key, salt);
+        await saveTrackerRecord(account.id, encrypted);
+        await rememberDeviceKey(account.id, key);
+        keyRef.current = key;
+        saltRef.current = salt;
+        setData(payload);
+      }
+      editVersion.current = 0;
+      syncedVersion.current = 0;
+      cloudUpdatedAt.current = null;
+      setAuthStatus('authenticated');
+      setSyncStatus('synced');
+      setNotice('');
+      channelRef.current = subscribeToTracker(account.id, () => refreshCloud());
+    } catch (error) {
+      console.error('Could not open encrypted tracker', error);
+      setAuthStatus('error');
+      setNotice(error.message || 'Unable to open your encrypted tracker.');
+    }
+  }, [stopRealtime]);
+
+  const refreshCloud = useCallback(async () => {
+    const account = userRef.current;
+    if (!account || !keyRef.current || cloudBusy.current || document.hidden || !navigator.onLine) return;
+    try {
+      const record = await fetchTrackerRecord(account.id);
+      if (!record?.data?.__ccEncrypted || !record.updated_at || record.updated_at === cloudUpdatedAt.current) return;
+      if (cloudUpdatedAt.current && Date.parse(record.updated_at) <= Date.parse(cloudUpdatedAt.current)) return;
+      if (editVersion.current !== syncedVersion.current) {
+        conflict.current = true;
+        setSyncStatus('conflict');
+        setNotice('Another device has newer changes. Your current edits are preserved; syncing is paused.');
+        return;
+      }
+      const payload = await decryptObject(record.data, keyRef.current);
+      cloudUpdatedAt.current = record.updated_at;
+      editVersion.current = 0;
+      syncedVersion.current = 0;
+      setData(normalizeTracker(payload));
+      setSyncStatus('synced');
+      setNotice('');
+      localStorage.setItem(keyFor(account.id) + '.syncmeta', JSON.stringify({ baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false }));
+    } catch (error) {
+      console.warn('Cloud refresh failed; local data remains available.', error);
+      setSyncStatus('error');
+    }
+  }, []);
+
+  const saveNow = useCallback(async () => {
+    const account = userRef.current;
+    if (!account || !keyRef.current || !saltRef.current || cloudBusy.current || conflict.current) return;
+    if (!navigator.onLine) { setSyncStatus('offline'); return; }
+    cloudBusy.current = true;
+    const version = editVersion.current;
+    try {
+      if (cloudUpdatedAt.current) {
+        const current = await fetchTrackerRecord(account.id);
+        if (current?.updated_at && Date.parse(current.updated_at) > Date.parse(cloudUpdatedAt.current)) {
+          conflict.current = true;
+          setSyncStatus('conflict');
+          setNotice('A newer cloud version exists. Your local changes are preserved; syncing is paused.');
+          return;
+        }
+      }
+      const envelope = await encryptCloudPayload(dataRef.current, keyRef.current, saltRef.current);
+      const written = await saveTrackerRecord(account.id, envelope);
+      cloudUpdatedAt.current = written?.updated_at || cloudUpdatedAt.current;
+      syncedVersion.current = Math.max(syncedVersion.current, version);
+      localStorage.setItem(keyFor(account.id) + '.syncmeta', JSON.stringify({
+        baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
+        syncedVersion: syncedVersion.current, dirty: editVersion.current > syncedVersion.current,
+      }));
+      setSyncStatus(editVersion.current > syncedVersion.current ? 'pending' : 'synced');
+      setNotice('');
+    } catch (error) {
+      console.warn('Encrypted sync failed', error);
+      setSyncStatus(navigator.onLine ? 'error' : 'offline');
+      setNotice('Cloud sync is unavailable. Your encrypted browser copy is retained.');
+    } finally {
+      cloudBusy.current = false;
+      if (!conflict.current && editVersion.current > syncedVersion.current) {
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => saveNow(), 500);
+      }
+    }
+  }, []);
+
+  const updateData = useCallback(updater => {
+    setData(previous => {
+      const next = normalizeTracker(typeof updater === 'function' ? updater(previous) : updater);
+      dataRef.current = next;
+      const account = userRef.current;
+      if (account && keyRef.current && saltRef.current) {
+        editVersion.current += 1;
+        const storageKey = keyFor(account.id);
+        localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({
+          baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
+          syncedVersion: syncedVersion.current, dirty: true,
+        }));
+        encryptObject(next, keyRef.current).then(encrypted => {
+          localStorage.setItem(storageKey + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
+        }).catch(error => console.warn('Encrypted local cache failed', error));
+        setSyncStatus(navigator.onLine ? 'pending' : 'offline');
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => saveNow(), 500);
+      }
+      return next;
+    });
+  }, [saveNow]);
+
+  const handleSignOut = useCallback(async () => {
+    await stopRealtime();
+    await signOut();
+    setUser(null);
+    userRef.current = null;
+    keyRef.current = null;
+    saltRef.current = null;
+    setData(emptyTracker());
+    setAuthStatus('signed-out');
+    setSyncStatus('synced');
+    setNotice('');
+    setRequiresPairing(false);
+  }, [stopRealtime]);
+
+  useEffect(() => {
+    let alive = true;
+    getCurrentSession().then(session => {
+      if (!alive) return;
+      if (session?.user) loadAccount(session.user);
+      else setAuthStatus('signed-out');
+    }).catch(error => {
+      if (alive) { setAuthStatus('error'); setNotice(error.message || 'Unable to check your session.'); }
+    });
+    const unsubscribe = onSessionChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        stopRealtime();
+        setUser(null); userRef.current = null; keyRef.current = null; saltRef.current = null;
+        setData(emptyTracker()); setAuthStatus('signed-out'); setSyncStatus('synced'); setRequiresPairing(false);
+      } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        loadAccount(session.user);
+      }
+    });
+    const onOnline = () => { if (editVersion.current > syncedVersion.current) saveNow(); else refreshCloud(); };
+    const onOffline = () => setSyncStatus('offline');
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    const poll = window.setInterval(() => {
+      if (editVersion.current > syncedVersion.current && !conflict.current) saveNow();
+      else refreshCloud();
+    }, 4000);
+    return () => {
+      alive = false;
+      unsubscribe();
+      stopRealtime();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.clearInterval(poll);
+    };
+  }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
+
+  const value = useMemo(() => ({
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated,
+    signOut: handleSignOut,
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, handleSignOut]);
+  return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
-export function useTracker(){const value=useContext(TrackerContext);if(!value)throw new Error('useTracker must be used inside TrackerProvider');return value;}
+export function useTracker() {
+  const value = useContext(TrackerContext);
+  if (!value) throw new Error('useTracker must be used inside TrackerProvider');
+  return value;
+}
