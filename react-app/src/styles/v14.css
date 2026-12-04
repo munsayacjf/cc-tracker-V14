@@ -3056,3 +3056,92 @@ body { display:flex; justify-content:center; }
 .tracker-data-notice p{margin-top:4px;color:var(--sub);line-height:1.55}
 .tracker-data-notice small{color:var(--sub);line-height:1.45}
 .tracker-data-actions button{padding:9px 13px;border-radius:12px;background:var(--blue);color:#fff;font-size:12px;font-weight:650}
+
+
+/* V15 parity corrections: keep V14 dashboard and payment layouts */
+.app .upcoming-payments .upcoming-payments-next {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  padding-top:8px !important;
+}
+.app .upcoming-payments .upcoming-payments-next > span {
+  flex:0 0 auto !important;
+  font-size:11px !important;
+  color:var(--sub) !important;
+  text-align:left !important;
+}
+.app .upcoming-payments .upcoming-payments-next > strong {
+  display:block !important;
+  flex:0 1 auto !important;
+  min-width:0 !important;
+  width:auto !important;
+  margin:0 !important;
+  font-size:13px !important;
+  line-height:1.35 !important;
+  font-weight:700 !important;
+  text-align:right !important;
+  white-space:normal !important;
+}
+.payment-bill-group {
+  border:1px solid var(--line);
+  border-radius:15px;
+  overflow:hidden;
+  background:rgba(255,255,255,.28);
+}
+.payment-bill-toggle {
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:13px 12px;
+  text-align:left;
+  background:transparent;
+  color:inherit;
+}
+.payment-bill-copy,.payment-bill-total {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+}
+.payment-bill-copy {flex:1}
+.payment-bill-copy>b {font-size:14px}
+.payment-bill-copy>small,.payment-bill-total>small {
+  font-size:11px;
+  color:var(--sub);
+  line-height:1.35;
+}
+.payment-bill-total {text-align:right;align-items:flex-end;flex:0 0 auto}
+.payment-bill-total>strong {font-size:14px;white-space:nowrap}
+.payment-bill-chevron {color:var(--sub);font-size:18px;width:18px;text-align:center;flex:0 0 18px}
+.payment-bill-details {padding:0 12px 10px;border-top:1px solid var(--line)}
+.payment-purchase-row {
+  display:grid;
+  grid-template-columns:8px minmax(0,1fr) auto;
+  align-items:center;
+  gap:9px;
+  padding:11px 0;
+  border-bottom:1px solid var(--line);
+}
+.payment-purchase-row:last-child {border-bottom:0}
+.payment-purchase-copy {display:flex;flex-direction:column;gap:3px;min-width:0}
+.payment-purchase-copy>b {font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.payment-purchase-copy>small {font-size:11px;color:var(--sub);line-height:1.35}
+.payment-purchase-row>strong {font-size:13px;white-space:nowrap;align-self:start;padding-top:2px}
+.payment-purchase-row .payment-mark-button {
+  grid-column:2/4;
+  justify-self:start;
+  margin-top:1px;
+  padding:5px 9px;
+  min-height:30px;
+  font-size:11px;
+  border-radius:999px;
+}
+@media(max-width:380px) {
+  .payment-bill-toggle {gap:7px;padding:11px 9px}
+  .payment-bill-copy>b {font-size:13px}
+  .payment-bill-total>strong {font-size:12px}
+}
