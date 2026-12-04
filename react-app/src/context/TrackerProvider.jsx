@@ -40,7 +40,7 @@ export function TrackerProvider({ children }) {
     clearTimeout(saveTimer.current);
   }, []);
 
-  const loadAccount = useCallback(async account => {
+  const loadAccount = useCallback(async (account, pairedDeviceKey = null) => {
     await stopRealtime();
     setUser(account);
     userRef.current = account;
@@ -57,7 +57,7 @@ export function TrackerProvider({ children }) {
       const record = await fetchTrackerRecord(account.id);
       const envelope = record?.data || null;
       if (envelope?.__ccEncrypted) {
-        const deviceKey = await getDeviceKey(account.id);
+        const deviceKey = pairedDeviceKey || await getDeviceKey(account.id);
         if (!deviceKey) {
           setRequiresPairing(true);
           setAuthStatus('pairing-required');
@@ -245,7 +245,7 @@ export function TrackerProvider({ children }) {
     const result = await pairThisDevice(userRef.current.id, code, setNotice);
     keyRef.current = result.key;
     saltRef.current = result.salt;
-    await loadAccount(userRef.current);
+    await loadAccount(userRef.current, result.key);
     return true;
   }, [loadAccount]);
 
