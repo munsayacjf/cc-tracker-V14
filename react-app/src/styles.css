@@ -17,7 +17,7 @@ button{cursor:pointer}
 .nav-active{color:#1684e8}.nav-primary{width:54px;height:54px;justify-content:center;border-radius:50%;background:#0878f9;color:white;box-shadow:0 5px 16px rgba(8,120,249,.3)}
 
 /* V14 login: fixed, single-column mobile composition on every viewport */
-.login-page{min-height:100vh;width:100%;display:flex;justify-content:center;align-items:flex-start;background:#fff;padding:clamp(18px,5vh,56px) 24px;overflow-y:auto}
+.login-page{min-height:100vh;width:100%;display:flex;justify-content:center;align-items:center;background:#fff;padding:clamp(18px,5vh,56px) 24px;overflow-y:auto}
 .login-layout{width:min(100%,540px);max-width:540px;display:flex;flex:0 1 540px;flex-direction:column;align-items:stretch;gap:0}
 .login-hero-image-wrap{width:100%;height:auto;min-height:0;flex:0 0 auto;display:block;margin:0 0 clamp(26px,5vh,48px)}
 .login-hero-image{display:block;width:100%;max-width:540px;height:auto;max-height:min(52vh,560px);object-fit:contain;object-position:center;margin:0 auto;filter:none}
