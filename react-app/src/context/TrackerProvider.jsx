@@ -315,6 +315,16 @@ export function TrackerProvider({ children }) {
     return payload;
   }, [updateData]);
 
+  const importMigrationPayload = useCallback(payload => {
+    if (!userRef.current || !keyRef.current) throw new Error('Sign in and connect this device to your existing tracker before importing.');
+    if (!payload || !Array.isArray(payload.cards) || !Array.isArray(payload.buys) || !Array.isArray(payload.inst)) {
+      throw new Error('The migration data is incomplete or invalid.');
+    }
+    updateData(payload);
+    setNotice('V14 data imported. Encrypting and syncing your tracker to the existing account…');
+    return true;
+  }, [updateData]);
+
   const handleSignOut = useCallback(async () => {
     await stopRealtime();
     await signOut();
@@ -366,9 +376,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, importMigrationPayload,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, importMigrationPayload, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
