@@ -101,8 +101,9 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
   if (!await rememberDeviceKey(backupId, currentKey)) throw new Error('Could not preserve the current encryption key before pairing.');
   if (!await rememberDeviceKey(userId, newLocalKey)) throw new Error('Could not save the new shared encryption key.');
   let cloudRotated = false;
+  let written = null;
   try {
-    const written = await saveTrackerRecord(userId, envelope);
+    written = await saveTrackerRecord(userId, envelope);
     cloudRotated = true;
     const { error: pairError } = await supabase.from('cc_device_pairings').update({
       source_public_key: bytesToBase64(new Uint8Array(sourcePublic)),
