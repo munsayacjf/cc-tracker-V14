@@ -662,3 +662,22 @@ button{cursor:pointer}
 .v14-migration-panel[open]>summary .v14-migration-chevron{transform:rotate(180deg)}
 .v14-migration-panel-content{display:flex;flex-direction:column;gap:12px;padding:16px}
 .v14-migration-panel-content>.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px}
+
+
+/* Keep the card editor close control perfectly circular inside the stretched header row. */
+.react-card-editor .card-editor-close{
+  display:inline-grid !important;
+  place-items:center !important;
+  flex:0 0 38px !important;
+  width:38px !important;
+  min-width:38px !important;
+  max-width:38px !important;
+  height:38px !important;
+  min-height:38px !important;
+  max-height:38px !important;
+  aspect-ratio:1 / 1 !important;
+  padding:0 !important;
+  align-self:flex-start !important;
+  border-radius:50% !important;
+  line-height:1 !important;
+}
