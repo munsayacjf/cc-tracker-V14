@@ -9,7 +9,7 @@ const blankCard=()=>({name:'',cardholder:'',cut:'',due:'',limit:'',note:'',templ
 function CardArtwork({card}){
  const blank=card.template==='blank';
  return <div className="react-card-art" style={blank?{'--card-custom-color':card.customColor||card.color}:{}}>
-  {blank?<div className="react-card-blank"/>:<img src={`assets/images/Custom%20Cards/Custom%20Cards%20Design ${card.template||7}.svg`} alt="" />}
+  {blank?<div className="react-card-blank"/>:<img src={`/images/Custom%20Cards/Custom%20Cards%20Design ${card.template||7}.svg`} alt="" />}
   <div className="react-card-name">{card.name}</div>
   <div className="react-card-meta">{card.cardholder||'Cardholder'} · Cutoff {card.cut} · Due {card.due}</div>
  </div>;
@@ -55,7 +55,7 @@ export default function CardsPage(){
    <div className="two"><label className="fld">Cutoff day<input type="number" min="1" max="31" value={editing.card.cut} onChange={e=>setEditing(v=>({...v,card:{...v.card,cut:e.target.value}}))}/></label><label className="fld">Due day<input type="number" min="1" max="31" value={editing.card.due} onChange={e=>setEditing(v=>({...v,card:{...v.card,due:e.target.value}}))}/></label></div>
    <label className="fld">Credit limit (₱)<input type="number" min="0" value={editing.card.limit??''} onChange={e=>setEditing(v=>({...v,card:{...v.card,limit:e.target.value}}))}/></label>
    <label className="fld">Note<input value={editing.card.note||''} onChange={e=>setEditing(v=>({...v,card:{...v.card,note:e.target.value}}))}/></label>
-   <div className="col"><b>Card appearance</b><div className="react-design-grid">{DESIGNS.map(design=><button key={design} type="button" className={String(editing.card.template)===String(design)?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:String(design)}}))}><img src={`assets/images/Custom%20Cards/Custom%20Cards%20Design ${design}.svg`} alt={`Design ${design}`}/></button>)}<button type="button" className={editing.card.template==='blank'?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:'blank'}}))}><span style={{background:editing.card.customColor}}/>Custom</button></div></div>
+   <div className="col"><b>Card appearance</b><div className="react-design-grid">{DESIGNS.map(design=><button key={design} type="button" className={String(editing.card.template)===String(design)?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:String(design)}}))}><img src={`/images/Custom%20Cards/Custom%20Cards%20Design ${design}.svg`} alt={`Design ${design}`}/></button>)}<button type="button" className={editing.card.template==='blank'?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:'blank'}}))}><span style={{background:editing.card.customColor}}/>Custom</button></div></div>
    {editing.card.template==='blank'&&<label className="fld">Custom color<input type="color" value={editing.card.customColor||'#4f46e5'} onChange={e=>setEditing(v=>({...v,card:{...v.card,customColor:e.target.value}}))}/></label>}
    <div className="col"><b>Accent color</b><div className="react-color-row">{COLORS.map(color=><button key={color} type="button" aria-label={color} style={{background:color}} className={editing.card.color===color?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,color}}))}/>)}</div></div>
    <button className="btn" type="button" onClick={save}>Save card</button><button className="btn g" type="button" onClick={()=>setEditing(null)}>Cancel</button>
