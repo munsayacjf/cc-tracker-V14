@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Upload, ShieldCheck, LogOut, ClipboardCheck } from 'lucide-react';
 import { useTracker } from '../context/TrackerProvider.jsx';
 import { formatPHP, parseDate, statementFor, upcomingPayments } from '../services/trackerModel.js';
