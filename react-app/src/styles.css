@@ -133,3 +133,14 @@ button{cursor:pointer}
 .recon-item input{width:19px;height:19px;accent-color:#0878f9}
 .recon-item span{display:flex;flex-direction:column;gap:3px}
 .recon-item small{font-size:11px;color:#888}
+
+
+/* Purchase and installment entry */
+.add-purchase-page{gap:16px}
+.add-card-options{display:flex;flex-wrap:wrap;gap:8px}
+.add-card-options button{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid rgba(120,120,128,.2);border-radius:999px;background:#fff;color:#555;font-size:12px}
+.add-card-options button.selected{border-color:#0878f9;background:#edf5ff;color:#0878f9}
+.add-install-toggle{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid rgba(120,120,128,.12);border-bottom:1px solid rgba(120,120,128,.12)}
+.add-install-toggle input{width:20px;height:20px;accent-color:#0878f9}
+.add-install-toggle span{display:flex;flex-direction:column;gap:3px}
+.add-install-toggle small{font-size:11px;color:#888}
