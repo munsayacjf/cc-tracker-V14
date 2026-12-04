@@ -249,11 +249,11 @@ export function TrackerProvider({ children }) {
     return true;
   }, [loadAccount]);
 
-  const startPairing = useCallback(async onStatus => {
+  const startPairing = useCallback(async (onStatus, signal) => {
     if (!userRef.current || !keyRef.current) throw new Error('Unlock your encrypted tracker before pairing another device.');
     if (editVersion.current > syncedVersion.current) await saveNow();
     try {
-      const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus);
+      const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus, signal);
       keyRef.current = result.key;
       saltRef.current = result.salt;
       cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
@@ -261,6 +261,7 @@ export function TrackerProvider({ children }) {
       setNotice('');
       return result;
     } catch (error) {
+      if (error.name === 'AbortError') throw error;
       if (error.rotation) {
         keyRef.current = error.rotation.key;
         saltRef.current = error.rotation.salt;
