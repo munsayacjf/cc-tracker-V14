@@ -567,3 +567,14 @@ button{cursor:pointer}
 .trusted-device-section{width:100%;gap:12px;padding:14px 0 2px;border-top:1px solid rgba(120,120,128,.14)}
 .trusted-device-button{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:normal}
 .profile-accordion-content .trusted-device-section{padding-top:14px}
+
+/* Consistent alignment for trusted-device pairing controls */
+.pair-device-heading{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.pair-device-heading b{display:block;line-height:1.25}
+.pair-device-heading .sub{display:block;line-height:1.55}
+.pair-scan-button,.trusted-device-button,.pair-close-button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:10px!important;text-align:center!important}
+.pair-scan-button svg,.trusted-device-button svg,.pair-close-button svg{position:static!important;flex:0 0 auto}
+.pair-host-panel{width:100%;box-sizing:border-box}
+.pair-host-panel .pair-close-button{width:100%;min-height:48px}
+.trusted-device-heading{width:100%;min-width:0}
+.trusted-device-heading b,.trusted-device-heading small{display:block;line-height:1.45}
