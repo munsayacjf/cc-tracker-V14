@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Cloud, CloudOff, FileUp, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useTracker } from '../../context/TrackerProvider.jsx';
-import { decryptV14MigrationPackage } from '../../services/migrationCrypto.js';
 
 const statusCopy = {
   synced: ['Synced', 'Your encrypted tracker is up to date.'],
@@ -11,10 +10,9 @@ const statusCopy = {
   conflict: ['Sync conflict', 'A newer cloud version exists. Your local changes are preserved; syncing is paused.'],
 };
 
-function V14MigrationImport({ ready, importMigrationPayload }) {
+function V14BackupImport({ ready, previewV14Backup, importMigrationPayload }) {
   const fileRef = useRef(null);
   const [file, setFile] = useState(null);
-  const [password, setPassword] = useState('');
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,16 +22,12 @@ function V14MigrationImport({ ready, importMigrationPayload }) {
     setPreview(null);
     setError('');
     if (!selected) return;
-    if (!password) {
-      setError('Enter the temporary transfer password, then select the package again.');
-      return;
-    }
     setBusy(true);
     try {
-      const result = await decryptV14MigrationPackage(selected, password);
+      const result = await previewV14Backup(selected);
       setPreview(result);
     } catch (issue) {
-      setError(issue.message || 'Could not read this migration package.');
+      setError(issue.message || 'Could not decrypt this V14 backup.');
     } finally {
       setBusy(false);
     }
@@ -50,13 +44,12 @@ function V14MigrationImport({ ready, importMigrationPayload }) {
       counts.recurringExpenses + ' recurring expenses',
       counts.savingsGoals + ' savings goals',
     ].join(', ');
-    if (!window.confirm('Replace the current React tracker with the V14 data?\n\n' + summary + '\n\nThis will sync the imported data to the signed-in encrypted account. Your V14 data will not be changed.')) return;
+    if (!window.confirm('Replace the current React tracker with the V14 backup?\n\n' + summary + '\n\nThe imported data will sync to your existing encrypted account. Your original V14 data will not be changed.')) return;
     setBusy(true);
     try {
       importMigrationPayload(preview.data);
       setPreview(null);
       setFile(null);
-      setPassword('');
       if (fileRef.current) fileRef.current.value = '';
       setError('');
     } catch (issue) {
@@ -67,23 +60,20 @@ function V14MigrationImport({ ready, importMigrationPayload }) {
   };
 
   return <section className="v14-migration-panel">
-    <div className="v14-migration-heading"><span className="v14-migration-icon"><FileUp size={18}/></span><div><b>Bring your V14 tracker into React</b><p>Import your existing cards and financial history using a temporary password-protected package.</p></div></div>
-    {!ready && <p className="v14-migration-help">Sign in and securely connect this device to your existing tracker before importing. No data will be uploaded until you confirm the import.</p>}
-    <label className="fld">Temporary transfer password<input type="password" autoComplete="off" value={password} onChange={event=>{setPassword(event.target.value);setPreview(null);setError('');}} placeholder="Password created in V14" disabled={!ready||busy}/></label>
+    <div className="v14-migration-heading"><span className="v14-migration-icon"><FileUp size={18}/></span><div><b>Import your V14 tracker</b><p>Use the regular encrypted backup from your original V14 account. No new export format or transfer password is needed.</p></div></div>
+    {!ready && <p className="v14-migration-help">First sign in to the same Google account and pair this React device with V14 using the trusted-device QR flow. The existing encryption key is required to decrypt your backup.</p>}
     <input ref={fileRef} className="v14-migration-file" type="file" accept="application/json,.json" disabled={!ready||busy} onChange={event=>inspect(event.target.files?.[0]||null)}/>
-    <button className="btn g" type="button" disabled={!ready||busy||!password} onClick={()=>fileRef.current?.click()}>{busy?'Processing…':'Choose V14 migration package'}</button>
+    <button className="btn g" type="button" disabled={!ready||busy} onClick={()=>fileRef.current?.click()}>{busy?'Decrypting…':'Choose V14 encrypted backup'}</button>
     {error&&<p className="v14-migration-error" role="alert">{error}</p>}
-    {preview&&<div className="v14-migration-preview"><div className="v14-migration-preview-title"><ShieldCheck size={17}/><b>Package decrypted successfully</b></div><small>{file?.name}{preview.exportedAt?' · Exported '+new Date(preview.exportedAt).toLocaleString():''}</small><div className="v14-migration-counts">{Object.entries({Cards:preview.counts.cards,Purchases:preview.counts.purchases,'Unpaid purchases':preview.counts.unpaidPurchases,Installments:preview.counts.installments,Reconciliations:preview.counts.reconciliations,'Recurring expenses':preview.counts.recurringExpenses,'Savings goals':preview.counts.savingsGoals}).map(([label,value])=><span key={label}><b>{value}</b><small>{label}</small></span>)}</div><p>This replaces the current React tracker and syncs the imported data to your existing encrypted account. Your original V14 data remains unchanged.</p><button className="btn" type="button" disabled={busy||!ready} onClick={confirmImport}>Import and sync to my account</button></div>}
-    <small className="v14-migration-footnote">The package is decrypted locally in this browser. The temporary password is not saved or sent to the server.</small>
+    {preview&&<div className="v14-migration-preview"><div className="v14-migration-preview-title"><ShieldCheck size={17}/><b>V14 backup decrypted successfully</b></div><small>{file?.name}{preview.exportedAt?' · Exported '+new Date(preview.exportedAt).toLocaleString():''}</small><div className="v14-migration-counts">{Object.entries({Cards:preview.counts.cards,Purchases:preview.counts.purchases,'Unpaid purchases':preview.counts.unpaidPurchases,Installments:preview.counts.installments,Reconciliations:preview.counts.reconciliations,'Recurring expenses':preview.counts.recurringExpenses,'Savings goals':preview.counts.savingsGoals}).map(([label,value])=><span key={label}><b>{value}</b><small>{label}</small></span>)}</div><p>This replaces the current React tracker and syncs the imported data to your existing encrypted account. Your V14 data and backup remain unchanged.</p><button className="btn" type="button" disabled={busy||!ready} onClick={confirmImport}>Import and sync to my account</button></div>}
+    <small className="v14-migration-footnote">The backup is decrypted locally using your paired device key. Its contents and encryption key are not sent to a third-party service.</small>
   </section>;
 }
 
 export default function TrackerDataNotice() {
-  const { syncStatus, notice, requiresPairing, authStatus, user, importMigrationPayload } = useTracker();
-  if (requiresPairing || authStatus === 'pairing-required') {
-    return <><section className="tracker-data-notice" role="alert"><b>Connect this device securely</b><p>{notice || 'This device does not have the existing V14 encryption key. No cloud data was changed.'}</p><small>Use the original trusted device to pair this browser. Do not reset the tracker or create a new account.</small></section><V14MigrationImport ready={false} importMigrationPayload={importMigrationPayload}/></>;
-  }
+  const { syncStatus, notice, requiresPairing, authStatus, user, previewV14Backup, importMigrationPayload } = useTracker();
+  const ready = !!user && authStatus === 'authenticated' && !requiresPairing;
   const [title, description] = statusCopy[syncStatus] || statusCopy.synced;
   const Icon = syncStatus === 'synced' ? CheckCircle2 : syncStatus === 'offline' ? CloudOff : syncStatus === 'error' || syncStatus === 'conflict' ? AlertCircle : RefreshCw;
-  return <><section className={'tracker-data-notice sync-'+syncStatus} role="status"><Icon size={18}/><div><b>{title}</b><p>{notice || description}</p></div><Cloud size={17} aria-hidden="true"/></section><V14MigrationImport ready={!!user&&authStatus==='authenticated'} importMigrationPayload={importMigrationPayload}/></>;
+  return <><section className={'tracker-data-notice sync-'+syncStatus} role={requiresPairing?'alert':'status'}>{requiresPairing?<AlertCircle size={18}/>:<Icon size={18}/>}<div><b>{requiresPairing?'Connect this device securely':title}</b><p>{notice || (requiresPairing?'This device needs the encryption key from your original V14 device.':description)}</p></div><Cloud size={17} aria-hidden="true"/></section><V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/></>;
 }
