@@ -144,3 +144,9 @@ button{cursor:pointer}
 .add-install-toggle input{width:20px;height:20px;accent-color:#0878f9}
 .add-install-toggle span{display:flex;flex-direction:column;gap:3px}
 .add-install-toggle small{font-size:11px;color:#888}
+
+.pair-host-panel{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border:1px solid rgba(120,120,128,.16);border-radius:16px;background:#fff;text-align:center}
+.pair-host-qr{display:flex;justify-content:center;align-items:center;min-width:234px;min-height:234px;padding:12px;border-radius:12px;background:#fff}
+.pair-host-panel p{margin:0;color:#2674c9;font-size:13px;line-height:1.45}
+.pair-host-panel small{max-width:320px;color:#888;font-size:11px;line-height:1.5}
+.payment-installment{padding:12px 0;border-bottom:1px solid rgba(120,120,128,.12)}
