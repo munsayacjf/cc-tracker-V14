@@ -42,8 +42,9 @@ export const addMonthsClamped = (date,months,day=date.getDate()) => {
  return new Date(first.getFullYear(),first.getMonth(),Math.min(day,new Date(first.getFullYear(),first.getMonth()+1,0).getDate()));
 };
 export const statementFor = (card,date) => {
- let statement=new Date(date.getFullYear(),date.getMonth(),Math.min(Number(card.cut),new Date(date.getFullYear(),date.getMonth()+1,0).getDate()));
- if(statement<date)statement=addMonthsClamped(date,1,Number(card.cut));
+ const day=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+ let statement=new Date(day.getFullYear(),day.getMonth(),Math.min(Number(card.cut),new Date(day.getFullYear(),day.getMonth()+1,0).getDate()));
+ if(statement<day)statement=addMonthsClamped(day,1,Number(card.cut));
  const due=addMonthsClamped(statement,Number(card.due)>Number(card.cut)?0:1,Number(card.due));
  return {statement,due};
 };
