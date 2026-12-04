@@ -22,18 +22,19 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-background flex min-h-screen items-center justify-center p-4 sm:p-8">
-      <section className="login-card grid w-full max-w-[1040px] overflow-hidden rounded-[30px]">
+    <main className="login-page">
+      <section className="login-layout" aria-label="Sign in to Card Calendar">
         <LoginHero />
-        <div className="login-content flex flex-col justify-center px-7 py-10 sm:px-12 lg:px-16">
+        <div className="login-content">
           <LoginIntro />
-          <GoogleSignInButton busy={busy} disabled={!ready} onClick={handleGoogleSignIn} />
+          <div className="login-actions">
+            <GoogleSignInButton busy={busy} disabled={!ready} onClick={handleGoogleSignIn} />
+          </div>
           {!ready && <p className="login-warning" role="status">Supabase is not configured. Check the environment variables in react-app/.env.</p>}
           {error && <p className="login-error" role="alert">{error}</p>}
           <LoginLegalFooter />
         </div>
       </section>
-      <p className="login-copyright">CARD CALENDAR <span>·</span> YOUR CARDS, IN ONE PLACE</p>
     </main>
   );
 }
