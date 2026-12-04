@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Cloud, CloudOff, FileUp, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, CloudOff, FileUp, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useTracker } from '../../context/TrackerProvider.jsx';
 
 const statusCopy = {
@@ -59,7 +59,7 @@ function V14BackupImport({ ready, previewV14Backup, importMigrationPayload }) {
     }
   };
 
-  return <details className="v14-migration-panel"><summary>Optional: Restore from a V14 encrypted backup</summary><div className="v14-migration-panel-content">
+  return <details className="v14-migration-panel"><summary><span>Optional: Restore from a V14 encrypted backup</span><ChevronDown className="v14-migration-chevron" size={18} aria-hidden="true"/></summary><div className="v14-migration-panel-content">
     <div className="v14-migration-heading"><span className="v14-migration-icon"><FileUp size={18}/></span><div><b>Import your V14 tracker</b><p>Use the regular encrypted backup from your original V14 account. No new export format or transfer password is needed.</p></div></div>
     {!ready && <p className="v14-migration-help">First sign in to the same Google account and pair this React device with V14 using the trusted-device QR flow. The existing encryption key is required to decrypt your backup.</p>}
     <input ref={fileRef} className="v14-migration-file" type="file" accept="application/json,.json" disabled={!ready||busy} onChange={event=>inspect(event.target.files?.[0]||null)}/>
