@@ -26,7 +26,7 @@ export function loadQrScannerLibrary() {
     document.head.appendChild(script);
   });
 }
-export async function pairThisDevice(userId, rawCode, onStatus = () => {}) {
+export async function pairThisDevice(userId, rawCode, onStatus = () => {}, signal = null) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const code = String(rawCode || '').trim().toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(code)) throw new Error('This is not a valid V14 pairing QR code.');
