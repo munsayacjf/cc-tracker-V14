@@ -5,7 +5,7 @@ import { useTracker } from '../../context/TrackerProvider.jsx';
 const items=[
  {to:'/dashboard',label:'Home',Icon:CalendarDays},
  {to:'/analytics',label:'Analytics',Icon:BarChart3},
- {to:'/dashboard',label:'Add',Icon:Plus,primary:true},
+ {to:'/add',label:'Add',Icon:Plus,primary:true},
  {to:'/cards',label:'Cards',Icon:CreditCard},
  {to:'/profile',label:'Profile',Icon:UserRound},
 ];
