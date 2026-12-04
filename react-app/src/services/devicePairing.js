@@ -44,7 +44,9 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}) {
 
   onStatus('Waiting for approval on your trusted V14 device…');
   for (let attempt = 0; attempt < 180; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('Pairing cancelled.', 'AbortError');
     await sleep(3000);
+    if (signal?.aborted) throw new DOMException('Pairing cancelled.', 'AbortError');
     const { data: pair, error } = await supabase.from('cc_device_pairings').select('*')
       .eq('pair_code', code).eq('user_id', userId).maybeSingle();
     if (error) throw error;
@@ -125,7 +127,7 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
   }
 }
 
-export async function startDevicePairing(userId, currentKey, payload, onStatus = () => {}) {
+export async function startDevicePairing(userId, currentKey, payload, onStatus = () => {}, signal) {
   const code = Array.from(randomBytes(16), byte => byte.toString(16).padStart(2, '0')).join('');
   onStatus({ code, message: 'Show this QR code on your trusted device. Waiting for another device to scan…' });
   for (let attempt = 0; attempt < 180; attempt += 1) {
