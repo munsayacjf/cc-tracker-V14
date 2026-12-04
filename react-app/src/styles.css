@@ -646,3 +646,19 @@ button{cursor:pointer}
 .payment-installment-chevron{color:#1c1c1e;stroke:currentColor;stroke-width:2;flex:0 0 auto;transition:transform .18s ease}
 .payment-installment-chevron.is-open{transform:rotate(180deg)}
 @media(max-width:380px){.react-card-actions{gap:8px}.react-card-actions .btn{gap:6px;padding-inline:7px;font-size:12px}.react-card-actions .btn svg{width:17px;height:17px}}
+
+
+/* Profile backup controls: keep icon and label aligned as one centered action */
+.profile-accordion-content>.profile-backup-action{
+ display:flex;align-items:center;justify-content:center;gap:10px;
+ width:100%;min-height:54px;padding:14px 18px;text-align:center;
+}
+.profile-accordion-content>.profile-backup-action svg{display:block;flex:0 0 17px;margin:0}
+.v14-migration-panel{display:block;margin:8px 0 0;padding:0;overflow:hidden;border:1px solid rgba(120,120,128,.18);border-radius:18px;background:rgba(255,255,255,.72);box-shadow:none}
+.v14-migration-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:16px 18px;list-style:none;cursor:pointer;font-size:13px;font-weight:650;line-height:1.35}
+.v14-migration-panel>summary::-webkit-details-marker{display:none}
+.v14-migration-chevron{flex:0 0 auto;color:#858894;transition:transform .2s ease}
+.v14-migration-panel[open]>summary{border-bottom:1px solid rgba(120,120,128,.14)}
+.v14-migration-panel[open]>summary .v14-migration-chevron{transform:rotate(180deg)}
+.v14-migration-panel-content{display:flex;flex-direction:column;gap:12px;padding:16px}
+.v14-migration-panel-content>.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px}
