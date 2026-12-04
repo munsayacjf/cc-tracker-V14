@@ -28,7 +28,7 @@ export default function PaymentsPage(){
    {(data.inst||[]).filter(plan=>data.cards.some(card=>card.id===plan.card)).map(plan=>{const card=data.cards.find(item=>item.id===plan.card),months=installmentSchedule(plan),paid=(plan.paidMonths||[]).filter(Boolean).length,term=Math.max(1,Number(plan.term)||1),open=!!openInstallments[plan.id];return <article className="payment-installment" key={plan.id}>
     <button type="button" className="payment-installment-toggle" aria-expanded={open} onClick={()=>setOpenInstallments(value=>({...value,[plan.id]:!value[plan.id]}))}>
      <span className="payment-installment-heading-copy"><b>{plan.note||'Installment plan'}</b><small>{card.name} · {paid}/{plan.term} paid</small></span>
-     <span className="payment-installment-amount">{formatPHP(installmentMonthlyAmount(plan))}/mo</span><ChevronDown className={'payment-installment-chevron '+(open?'is-open':'')} size={16} aria-hidden="true'/>
+     <span className="payment-installment-amount">{formatPHP(installmentMonthlyAmount(plan))}/mo</span><ChevronDown className={'payment-installment-chevron '+(open?'is-open':'')} size={16} aria-hidden="true"/>
     </button>
     {open ? (
      <div className="payment-installment-content">
