@@ -121,3 +121,15 @@ button{cursor:pointer}
 .analytics-installment-toggle>span:last-child{text-align:right}
 .analytics-installment-toggle small{font-size:11px;color:#888}
 .analytics-installment-month{display:flex;align-items:center;justify-content:space-between;padding:7px 0;font-size:12px}
+
+
+/* Profile and reconciliation */
+.profile-page{gap:16px}
+.profile-page .av{width:48px;height:48px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#eaf3ff;color:#0878f9;font-size:20px;font-weight:700}
+.profile-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(120,120,128,.12)}
+.profile-history-row span{display:flex;flex-direction:column;gap:4px}
+.profile-history-row small{font-size:11px;color:#888}
+.recon-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(120,120,128,.1)}
+.recon-item input{width:19px;height:19px;accent-color:#0878f9}
+.recon-item span{display:flex;flex-direction:column;gap:3px}
+.recon-item small{font-size:11px;color:#888}
