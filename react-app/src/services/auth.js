@@ -11,7 +11,7 @@ export const supabase = supabaseUrl && supabaseAnonKey
 
 export async function signInWithGoogle() {
   if (!supabase) throw new Error('Supabase is not configured. Check your react-app/.env file.');
-  const redirectTo = new URL('/dashboard', window.location.origin);
+  const redirectTo = new URL(import.meta.env.BASE_URL + 'dashboard', window.location.origin);
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
