@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './components/layout/AppShell.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import CardsPage from './pages/CardsPage.jsx';
 import './theme.css';
 
 function PlaceholderPage({ title }) {
@@ -21,7 +22,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/analytics" element={<PlaceholderPage title="Analytics" />} />
-        <Route path="/cards" element={<PlaceholderPage title="Cards" />} />
+        <Route path="/cards" element={<CardsPage />} />
         <Route path="/profile" element={<PlaceholderPage title="Profile" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
