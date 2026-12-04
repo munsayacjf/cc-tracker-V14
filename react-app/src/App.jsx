@@ -6,6 +6,7 @@ import CardsPage from './pages/CardsPage.jsx';
 import AnalyticsPage from './pages/AnalyticsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import AddPurchasePage from './pages/AddPurchasePage.jsx';
+import PaymentsPage from './pages/PaymentsPage.jsx';
 import './theme.css';
 
 function PlaceholderPage({ title }) {
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/cards" element={<CardsPage />} />
         <Route path="/add" element={<AddPurchasePage />} />
+        <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
