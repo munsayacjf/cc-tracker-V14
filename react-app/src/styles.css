@@ -414,3 +414,16 @@ button{cursor:pointer}
 .dashboard-calendar .calendar-month-slider .month-title{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;min-height:52px;padding:0 22px;border:0;border-radius:20px;background:rgba(120,125,140,.10);font-size:clamp(20px,4.5vw,28px);font-weight:750;letter-spacing:-.035em;white-space:nowrap;cursor:default}
 .dashboard-calendar .calendar-month-slider .ib{width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(25,30,45,.06);display:grid;place-items:center}
 .dashboard-calendar .calendar-month-slider .ib:active{transform:scale(.96)}
+
+/* Calendar month selector stays centered; click opens the month/year filter */
+.dashboard-calendar .calendar-month-slider{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;justify-items:center;gap:10px;width:100%;margin:0 0 2px}
+.dashboard-calendar .calendar-month-slider .month-title{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;min-height:52px;padding:0 22px;border:0;border-radius:20px;background:rgba(120,125,140,.10);font-size:clamp(20px,4.5vw,28px);font-weight:750;letter-spacing:-.035em;white-space:nowrap;cursor:pointer}
+.dashboard-calendar .calendar-month-slider .ib{width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(25,30,45,.06);display:grid;place-items:center}
+.dashboard-calendar .calendar-month-picker{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid rgba(120,125,140,.12);border-radius:20px;background:rgba(255,255,255,.72);box-shadow:0 8px 24px rgba(25,30,45,.06)}
+.dashboard-calendar .calendar-picker-year{display:flex;align-items:center;justify-content:center;gap:18px}
+.dashboard-calendar .calendar-picker-year b{font-size:17px;font-weight:750}
+.dashboard-calendar .calendar-picker-year .ib{width:34px;height:34px;min-height:34px;border-radius:50%;background:rgba(120,125,140,.1)}
+.dashboard-calendar .month-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dashboard-calendar .month-tile{min-height:40px;border:1px solid rgba(120,125,140,.12);border-radius:12px;background:rgba(120,125,140,.08);font-size:13px;font-weight:650}
+.dashboard-calendar .month-tile.on{background:#17181d;color:#fff;border-color:#17181d}
+.dashboard-calendar .calendar-grid{touch-action:pan-y;user-select:none;-webkit-user-select:none}
