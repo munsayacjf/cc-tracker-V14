@@ -39,6 +39,7 @@ body::before {
 .app {
   width:100%;
   max-width:520px;
+  min-height:100vh;
   display:flex;
   flex-direction:column;
   gap:16px;
@@ -2915,6 +2916,7 @@ body { display:flex; justify-content:center; }
 #root { display:flex; justify-content:center; }
 .app {
   width:min(100%,520px);
+  min-height:100%;
   max-width:520px;
   min-width:0;
   margin-inline:auto;
