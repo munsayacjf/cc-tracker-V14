@@ -110,3 +110,15 @@ export function calendarEvents(data,month) {
  return events;
 }
 export const formatPHP = value => '₱'+Number(value||0).toLocaleString('en-PH',{maximumFractionDigits:2});
+
+export function upcomingPaymentsForMonth(entries, offset=0, fromDate=new Date()) {
+ const start=new Date(fromDate.getFullYear(),fromDate.getMonth()+offset,1);
+ const end=new Date(fromDate.getFullYear(),fromDate.getMonth()+offset+1,1);
+ return entries.filter(item=>item.dueDate>=start&&item.dueDate<end);
+}
+export function upcomingPaymentsTotal(data, fromDate=new Date()) {
+ return upcomingPaymentsForMonth(upcomingPayments(data,fromDate),0,fromDate).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+}
+export function upcomingPaymentsCurrentMonthCount(data, fromDate=new Date()) {
+ return new Set(upcomingPaymentsForMonth(upcomingPayments(data,fromDate),0,fromDate).map(item=>item.card.id)).size;
+}
