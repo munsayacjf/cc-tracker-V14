@@ -4,6 +4,7 @@ import { useTracker } from '../context/TrackerProvider.jsx';
 import { formatPHP, parseDate, statementFor, upcomingPayments } from '../services/trackerModel.js';
 import PairAnotherDevice from '../components/profile/PairAnotherDevice.jsx';
 import PairThisDevice from '../components/profile/PairThisDevice.jsx';
+import TrackerDataNotice from '../components/dashboard/TrackerDataNotice.jsx';
 
 export default function ProfilePage(){
  const {data,updateData,user,exportBackup,restoreBackup,signOut}=useTracker();
@@ -34,6 +35,7 @@ export default function ProfilePage(){
  const restore=async file=>{if(!file)return;const confirmed=window.confirm('Restore this backup? Your current tracker data will be replaced.');if(!confirmed){if(input.current)input.current.value='';return;}setBusy(true);setMessage('Decrypting and validating backup…');try{const result=await restoreBackup(file);setName(result.name||'');setMessage('Backup restored: '+result.cards.length+' cards, '+result.buys.length+' active purchases and '+result.inst.length+' installment plans.');}catch(error){setMessage(error.message||'Backup restore failed.');}finally{setBusy(false);if(input.current)input.current.value='';}};
  return <main className="app profile-page">
   <header className="head"><div className="col" style={{gap:4}}><h1>Profile</h1><span className="sub">Your account, data and recovery tools</span></div></header>
+  <TrackerDataNotice/>
   <section className="glass pad col"><div className="row" style={{alignItems:'center',gap:12}}><div className="av">{(name||user?.email||'A').trim().charAt(0).toUpperCase()}</div><div className="col" style={{gap:3,minWidth:0}}><b>{user?.email||'Signed in'}</b><span className="sub">Google account · Encrypted cloud tracker</span></div><ShieldCheck size={22} color="#27945a"/></div>
    <label className="fld">Display name<input value={name} onChange={e=>setName(e.target.value)} onBlur={saveName} placeholder="Your name"/></label>
    <button className="btn g" type="button" onClick={saveName}>Save profile name</button>
