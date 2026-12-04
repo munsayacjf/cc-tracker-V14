@@ -1,15 +1,15 @@
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
-import { useState } from 'react';
+import DashboardHeader from '../components/dashboard/DashboardHeader.jsx';
+import MonthlyOverview from '../components/dashboard/MonthlyOverview.jsx';
+import UpcomingPayments from '../components/dashboard/UpcomingPayments.jsx';
+import StatementCyclePurchases from '../components/dashboard/StatementCyclePurchases.jsx';
+import CalendarSection from '../components/dashboard/CalendarSection.jsx';
 
-export default function DashboardPage() {
-  const [paymentsOpen, setPaymentsOpen] = useState(false);
-  const [statementOpen, setStatementOpen] = useState(false);
-  return <div className="space-y-5">
-    <header className="flex items-center justify-between px-1"><div><p className="text-sm text-muted">Good day,</p><h1 className="text-2xl font-bold tracking-tight">Your dashboard</h1></div><span className="sync-pill">✓ Synced</span></header>
-    <div className="search-shell flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm text-muted"><Search size={18}/><span>Search cards, transactions, or page</span></div>
-    <section className="overview-panel rounded-[28px] p-6 text-white shadow-xl"><p className="text-xs text-white/65">Monthly overview</p><p className="mt-4 text-sm text-white/70">Due this month</p><p className="mt-1 text-4xl font-bold tracking-tight">₱—</p><p className="mt-2 text-xs text-white/65">Connect your existing tracker data to display live totals.</p><div className="mt-6 border-t border-white/15 pt-4"><p className="font-semibold">Manage bills</p><p className="text-xs text-white/60">View statements and mark purchases paid</p></div></section>
-    <section className="surface-card rounded-[26px] p-5"><button className="flex w-full items-center justify-between text-left" onClick={() => setPaymentsOpen(v => !v)} aria-expanded={paymentsOpen}><span className="font-semibold">Upcoming Payments</span>{paymentsOpen ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}</button><p className="mt-2 text-xs text-muted">Next payment · Connect your existing card data</p>{paymentsOpen && <p className="mt-4 border-t pt-4 text-sm text-muted">Payment breakdown will be migrated from V14.</p>}</section>
-    <section className="surface-card rounded-[26px] p-5"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Statement Cycle Purchases</h2><p className="mt-1 text-xs text-muted">All cards · Current billing cycles</p></div><strong className="text-lg">₱—</strong></div><button className="mt-4 flex w-full items-center justify-between border-t pt-3 text-left text-xs font-medium text-muted" onClick={() => setStatementOpen(v => !v)} aria-expanded={statementOpen}>View statement breakdown{statementOpen ? <ChevronDown size={16}/> : <ChevronRight size={16}/>}</button>{statementOpen && <p className="mt-3 text-sm text-muted">Purchase breakdown will be migrated from V14.</p>}</section>
-    <section className="surface-card rounded-[26px] p-5"><div className="flex items-center justify-between"><h2 className="font-semibold">Calendar</h2><span className="text-sm text-muted">Current month</span></div><p className="mt-3 text-sm text-muted">Calendar interactions and billing calculations will be migrated from V14.</p></section>
-  </div>;
+export default function DashboardPage(){
+ return <main className="app">
+  <DashboardHeader />
+  <MonthlyOverview />
+  <UpcomingPayments />
+  <StatementCyclePurchases />
+  <CalendarSection />
+ </main>;
 }
