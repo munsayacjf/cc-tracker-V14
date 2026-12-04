@@ -3,7 +3,7 @@ import { CalendarDays, BarChart3, CreditCard, Plus, UserRound } from 'lucide-rea
 import { useTracker } from '../../context/TrackerProvider.jsx';
 
 const items=[
- {to:'/dashboard',label:'Home',Icon:CalendarDays},
+ {to:'/dashboard',label:'Calendar',Icon:CalendarDays},
  {to:'/analytics',label:'Analytics',Icon:BarChart3},
  {to:'/add',label:'Add',Icon:Plus,primary:true},
  {to:'/cards',label:'Cards',Icon:CreditCard},
