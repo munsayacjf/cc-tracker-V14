@@ -102,7 +102,7 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
   if (!await rememberDeviceKey(userId, newLocalKey)) throw new Error('Could not save the new shared encryption key.');
   let cloudRotated = false;
   try {
-    await saveTrackerRecord(userId, envelope);
+    const written = await saveTrackerRecord(userId, envelope);
     cloudRotated = true;
     const { error: pairError } = await supabase.from('cc_device_pairings').update({
       source_public_key: bytesToBase64(new Uint8Array(sourcePublic)),
@@ -111,7 +111,7 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
     }).eq('pair_code', pairCode).eq('user_id', userId).is('completed_at', null);
     if (pairError) throw pairError;
     await forgetDeviceKey(backupId);
-    return { key: newLocalKey, salt };
+    return { key: newLocalKey, salt, updatedAt: written?.updated_at || null };
   } catch (error) {
     if (!cloudRotated) await rememberDeviceKey(userId, currentKey);
     throw error;
