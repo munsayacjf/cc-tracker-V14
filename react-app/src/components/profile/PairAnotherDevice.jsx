@@ -17,7 +17,7 @@ export default function PairAnotherDevice(){
   catch(error){setMessage(error.message||'Pairing could not be completed.');}
   finally{setBusy(false);setCode('');}
  };
- return <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><span><b>Trusted devices</b><small className="sub">Securely connect another browser or phone.</small></span><button className="btn g" onClick={()=>open?setOpen(false):begin()} disabled={busy}>{busy?'Waiting…':'Pair another device'}</button></div>
+ return <section className="trusted-device-section col"><div className="col" style={{gap:5}}><b>Trusted devices</b><small className="sub">Securely connect another browser or phone.</small></div><button className="btn g trusted-device-button" onClick={()=>open?setOpen(false):begin()} disabled={busy}>{busy?'Waiting…':'Pair another device (show QR)'}</button>
   {open&&<div className="pair-host-panel"><div className="pair-host-qr" ref={qrRef}/><p role="status">{message}</p><small>Open V15 on the new device, sign in with the same Google account, then scan this one-time QR code. The existing cloud key will be securely shared with the new device.</small><button className="btn g" onClick={()=>{setOpen(false);setCode('');setMessage('');}} disabled={busy}>Close</button></div>}
  </section>;
 }
