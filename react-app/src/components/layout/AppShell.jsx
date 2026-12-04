@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { Navigate, NavLink, Outlet } from 'react-router-dom';
 import { CalendarDays, BarChart3, CreditCard, Plus, UserRound } from 'lucide-react';
+import { useTracker } from '../../context/TrackerProvider.jsx';
 
 const items=[
  {to:'/dashboard',label:'Home',Icon:CalendarDays},
@@ -9,6 +10,9 @@ const items=[
  {to:'/profile',label:'Profile',Icon:UserRound},
 ];
 export default function AppShell(){
+ const {authStatus}=useTracker();
+ if(authStatus==='checking'||authStatus==='loading')return <main className="app"><p role="status">Opening your encrypted tracker…</p></main>;
+ if(authStatus!=='authenticated')return <Navigate to="/" replace />;
  return <>
   <Outlet />
   <nav className="tabs glass" aria-label="Main navigation">
