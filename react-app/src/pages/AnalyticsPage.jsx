@@ -8,11 +8,10 @@ export default function AnalyticsPage(){
  const [month,setMonth]=useState(toISODate(new Date()).slice(0,7));
  const [section,setSection]=useState('overview');
  const [expanded,setExpanded]=useState({});
- const [editingGoal,setEditingGoal]=useState(false);
- const [goalName,setGoalName]=useState('');const [goalTarget,setGoalTarget]=useState('');
- const [goalCurrent,setGoalCurrent]=useState('');
- const [editingRecurring,setEditingRecurring]=useState(false);
- const [recurringName,setRecurringName]=useState('');const [recurringAmount,setRecurringAmount]=useState('');
+ const [goalForm,setGoalForm]=useState(null);
+ const [recurringForm,setRecurringForm]=useState(null);
+ const [income,setIncome]=useState(String(data.monthlyIncome||''));
+ const [forecastMonths,setForecastMonths]=useState(3);
  const calculations=useMemo(()=>{
   const [year,monthNumber]=month.split('-').map(Number),monthIndex=monthNumber-1;
   const prevKey=toISODate(new Date(year,monthIndex-1,1)).slice(0,7);
