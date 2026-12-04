@@ -70,10 +70,10 @@ function V14BackupImport({ ready, previewV14Backup, importMigrationPayload }) {
   </div></details>;
 }
 
-export default function TrackerDataNotice() {
+export default function TrackerDataNotice({ statusOnly = false, restoreOnly = false } = {}) {
   const { syncStatus, notice, requiresPairing, authStatus, user, previewV14Backup, importMigrationPayload } = useTracker();
   const ready = !!user && authStatus === 'authenticated' && !requiresPairing;
   const [title, description] = statusCopy[syncStatus] || statusCopy.synced;
   const Icon = syncStatus === 'synced' ? CheckCircle2 : syncStatus === 'offline' ? CloudOff : syncStatus === 'error' || syncStatus === 'conflict' ? AlertCircle : RefreshCw;
-  return <><section className={'tracker-data-notice sync-'+syncStatus} role={requiresPairing?'alert':'status'}>{requiresPairing?<AlertCircle size={18}/>:<Icon size={18}/>}<div><b>{requiresPairing?'Connect this device securely':title}</b><p>{notice || (requiresPairing?'This device needs the encryption key from your original V14 device.':description)}</p></div><Cloud size={17} aria-hidden="true"/></section><V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/></>;
+  const status = <div className={'tracker-sync-chip sync-'+syncStatus} role={requiresPairing?'alert':'status'}>{requiresPairing?<AlertCircle size={14}/>:<Icon size={14}/>}<span>{requiresPairing?'Connect this device securely':title}</span></div>;\n  if (statusOnly) return status;\n  if (restoreOnly) return <V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/>;\n  return <>{status}<V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/></>;
 }
