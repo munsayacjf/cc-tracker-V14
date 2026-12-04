@@ -1,0 +1,145 @@
+export const DEFAULT_CATEGORIES = ['Food & Dining','Shopping','Transportation','Bills & Utilities','Electronics','Health','Lifestyle','Travel','Installment','Others'];
+export const DEFAULT_CARDS = [
+ {id:'rcbc',name:'RCBC CC',cut:3,due:1,color:'#007aff',note:''},
+ {id:'maya',name:'Maya Black CC',cut:16,due:7,color:'#34c759',note:''},
+ {id:'mari',name:'MariBank CC',cut:15,due:7,color:'#af52de',note:''},
+ {id:'ub',name:'UnionBank CC',cut:7,due:23,color:'#ff9500',note:'Cutoff around 6th–7th, not yet verified'},
+ {id:'spay',name:'Shopee SPayLater',cut:24,due:5,color:'#ff3b30',note:'Billing cycle 25th–24th'},
+];
+export const emptyTracker = () => ({
+ cards: [], buys:[], inst:[], archiveBuys:[], archiveInst:[],
+ reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[],
+ recurringExpenses:[], savingsGoals:[], monthlyIncome:0, name:'',
+});
+export function normalizeTracker(data={}) {
+ const buys=Array.isArray(data.buys)?data.buys:[];
+ const archiveBuys=Array.isArray(data.archiveBuys)?[...data.archiveBuys]:[];
+ const archivedIds=new Set(archiveBuys.map(item=>item.id));
+ const legacyPaid=buys.filter(item=>item.paid).map(item=>({...item,archivedAt:item.archivedAt||item.paidAt||new Date().toISOString()}));
+ archiveBuys.push(...legacyPaid.filter(item=>!archivedIds.has(item.id)));
+ return {
+  cards:Array.isArray(data.cards)?data.cards.map(card=>({...card,template:card.template||'7',customColor:card.customColor||null,cardholder:card.cardholder||''})):[],
+  buys:buys.filter(item=>!item.paid),inst:Array.isArray(data.inst)?data.inst:[],archiveBuys,
+  archiveInst:Array.isArray(data.archiveInst)?data.archiveInst:[],
+  reconciliations:Array.isArray(data.reconciliations)?data.reconciliations:[],
+  categories:Array.isArray(data.categories)?data.categories:DEFAULT_CATEGORIES,
+  customCategories:Array.isArray(data.customCategories)?data.customCategories:[],
+  recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
+  savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
+  monthlyIncome:Number(data.monthlyIncome)||0,name:data.name||'',
+ };
+}
+export const parseDate = value => {
+ if(value instanceof Date)return new Date(value.getFullYear(),value.getMonth(),value.getDate());
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const [y,m,d]=value.split('-').map(Number);const date=new Date(y,m-1,d);
+ return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?date:null;
+};
+export const toISODate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+export const monthKey = date => toISODate(new Date(date.getFullYear(),date.getMonth(),1)).slice(0,7);
+export const addMonthsClamped = (date,months,day=date.getDate()) => {
+ const first=new Date(date.getFullYear(),date.getMonth()+months,1);
+ return new Date(first.getFullYear(),first.getMonth(),Math.min(day,new Date(first.getFullYear(),first.getMonth()+1,0).getDate()));
+};
+export const statementFor = (card,date) => {
+ const day=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+ let statement=new Date(day.getFullYear(),day.getMonth(),Math.min(Number(card.cut),new Date(day.getFullYear(),day.getMonth()+1,0).getDate()));
+ if(statement<day)statement=addMonthsClamped(day,1,Number(card.cut));
+ const due=addMonthsClamped(statement,Number(card.due)>Number(card.cut)?0:1,Number(card.due));
+ return {statement,due};
+};
+export const installmentSchedule = plan => {
+ const start=parseDate(plan.date);if(!start)return [];
+ return Array.from({length:Math.max(0,Number(plan.term)||0)},(_,index)=>new Date(start.getFullYear(),start.getMonth()+index,1));
+};
+export const installmentMonthlyAmount = plan => Number(plan.monthly)||((Number(plan.totalPayable)||Number(plan.total)||0)/Math.max(1,Number(plan.term)||1));
+export const dashboardMetrics = (data,selectedMonth=new Date()) => {
+ const key=monthKey(selectedMonth),cards=data.cards||[];
+ const cardIds=new Set(cards.map(card=>card.id));
+ const purchases=(data.buys||[]).filter(item=>cardIds.has(item.card)&&item.date?.slice(0,7)===key);
+ const archived=(data.archiveBuys||[]).filter(item=>cardIds.has(item.card)&&item.date?.slice(0,7)===key);
+ const installmentPaid=(data.inst||[]).flatMap(plan=>installmentSchedule(plan).map((date,index)=>({plan,date,index})))
+  .filter(row=>row.plan.paidMonths?.[row.index]&&monthKey(row.date)===key)
+  .reduce((sum,row)=>sum+installmentMonthlyAmount(row.plan),0);
+ const purchaseTotal=[...purchases,...archived].reduce((sum,item)=>sum+(Number(item.amt)||0),0);
+ const dueTotal=upcomingPayments(data,new Date(selectedMonth.getFullYear(),selectedMonth.getMonth(),1)).filter(item=>monthKey(item.dueDate)===key).reduce((sum,item)=>sum+item.amount,0);
+ return {purchaseTotal,installmentPaid,totalSpending:purchaseTotal+installmentPaid,dueTotal,purchaseCount:purchases.length+archived.length};
+};
+export function upcomingPayments(data,fromDate=new Date(),selectedCard=null) {
+ const activePurchases=(data.buys||[]).filter(item=>!item.paid);
+ return (data.cards||[]).filter(card=>!selectedCard||card.id===selectedCard).flatMap(card=>{
+  const statement=statementFor(card,fromDate);
+  const previousCutoff=addMonthsClamped(statement.statement,-1,Number(card.cut));
+  const cycleStart=new Date(previousCutoff.getFullYear(),previousCutoff.getMonth(),previousCutoff.getDate()+1);
+  const cyclePurchases=activePurchases.filter(item=>{
+   const date=parseDate(item.date);return item.card===card.id&&date&&date>=cycleStart&&date<=statement.statement;
+  });
+  const entries=[];
+  if(cyclePurchases.length){
+   const details=cyclePurchases.map(item=>({kind:'purchase',title:item.note||'Purchase',subtitle:[item.date,item.category||'Others'].join(' · '),amount:Number(item.amt)||0,date:parseDate(item.date)}));
+   entries.push({card,amount:details.reduce((sum,item)=>sum+item.amount,0),dueDate:statement.due,purchaseCount:cyclePurchases.length,installmentCount:0,details,type:'purchase'});
+  }
+  (data.inst||[]).filter(plan=>plan.card===card.id).forEach(plan=>{
+   const schedule=installmentSchedule(plan),paid=Array.isArray(plan.paidMonths)?plan.paidMonths:[];
+   const nextIndex=schedule.findIndex((date,index)=>!paid[index]);if(nextIndex<0)return;
+   const monthly=installmentMonthlyAmount(plan);if(!(monthly>0))return;
+   const installmentDate=schedule[nextIndex];
+   const due=addMonthsClamped(installmentDate,Number(card.due)>0?0:1,Number(card.due));
+   const detail={kind:'installment',title:plan.note||'Installment plan',subtitle:installmentDate.toLocaleDateString('en-PH',{month:'short',year:'numeric'})+' · Monthly installment',amount:monthly,date:installmentDate};
+   const existing=entries.find(entry=>entry.dueDate.getTime()===due.getTime());
+   if(existing){existing.amount+=monthly;existing.installmentCount++;existing.details.push(detail);}
+   else entries.push({card,amount:monthly,dueDate:due,purchaseCount:0,installmentCount:1,details:[detail],type:'installment'});
+  });
+  return entries;
+ }).sort((a,b)=>a.dueDate-b.dueDate);
+}
+export function calendarEvents(data,month) {
+ const year=month.getFullYear(),m=month.getMonth(),events={};
+ const add=(date,event)=>{const key=toISODate(date);events[key]??=[];events[key].push(event);};
+ (data.cards||[]).forEach(card=>{
+  const cut=Number(card.cut),due=Number(card.due);
+  for(let offset=-1;offset<=1;offset++){
+   const statement=addMonthsClamped(new Date(year,m,1),offset,cut);
+   if(statement.getMonth()===m)add(statement,{type:'statement',card});
+   const dueDate=addMonthsClamped(new Date(year,m,1),offset,due);
+   if(dueDate.getMonth()===m)add(dueDate,{type:'due',card});
+  }
+ });
+ [...(data.buys||[]),...(data.archiveBuys||[])].forEach(item=>{
+  const date=parseDate(item.date);if(date&&date.getFullYear()===year&&date.getMonth()===m&&(data.cards||[]).some(card=>card.id===item.card))add(date,{type:'purchase',purchase:item,card:data.cards.find(card=>card.id===item.card)});
+ });
+ return events;
+}
+export const formatPHP = value => '₱'+Number(value||0).toLocaleString('en-PH',{maximumFractionDigits:2});
+
+export function upcomingPaymentsForMonth(entries, offset=0, fromDate=new Date()) {
+ const start=new Date(fromDate.getFullYear(),fromDate.getMonth()+offset,1);
+ const end=new Date(fromDate.getFullYear(),fromDate.getMonth()+offset+1,1);
+ return entries.filter(item=>item.dueDate>=start&&item.dueDate<end);
+}
+export function upcomingPaymentsTotal(data, fromDate=new Date(), selectedCard=null) {
+ return upcomingPaymentsForMonth(upcomingPayments(data,fromDate,selectedCard),0,fromDate).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+}
+export function upcomingPaymentsCurrentMonthCount(data, fromDate=new Date(), selectedCard=null) {
+ return new Set(upcomingPaymentsForMonth(upcomingPayments(data,fromDate,selectedCard),0,fromDate).map(item=>item.card.id)).size;
+}
+
+export function addMonthsToDate(dateString, months) {
+ const date=parseDate(dateString);if(!date)return dateString;
+ const next=new Date(date.getFullYear(),date.getMonth()+months,1);
+ return toISODate(new Date(next.getFullYear(),next.getMonth(),Math.min(date.getDate(),new Date(next.getFullYear(),next.getMonth()+1,0).getDate())));
+}
+export function recurringMonthlyAmount(item) {
+ const amount=Number(item.amount)||0;
+ if(item.frequency==='weekly')return amount*52/12;
+ if(item.frequency==='quarterly')return amount/3;
+ if(item.frequency==='yearly')return amount/12;
+ return amount;
+}
+export function recurringDueItems(data,daysAhead=30,fromDate=new Date()) {
+ const start=new Date(fromDate.getFullYear(),fromDate.getMonth(),fromDate.getDate());
+ const end=new Date(start);end.setDate(end.getDate()+daysAhead);
+ return (data.recurringExpenses||[]).filter(item=>item.active!==false&&item.nextDate)
+  .filter(item=>{const due=parseDate(item.nextDate);return due&&due>=start&&due<=end;})
+  .sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+}
