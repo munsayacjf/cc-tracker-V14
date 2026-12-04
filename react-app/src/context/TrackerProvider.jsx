@@ -315,6 +315,41 @@ export function TrackerProvider({ children }) {
     return payload;
   }, [updateData]);
 
+  const previewV14Backup = useCallback(async file => {
+    if (!userRef.current || !keyRef.current) throw new Error('Pair this device with your existing V14 device before importing its encrypted backup.');
+    if (!file) throw new Error('Choose your V14 encrypted backup JSON file.');
+    let backup;
+    try { backup = JSON.parse(await file.text()); }
+    catch { throw new Error('This file is not valid JSON.'); }
+    let payload;
+    if (backup?.format === 'cc-tracker-encrypted-backup' && backup.iv && backup.ciphertext) {
+      payload = await decryptObject(backup, keyRef.current);
+    } else if (backup?.version === 2 && Array.isArray(backup.cards) && Array.isArray(backup.buys) && Array.isArray(backup.inst)) {
+      payload = backup;
+    } else {
+      throw new Error('Unsupported backup. Choose the encrypted JSON downloaded from V14.');
+    }
+    if (!payload || !Array.isArray(payload.cards) || !Array.isArray(payload.buys) || !Array.isArray(payload.inst)) {
+      throw new Error('The decrypted backup is incomplete or invalid.');
+    }
+    const normalized = normalizeTracker(payload);
+    return {
+      data: normalized,
+      exportedAt: backup.exportedAt || null,
+      counts: {
+        cards: normalized.cards.length,
+        purchases: normalized.buys.length + normalized.archiveBuys.length,
+        unpaidPurchases: normalized.buys.length,
+        installments: normalized.inst.length + normalized.archiveInst.length,
+        activeInstallments: normalized.inst.length,
+        archivedInstallments: normalized.archiveInst.length,
+        reconciliations: normalized.reconciliations.length,
+        recurringExpenses: normalized.recurringExpenses.length,
+        savingsGoals: normalized.savingsGoals.length,
+      },
+    };
+  }, []);
+
   const importMigrationPayload = useCallback(payload => {
     if (!userRef.current || !keyRef.current) throw new Error('Sign in and connect this device to your existing tracker before importing.');
     if (!payload || !Array.isArray(payload.cards) || !Array.isArray(payload.buys) || !Array.isArray(payload.inst)) {
@@ -376,9 +411,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, importMigrationPayload,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, importMigrationPayload, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
