@@ -39,6 +39,7 @@ body::before {
 .app {
   width:100%;
   max-width:520px;
+  min-height:100vh;
   display:flex;
   flex-direction:column;
   gap:16px;
