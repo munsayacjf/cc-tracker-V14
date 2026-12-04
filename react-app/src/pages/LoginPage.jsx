@@ -6,6 +6,7 @@ import LoginHero from '../components/auth/LoginHero.jsx';
 import LoginIntro from '../components/auth/LoginIntro.jsx';
 import GoogleSignInButton from '../components/auth/GoogleSignInButton.jsx';
 import LoginLegalFooter from '../components/auth/LoginLegalFooter.jsx';
+import PairDevice from '../components/auth/PairDevice.jsx';
 
 export default function LoginPage() {
   const { authStatus, notice } = useTracker();
@@ -19,6 +20,7 @@ export default function LoginPage() {
     return <main className="login-page"><div className="login-content"><p role="status">Checking your secure tracker session…</p></div></main>;
   }
   if (authStatus === 'authenticated') return <Navigate to="/dashboard" replace />;
+  if (authStatus === 'pairing-required') return <main className="login-page"><PairDevice /></main>;
 
   async function handleGoogleSignIn() {
     setBusy(true); setError('');
