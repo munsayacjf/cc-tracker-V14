@@ -150,3 +150,15 @@ button{cursor:pointer}
 .pair-host-panel p{margin:0;color:#2674c9;font-size:13px;line-height:1.45}
 .pair-host-panel small{max-width:320px;color:#888;font-size:11px;line-height:1.5}
 .payment-installment{padding:12px 0;border-bottom:1px solid rgba(120,120,128,.12)}
+
+.react-card-expanded{display:flex;flex-direction:column;gap:13px;margin-top:12px}
+.react-card-next-payment{display:flex;flex-direction:column;gap:4px;padding:13px;border-radius:13px;background:rgba(8,120,249,.06)}
+.react-card-next-payment small{font-size:9px;letter-spacing:.1em;color:#777}
+.react-card-next-payment b{font-size:18px}
+.react-card-next-payment span{font-size:11px;color:#777}
+.react-card-insights{display:flex;flex-direction:column;gap:8px}
+.react-card-activity{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(120,120,128,.1)}
+.react-card-activity>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.react-card-activity b{font-size:12px}
+.react-card-activity small{font-size:10px;color:#888}
+.react-card-activity strong{font-size:12px;white-space:nowrap}
