@@ -7,7 +7,7 @@ export const DEFAULT_CARDS = [
  {id:'spay',name:'Shopee SPayLater',cut:24,due:5,color:'#ff3b30',note:'Billing cycle 25th–24th'},
 ];
 export const emptyTracker = () => ({
- cards: DEFAULT_CARDS.map(card=>({...card})), buys:[], inst:[], archiveBuys:[], archiveInst:[],
+ cards: [], buys:[], inst:[], archiveBuys:[], archiveInst:[],
  reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[],
  recurringExpenses:[], savingsGoals:[], monthlyIncome:0, name:'',
 });
