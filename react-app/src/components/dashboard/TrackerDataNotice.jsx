@@ -59,7 +59,7 @@ function V14BackupImport({ ready, previewV14Backup, importMigrationPayload }) {
     }
   };
 
-  return <section className="v14-migration-panel">
+  return <details className="v14-migration-panel"><summary>Optional: Restore from a V14 encrypted backup</summary><div className="v14-migration-panel-content">
     <div className="v14-migration-heading"><span className="v14-migration-icon"><FileUp size={18}/></span><div><b>Import your V14 tracker</b><p>Use the regular encrypted backup from your original V14 account. No new export format or transfer password is needed.</p></div></div>
     {!ready && <p className="v14-migration-help">First sign in to the same Google account and pair this React device with V14 using the trusted-device QR flow. The existing encryption key is required to decrypt your backup.</p>}
     <input ref={fileRef} className="v14-migration-file" type="file" accept="application/json,.json" disabled={!ready||busy} onChange={event=>inspect(event.target.files?.[0]||null)}/>
@@ -67,7 +67,7 @@ function V14BackupImport({ ready, previewV14Backup, importMigrationPayload }) {
     {error&&<p className="v14-migration-error" role="alert">{error}</p>}
     {preview&&<div className="v14-migration-preview"><div className="v14-migration-preview-title"><ShieldCheck size={17}/><b>V14 backup decrypted successfully</b></div><small>{file?.name}{preview.exportedAt?' · Exported '+new Date(preview.exportedAt).toLocaleString():''}</small><div className="v14-migration-counts">{Object.entries({Cards:preview.counts.cards,Purchases:preview.counts.purchases,'Unpaid purchases':preview.counts.unpaidPurchases,Installments:preview.counts.installments,Reconciliations:preview.counts.reconciliations,'Recurring expenses':preview.counts.recurringExpenses,'Savings goals':preview.counts.savingsGoals}).map(([label,value])=><span key={label}><b>{value}</b><small>{label}</small></span>)}</div><p>This replaces the current React tracker and syncs the imported data to your existing encrypted account. Your V14 data and backup remain unchanged.</p><button className="btn" type="button" disabled={busy||!ready} onClick={confirmImport}>Import and sync to my account</button></div>}
     <small className="v14-migration-footnote">The backup is decrypted locally using your paired device key. Its contents and encryption key are not sent to a third-party service.</small>
-  </section>;
+  </div></details>;
 }
 
 export default function TrackerDataNotice() {
