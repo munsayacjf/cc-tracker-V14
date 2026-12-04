@@ -185,3 +185,10 @@ button{cursor:pointer}
 #react-pair-qr-reader{width:100%;max-width:360px;margin:0 auto;overflow:hidden;border-radius:14px;background:#111}
 #react-pair-qr-reader__dashboard{padding:8px!important}
 #react-pair-qr-reader button{border-radius:10px;padding:8px 12px}
+
+.v14-migration-panel{display:block}
+.v14-migration-panel>summary{cursor:pointer;font-size:12px;font-weight:650;list-style:none}
+.v14-migration-panel>summary::-webkit-details-marker{display:none}
+.v14-migration-panel>summary:after{content:'＋';float:right;color:var(--muted,#86868b)}
+.v14-migration-panel[open]>summary:after{content:'−'}
+.v14-migration-panel-content{display:flex;flex-direction:column;gap:12px;margin-top:14px}
