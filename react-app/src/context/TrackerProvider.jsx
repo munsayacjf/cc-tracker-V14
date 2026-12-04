@@ -157,6 +157,8 @@ export function TrackerProvider({ children }) {
 
   const refreshCloud = useCallback(async () => {
     const account = userRef.current;
+    // Ignore realtime/poll refreshes while this tab is writing its own snapshot.
+    // The save response updates cloudUpdatedAt; the next poll can then detect any genuinely newer remote write.
     if (!account || !keyRef.current || cloudBusy.current || document.hidden || !navigator.onLine) return;
     try {
       const record = await fetchTrackerRecord(account.id);
