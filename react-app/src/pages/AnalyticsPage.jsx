@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTracker } from '../context/TrackerProvider.jsx';
 import { formatPHP, installmentSchedule, installmentMonthlyAmount, toISODate, addMonthsToDate, recurringMonthlyAmount, recurringDueItems, statementFor, parseDate } from '../services/trackerModel.js';
 
 const validCard=(data,id)=>(data.cards||[]).some(card=>card.id===id);
 export default function AnalyticsPage(){
- const {data,updateData}=useTracker();
+ const {data,updateData}=useTracker();const navigate=useNavigate();
  const [month,setMonth]=useState(toISODate(new Date()).slice(0,7));
  const [section,setSection]=useState('overview');
  const [expanded,setExpanded]=useState({});
@@ -90,7 +91,7 @@ export default function AnalyticsPage(){
  return <main className="app analytics-page">
   <header className="head"><div className="col" style={{gap:4}}><h1>Analytics</h1><span className="sub">Spending, credit and financial planning</span></div></header>
   <div className="analytics-section-nav" role="tablist">{[['overview','Overview'],['credit','Credit'],['planning','Planning']].map(([id,label])=><button key={id} role="tab" aria-selected={section===id} className={'analytics-section-tab '+(section===id?'active':'')} onClick={()=>setSection(id)}>{label}</button>)}</div>
-  {section==='overview'&&<section className="glass pad col">
+  {section==='overview'&&<><div className="analytics-quick-stats"><div className="feature-stat"><small>Credit utilization</small><b>{calculations.known.length?calculations.utilization.toFixed(1)+'%':'Not reconciled'}</b></div><div className="feature-stat"><small>Monthly installment commitment</small><b>{formatPHP(calculations.commitment)}</b></div></div><section className="glass pad col">
    <div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><b>Monthly spending</b><input aria-label="Analytics month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div>
    <div className="col" style={{gap:4}}><span className="sub">TOTAL SPENDING</span><strong className="analytics-total">{formatPHP(calculations.total)}</strong><span className="sub">{calculations.entries.length} entries · {calculations.previous?(calculations.total-calculations.previous>0?'+':'')+((calculations.total-calculations.previous)/calculations.previous*100).toFixed(1)+'% vs previous month':'No previous-month comparison'}</span></div>
    <div className="analytics-trend">{calculations.trend.map((item,index)=><div className="analytics-trend-col" key={index}><div className="analytics-trend-track"><span style={{height:Math.max(3,item.value/maxTrend*100)+'%'}}/></div><small>{item.label}</small><b>{formatPHP(item.value)}</b></div>)}</div>
@@ -98,7 +99,7 @@ export default function AnalyticsPage(){
    <small className="sub">Purchases count on purchase date. Installments count only when marked paid, preventing duplicate purchase totals.</small>
   </section>}
   {section==='credit'&&<div className="col">
-   <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><b>Credit utilization</b><span className="badge">{calculations.known.length} reconciled</span></div>
+   <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><b>Credit utilization</b><button className="btn g" onClick={()=>navigate('/profile')}>Reconcile</button></div>
     {calculations.known.length?<><div className="analytics-util-ring" style={{'--util':Math.min(100,calculations.utilization)+'%'}}><div><b>{calculations.utilization.toFixed(1)}%</b><small>UTILIZED</small></div></div><div className="feature-grid"><div className="feature-stat"><small>Reconciled limits</small><b>{formatPHP(calculations.limit)}</b></div><div className="feature-stat"><small>Outstanding</small><b>{formatPHP(calculations.balance)}</b></div><div className="feature-stat"><small>Available</small><b>{formatPHP(Math.max(0,calculations.limit-calculations.balance))}</b></div><div className="feature-stat"><small>Cards reconciled</small><b>{calculations.known.length}/{data.cards.length}</b></div></div></>:<div className="empty">Add each card's credit limit and save a statement reconciliation in Profile to establish its outstanding balance.</div>}
     {calculations.latest.map(({card,reconciliation})=>{const pct=reconciliation&&Number(card.limit)>0?Number(reconciliation.actual)/Number(card.limit)*100:null;return <div className="analytics-category" key={card.id}><div className="row" style={{justifyContent:'space-between'}}><b>{card.name}</b><span className="sub">{pct===null?'No balance':pct.toFixed(1)+'%'}</span></div><div className="analytics-track"><span style={{width:Math.min(100,pct||0)+'%',background:pct>=70?'#ff3b30':pct>=35?'#ff9500':'#34c759'}}/></div><small className="sub">{reconciliation?formatPHP(reconciliation.actual)+' · limit '+formatPHP(card.limit)+' · updated '+new Date(reconciliation.date).toLocaleDateString('en-PH'):'Add limit and reconcile this card'}</small></div>})}
     <small className="sub">Only cards with both a credit limit and a saved reconciliation are included. These are manually reconciled statement balances, not live bank balances.</small>
