@@ -3,6 +3,7 @@ import AppShell from './components/layout/AppShell.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import CardsPage from './pages/CardsPage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
 import './theme.css';
 
 function PlaceholderPage({ title }) {
@@ -21,7 +22,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AppShell />}>
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/analytics" element={<PlaceholderPage title="Analytics" />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/cards" element={<CardsPage />} />
         <Route path="/profile" element={<PlaceholderPage title="Profile" />} />
       </Route>
