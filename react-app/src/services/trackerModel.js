@@ -123,3 +123,23 @@ export function upcomingPaymentsTotal(data, fromDate=new Date(), selectedCard=nu
 export function upcomingPaymentsCurrentMonthCount(data, fromDate=new Date(), selectedCard=null) {
  return new Set(upcomingPaymentsForMonth(upcomingPayments(data,fromDate,selectedCard),0,fromDate).map(item=>item.card.id)).size;
 }
+
+export function addMonthsToDate(dateString, months) {
+ const date=parseDate(dateString);if(!date)return dateString;
+ const next=new Date(date.getFullYear(),date.getMonth()+months,1);
+ return toISODate(new Date(next.getFullYear(),next.getMonth(),Math.min(date.getDate(),new Date(next.getFullYear(),next.getMonth()+1,0).getDate())));
+}
+export function recurringMonthlyAmount(item) {
+ const amount=Number(item.amount)||0;
+ if(item.frequency==='weekly')return amount*52/12;
+ if(item.frequency==='quarterly')return amount/3;
+ if(item.frequency==='yearly')return amount/12;
+ return amount;
+}
+export function recurringDueItems(data,daysAhead=30,fromDate=new Date()) {
+ const start=new Date(fromDate.getFullYear(),fromDate.getMonth(),fromDate.getDate());
+ const end=new Date(start);end.setDate(end.getDate()+daysAhead);
+ return (data.recurringExpenses||[]).filter(item=>item.active!==false&&item.nextDate)
+  .filter(item=>{const due=parseDate(item.nextDate);return due&&due>=start&&due<=end;})
+  .sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+}
