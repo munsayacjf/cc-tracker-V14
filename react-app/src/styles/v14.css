@@ -771,7 +771,7 @@ h1 {
 .auth-primary {
   background:#007aff;
   padding:13px 18px;
-  color:white
+  color:white;
   min-height: 46px;
     border-radius: 10px;
     font: inherit;
