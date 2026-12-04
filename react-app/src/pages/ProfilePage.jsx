@@ -51,8 +51,8 @@ export default function ProfilePage(){
   </div></details>
   <details className="glass pad col profile-accordion"><summary><span className="profile-accordion-title"><Archive size={19}/> Data backup & recovery</span><ChevronDown className="profile-chevron" size={19}/></summary><div className="profile-accordion-content">
    <p className="sub">Your backup is encrypted with this device's existing V14 key. It can be restored only on a device that has the matching key.</p>
-   <button className="btn g" type="button" onClick={download} disabled={busy}><Download size={16}/> Download encrypted backup</button>
-   <button className="btn g" type="button" onClick={()=>input.current?.click()} disabled={busy}><Upload size={16}/> Restore backup</button>
+   <button className="btn g profile-backup-action" type="button" onClick={download} disabled={busy}><Download size={16}/> Download encrypted backup</button>
+   <button className="btn g profile-backup-action" type="button" onClick={()=>input.current?.click()} disabled={busy}><Upload size={16}/> Restore backup</button>
    <input ref={input} hidden type="file" accept=".json,application/json" onChange={e=>restore(e.target.files?.[0])}/>
    {message&&<small role="status">{message}</small>}
    <TrackerDataNotice restoreOnly/>
