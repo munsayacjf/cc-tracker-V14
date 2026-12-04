@@ -252,13 +252,24 @@ export function TrackerProvider({ children }) {
   const startPairing = useCallback(async onStatus => {
     if (!userRef.current || !keyRef.current) throw new Error('Unlock your encrypted tracker before pairing another device.');
     if (editVersion.current > syncedVersion.current) await saveNow();
-    const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus);
-    keyRef.current = result.key;
-    saltRef.current = result.salt;
-    cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
-    setSyncStatus('synced');
-    setNotice('');
-    return result;
+    try {
+      const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus);
+      keyRef.current = result.key;
+      saltRef.current = result.salt;
+      cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
+      setSyncStatus('synced');
+      setNotice('');
+      return result;
+    } catch (error) {
+      if (error.rotation) {
+        keyRef.current = error.rotation.key;
+        saltRef.current = error.rotation.salt;
+        cloudUpdatedAt.current = error.rotation.updatedAt || cloudUpdatedAt.current;
+        setSyncStatus('error');
+        setNotice('The encryption key rotated successfully, but the new device notification failed. Keep this trusted device open and retry pairing.');
+      }
+      throw error;
+    }
   }, [saveNow]);
 
   const exportBackup = useCallback(async () => {
