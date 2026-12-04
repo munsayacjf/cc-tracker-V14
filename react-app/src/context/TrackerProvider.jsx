@@ -67,6 +67,7 @@ export function TrackerProvider({ children }) {
         keyRef.current = deviceKey;
         saltRef.current = envelope.salt;
         cloudUpdatedAt.current = record.updated_at || null;
+        setLastUpdated(record.updated_at || null);
         const meta = safeRead(storageKey + '.syncmeta') || {};
         const cached = safeRead(storageKey + '.encrypted');
         let payload;
@@ -98,7 +99,9 @@ export function TrackerProvider({ children }) {
         const salt = bytesToBase64(randomBytes(16));
         const payload = normalizeTracker(envelope);
         const encrypted = await encryptCloudPayload(payload, key, salt);
-        await saveTrackerRecord(account.id, encrypted);
+        const written = await saveTrackerRecord(account.id, encrypted);
+        cloudUpdatedAt.current = written?.updated_at || null;
+        setLastUpdated(cloudUpdatedAt.current);
         await rememberDeviceKey(account.id, key);
         keyRef.current = key;
         saltRef.current = salt;
@@ -110,7 +113,9 @@ export function TrackerProvider({ children }) {
         const payload = emptyTracker();
         payload.name = account.user_metadata?.full_name || account.user_metadata?.name || account.user_metadata?.given_name || '';
         const encrypted = await encryptCloudPayload(payload, key, salt);
-        await saveTrackerRecord(account.id, encrypted);
+        const written = await saveTrackerRecord(account.id, encrypted);
+        cloudUpdatedAt.current = written?.updated_at || null;
+        setLastUpdated(cloudUpdatedAt.current);
         await rememberDeviceKey(account.id, key);
         keyRef.current = key;
         saltRef.current = salt;
@@ -134,6 +139,7 @@ export function TrackerProvider({ children }) {
         keyRef.current = deviceKey;
         saltRef.current = cached.salt || bytesToBase64(randomBytes(16));
         cloudUpdatedAt.current = meta.baseUpdatedAt || null;
+        setLastUpdated(meta.baseUpdatedAt || null);
         editVersion.current = Number(meta.editVersion) || 0;
         syncedVersion.current = Number(meta.syncedVersion) || 0;
         if (meta.dirty && editVersion.current <= syncedVersion.current) editVersion.current = syncedVersion.current + 1;
@@ -164,15 +170,22 @@ export function TrackerProvider({ children }) {
       }
       const payload = await decryptObject(record.data, keyRef.current);
       cloudUpdatedAt.current = record.updated_at;
+      setLastUpdated(record.updated_at);
       editVersion.current = 0;
       syncedVersion.current = 0;
       setData(normalizeTracker(payload));
       setSyncStatus('synced');
       setNotice('');
+      const normalized = normalizeTracker(payload);
+      setData(normalized);
+      encryptObject(normalized, keyRef.current).then(encrypted => {
+        localStorage.setItem(keyFor(account.id) + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
+      }).catch(cacheError => console.warn('Encrypted local cache refresh failed', cacheError));
       localStorage.setItem(keyFor(account.id) + '.syncmeta', JSON.stringify({ baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false }));
     } catch (error) {
       console.warn('Cloud refresh failed; local data remains available.', error);
       setSyncStatus('error');
+      setNotice('Cloud refresh failed: ' + (error.message || 'Unable to read the encrypted cloud record.'));
     }
   }, []);
 
@@ -195,6 +208,7 @@ export function TrackerProvider({ children }) {
       const envelope = await encryptCloudPayload(dataRef.current, keyRef.current, saltRef.current);
       const written = await saveTrackerRecord(account.id, envelope);
       cloudUpdatedAt.current = written?.updated_at || cloudUpdatedAt.current;
+      setLastUpdated(cloudUpdatedAt.current);
       syncedVersion.current = Math.max(syncedVersion.current, version);
       localStorage.setItem(keyFor(account.id) + '.syncmeta', JSON.stringify({
         baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
@@ -205,7 +219,7 @@ export function TrackerProvider({ children }) {
     } catch (error) {
       console.warn('Encrypted sync failed', error);
       setSyncStatus(navigator.onLine ? 'error' : 'offline');
-      setNotice('Cloud sync is unavailable. Your encrypted browser copy is retained.');
+      setNotice('Cloud sync failed: ' + (error.message || 'Your encrypted browser copy is retained and can be retried.'));
     } finally {
       cloudBusy.current = false;
       if (!conflict.current && editVersion.current > syncedVersion.current) {
@@ -257,6 +271,7 @@ export function TrackerProvider({ children }) {
       keyRef.current = result.key;
       saltRef.current = result.salt;
       cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
+      setLastUpdated(cloudUpdatedAt.current);
       setSyncStatus('synced');
       setNotice('');
       return result;
