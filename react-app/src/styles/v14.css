@@ -2907,3 +2907,120 @@ h1 {
 .upcoming-payments{gap:8px}
 .upcoming-payments-list{padding-top:8px}
 @media(prefers-reduced-motion:reduce){.cycle-purchases-details>summary i{transition:none}}
+
+
+/* React dashboard component styling — retain V14's compact mobile-first layout */
+html, body, #root { width:100%; min-height:100%; }
+body { display:flex; justify-content:center; }
+#root { display:flex; justify-content:center; }
+.app {
+  width:min(100%,520px);
+  max-width:520px;
+  min-width:0;
+  margin-inline:auto;
+}
+.app > * { min-width:0; }
+.home-greeting-actions { flex-shrink:0; }
+.profile-shortcut {
+  width:40px;height:40px;flex:0 0 40px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,255,255,.78);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.055);
+}
+.home-search input { width:100%;min-width:0;flex:1;background:transparent;border:0;outline:0;font:inherit;color:var(--ink);font-size:14px; }
+.home-search input::placeholder { color:var(--sub);opacity:1; }
+.sync-indicator { max-width:124px; }
+.sync-indicator-label { white-space:nowrap; }
+
+.upcoming-payments { width:100%;min-width:0; }
+.upcoming-payments-summary { width:100%;min-width:0; }
+.upcoming-payments-summary > div:first-child { flex:1 1 auto;min-width:0; }
+.upcoming-payments-toggle {
+  flex:0 0 auto;
+  width:auto;
+  max-width:none;
+  min-width:max-content;
+  white-space:nowrap;
+  text-align:right;
+  overflow-wrap:normal;
+}
+.upcoming-payments-toggle > span { white-space:nowrap;overflow-wrap:normal; }
+.upcoming-payments-empty { padding-top:12px;line-height:1.5; }
+.upcoming-payments-list { min-width:0; }
+
+.cycle-purchases-details { width:100%; }
+.cycle-purchases-details > summary { width:100%; }
+.cycle-purchases-details > summary span { min-width:0; }
+
+.calendar-grid {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:5px;
+  width:100%;
+}
+.calendar-weekday {
+  min-width:0;
+  padding:7px 0 5px;
+  text-align:center;
+  color:var(--sub);
+  font-size:11px;
+  font-weight:650;
+}
+.calendar-grid .day {
+  width:100%;
+  min-width:0;
+  aspect-ratio:1/1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:13px;
+  background:rgba(120,120,128,.09);
+  color:var(--ink);
+  font:inherit;
+  font-size:13px;
+}
+.calendar-grid .day.empty { visibility:hidden;pointer-events:none; }
+.calendar-grid .day.selected {
+  background:var(--blue);
+  color:#fff;
+  border-color:var(--blue);
+  box-shadow:0 4px 12px rgba(0,122,255,.22);
+}
+.calendar-grid .day:active { transform:scale(.95); }
+.selected-date-empty {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:12px 13px;
+  border-radius:15px;
+  background:rgba(120,120,128,.08);
+}
+.selected-date-empty b { font-size:13px; }
+.selected-date-empty p { color:var(--sub);font-size:12px;line-height:1.5; }
+
+.calendar-guide { width:100%; }
+.calendar-guide > summary { width:100%; }
+.calendar-guide > summary > span:first-child { min-width:0; }
+.calendar-guide-list .ring { border:2px solid var(--sub);border-radius:50%;background:transparent; }
+.calendar-guide-list .sq { background:var(--sub);border-radius:3px; }
+.calendar-guide-list .dm { background:var(--sub);border-radius:50%; }
+
+.tabs {
+  width:min(420px,calc(100% - 24px));
+  z-index:50;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:center;
+}
+.tabs a { min-width:0;text-decoration:none; }
+.tabs a:not(.plus) { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 0;border-radius:20px;color:var(--sub);font-size:10.5px;font-weight:600; }
+.tabs a.on { background:rgba(0,122,255,.12);color:var(--blue); }
+.tabs a.plus { width:50px;height:50px;justify-self:center;align-self:center;display:grid;place-items:center;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,122,255,.35); }
+@media(max-width:380px) {
+  .app { padding-left:12px;padding-right:12px; }
+  .upcoming-payments-summary { gap:6px; }
+  .upcoming-payments-toggle { padding-left:2px;font-size:11px; }
+  .calendar-grid { gap:3px; }
+  .calendar-grid .day { border-radius:10px; }
+}
