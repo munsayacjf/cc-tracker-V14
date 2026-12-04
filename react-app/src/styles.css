@@ -104,8 +104,8 @@ button{cursor:pointer}
 .analytics-total{font-size:32px;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .analytics-trend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;min-height:160px;padding:12px 0;border-bottom:1px solid rgba(120,120,128,.14)}
 .analytics-trend-col{display:flex;min-width:0;height:140px;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
-.analytics-trend-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;border-radius:8px;background:rgba(120,120,128,.08);overflow:hidden}
-.analytics-trend-track span{display:block;width:68%;min-height:3px;border-radius:7px 7px 2px 2px;background:#0878f9}
+.analytics-trend-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;border-radius:8px;overflow:hidden}
+.analytics-trend-track span{display:block;width:68%;min-height:3px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#5ac8fa,#007aff)}
 .analytics-trend-col small{font-size:10px;color:#888}
 .analytics-trend-col b{font-size:9px;color:#777;font-weight:550;white-space:nowrap}
 .analytics-category{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-bottom:1px solid rgba(120,120,128,.1);font-size:13px}
