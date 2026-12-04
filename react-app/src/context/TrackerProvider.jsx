@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { emptyTracker, normalizeTracker } from '../services/trackerModel.js';
+import { loadLegacyGuestData } from '../services/trackerStorage.js';
 import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
 import { createDeviceKey, decryptObject, encryptCloudPayload, encryptObject, getDeviceKey, randomBytes, rememberDeviceKey, bytesToBase64 } from '../services/trackerCrypto.js';
 
@@ -9,7 +10,7 @@ const keyFor = userId => STORAGE_BASE + '.user.' + userId;
 const safeRead = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
 
 export function TrackerProvider({ children }) {
-  const [data, setData] = useState(emptyTracker);
+  const [data, setData] = useState(() => loadLegacyGuestData().data);
   const [user, setUser] = useState(null);
   const [authStatus, setAuthStatus] = useState('checking');
   const [syncStatus, setSyncStatus] = useState('synced');
@@ -220,7 +221,7 @@ export function TrackerProvider({ children }) {
     userRef.current = null;
     keyRef.current = null;
     saltRef.current = null;
-    setData(emptyTracker());
+    setData(loadLegacyGuestData().data);
     setAuthStatus('signed-out');
     setSyncStatus('synced');
     setNotice('');
@@ -240,8 +241,8 @@ export function TrackerProvider({ children }) {
       if (event === 'SIGNED_OUT') {
         stopRealtime();
         setUser(null); userRef.current = null; keyRef.current = null; saltRef.current = null;
-        setData(emptyTracker()); setAuthStatus('signed-out'); setSyncStatus('synced'); setRequiresPairing(false);
-      } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        setData(loadLegacyGuestData().data); setAuthStatus('signed-out'); setSyncStatus('synced'); setRequiresPairing(false);
+      } else if (session?.user && (event === 'SIGNED_IN')) {
         loadAccount(session.user);
       }
     });
