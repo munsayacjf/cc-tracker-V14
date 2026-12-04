@@ -30,10 +30,32 @@ export default function PaymentsPage(){
      <span className="payment-installment-heading-copy"><b>{plan.note||'Installment plan'}</b><small>{card.name} · {paid}/{plan.term} paid</small></span>
      <span className="payment-installment-amount">{formatPHP(installmentMonthlyAmount(plan))}/mo</span><ChevronDown className={'payment-installment-chevron '+(open?'is-open':'')} size={16} aria-hidden="true'/>
     </button>
-    {open&&<div className="payment-installment-content"><div className="analytics-track"><span style={{width:Math.min(100,paid/term*100)+'%'}}/></div>
-     <div className="payment-installment-schedule">{months.map((date,index)=><div className="analytics-installment-month" key={index}><span>{index+1}/{plan.term} · {date.toLocaleDateString('en-PH',{month:'short',year:'numeric'})}</span><button className={'paid-toggle '+(plan.paidMonths?.[index]?'':'unpaid')} onClick={()=>toggleInstallment(plan.id,index)}>{plan.paidMonths?.[index]?'Paid ✓':'Mark paid'}</button></div>)}</div>
-     {paid>=term&&<button className="btn g" onClick={()=>archivePlan(plan)}>Archive completed plan</button>}
-    </div>}
+    {open ? (
+     <div className="payment-installment-content">
+      <div className="analytics-track">
+       <span style={{ width: Math.min(100, (paid / term) * 100) + '%' }} />
+      </div>
+      <div className="payment-installment-schedule">
+       {months.map((date, index) => (
+        <div className="analytics-installment-month" key={index}>
+         <span>{index + 1}/{plan.term} · {date.toLocaleDateString('en-PH', { month: 'short', year: 'numeric' })}</span>
+         <button
+          type="button"
+          className={'paid-toggle ' + (plan.paidMonths?.[index] ? '' : 'unpaid')}
+          onClick={() => toggleInstallment(plan.id, index)}
+         >
+          {plan.paidMonths?.[index] ? 'Paid ✓' : 'Mark paid'}
+         </button>
+        </div>
+       ))}
+      </div>
+      {paid >= term && (
+       <button type="button" className="btn g" onClick={() => archivePlan(plan)}>
+        Archive completed plan
+       </button>
+      )}
+     </div>
+    ) : null}
    </article>})}
    {!(data.inst||[]).some(plan=>data.cards.some(card=>card.id===plan.card))&&<div className="empty">No installment purchases yet.</div>}
   </section>
