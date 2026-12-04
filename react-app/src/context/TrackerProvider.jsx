@@ -226,6 +226,49 @@ export function TrackerProvider({ children }) {
     return true;
   }, [loadAccount]);
 
+  const exportBackup = useCallback(async () => {
+    const account = userRef.current;
+    if (!account || !keyRef.current || !saltRef.current) throw new Error('Unlock your encrypted account before exporting a backup.');
+    const encrypted = await encryptObject(dataRef.current, keyRef.current);
+    const backup = {
+      format: 'cc-tracker-encrypted-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      kdf: 'PBKDF2-SHA256',
+      iterations: 600000,
+      salt: saltRef.current,
+      iv: encrypted.iv,
+      ciphertext: encrypted.ciphertext,
+      recovery: null,
+    };
+    const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = 'cc-tracker-encrypted-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    localStorage.setItem(keyFor(account.id) + '.backupLast', JSON.stringify(new Date().toISOString()));
+    return backup;
+  }, []);
+
+  const restoreBackup = useCallback(async file => {
+    if (!userRef.current || !keyRef.current) throw new Error('Unlock your encrypted account before restoring a backup.');
+    const backup = JSON.parse(await file.text());
+    let payload;
+    if (backup?.version === 2 && Array.isArray(backup.cards) && Array.isArray(backup.buys) && Array.isArray(backup.inst)) {
+      payload = backup;
+    } else if (backup?.format === 'cc-tracker-encrypted-backup' && backup.salt && backup.iv && backup.ciphertext) {
+      payload = await decryptObject(backup, keyRef.current);
+    } else {
+      throw new Error('Unsupported backup. Select a V2 JSON backup or a V14 encrypted backup.');
+    }
+    if (!payload || !Array.isArray(payload.cards) || !Array.isArray(payload.buys) || !Array.isArray(payload.inst)) {
+      throw new Error('The backup data is incomplete or invalid.');
+    }
+    updateData(payload);
+    return payload;
+  }, [updateData]);
+
   const handleSignOut = useCallback(async () => {
     await stopRealtime();
     await signOut();
@@ -277,9 +320,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, exportBackup, restoreBackup,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, exportBackup, restoreBackup, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
