@@ -2661,7 +2661,6 @@ function profView(){
   }
   </span>`:'<span class="sub">No downloaded backup recorded on this browser yet.</span>'}<div class="row">
     <button class="btn g sp" data-a="exp">Download backup</button>
-    <button class="btn g sp" data-a="expV15">Export for React V15</button>
     <button class="btn g sp" data-a="imp">Restore backup</button>
     </div>
     <button class="btn g" data-a="snapRestore">Recover recent autosave</button>
@@ -3099,48 +3098,6 @@ if(a==='tab'){
       ...c
     }
     ));S.buys=[];S.inst=[];S.archiveBuys=[];S.archiveInst=[];S.recurringExpenses=[];S.savingsGoals=[];S.monthlyIncome=0;S.f='all';save()
-  }
-  else if(a==='expV15'){
-    if(!cloudUser||!encryptionReady||!activeDataKey){
-      alert('Unlock your encrypted account before exporting to React V15.');
-      return;
-    }
-    const password=prompt('Create a temporary transfer password (at least 12 characters). You will enter this in React V15.');
-    if(password===null)return;
-    if(password.length<12){alert('Use a transfer password with at least 12 characters.');return;}
-    const confirmation=prompt('Confirm your temporary transfer password.');
-    if(confirmation===null)return;
-    if(password!==confirmation){alert('The passwords do not match. Nothing was exported.');return;}
-    try{
-      const salt=randomBytes(16),iv=randomBytes(12);
-      const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
-      const transferKey=await crypto.subtle.deriveKey(
-        {name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},
-        material,{name:'AES-GCM',length:256},false,['encrypt']
-      );
-      const plaintext=encoder.encode(JSON.stringify(trackerPayload()));
-      const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},transferKey,plaintext);
-      const pack={
-        format:'cc-tracker-v15-migration',
-        version:1,
-        createdAt:new Date().toISOString(),
-        kdf:'PBKDF2-SHA256',
-        iterations:600000,
-        salt:bytesToBase64(salt),
-        iv:bytesToBase64(iv),
-        ciphertext:bytesToBase64(new Uint8Array(ciphertext))
-      };
-      const url=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}));
-      const link=document.createElement('a');
-      link.href=url;
-      link.download='cc-tracker-v15-migration-'+iso(today)+'.json';
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      alert('React V15 migration package created. Keep this file private and remember the temporary password. Your existing V14 data and encryption key were not changed.');
-    }catch(error){
-      alert('Could not create the V15 migration package: '+(error.message||error));
-    }
-    return;
   }
   else if(a==='exp'){
     if(!cloudUser||!encryptionReady||!activeDataKey){
