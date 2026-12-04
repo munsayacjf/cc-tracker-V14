@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { QrCode } from 'lucide-react';
 import { loadQrGeneratorLibrary } from '../../services/devicePairing.js';
 import { useTracker } from '../../context/TrackerProvider.jsx';
 
