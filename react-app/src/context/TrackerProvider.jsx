@@ -255,6 +255,7 @@ export function TrackerProvider({ children }) {
     const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus);
     keyRef.current = result.key;
     saltRef.current = result.salt;
+    cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
     setSyncStatus('synced');
     setNotice('');
     return result;
