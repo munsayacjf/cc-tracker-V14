@@ -76,5 +76,7 @@ export default function TrackerDataNotice({ statusOnly = false, restoreOnly = fa
   const [title, description] = statusCopy[syncStatus] || statusCopy.synced;
   const Icon = syncStatus === 'synced' ? CheckCircle2 : syncStatus === 'offline' ? CloudOff : syncStatus === 'error' || syncStatus === 'conflict' ? AlertCircle : RefreshCw;
   const status = <div className={'tracker-sync-chip sync-'+syncStatus} role={requiresPairing?'alert':'status'}>{requiresPairing?<AlertCircle size={14}/>:<Icon size={14}/>}<span>{requiresPairing?'Connect this device securely':title}</span></div>;
-  if (statusOnly) return status;\n  if (restoreOnly) return <V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/>;\n  return <>{status}<V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/></>;
+  if (statusOnly) return status;
+  if (restoreOnly) return <V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/>;
+  return <>{status}<V14BackupImport ready={ready} previewV14Backup={previewV14Backup} importMigrationPayload={importMigrationPayload}/></>;
 }
