@@ -120,9 +120,28 @@ export function TrackerProvider({ children }) {
       setNotice('');
       channelRef.current = subscribeToTracker(account.id, () => refreshCloud());
     } catch (error) {
-      console.error('Could not open encrypted tracker', error);
-      setAuthStatus('error');
-      setNotice(error.message || 'Unable to open your encrypted tracker.');
+      console.warn('Cloud load failed; checking the encrypted local cache.', error);
+      try {
+        const deviceKey = await getDeviceKey(account.id);
+        const cached = safeRead(storageKey + '.encrypted');
+        if (!deviceKey || !cached) throw error;
+        const payload = await decryptObject(cached, deviceKey);
+        const meta = safeRead(storageKey + '.syncmeta') || {};
+        keyRef.current = deviceKey;
+        saltRef.current = cached.salt || bytesToBase64(randomBytes(16));
+        cloudUpdatedAt.current = meta.baseUpdatedAt || null;
+        editVersion.current = Number(meta.editVersion) || 0;
+        syncedVersion.current = Number(meta.syncedVersion) || 0;
+        if (meta.dirty && editVersion.current <= syncedVersion.current) editVersion.current = syncedVersion.current + 1;
+        setData(normalizeTracker(payload));
+        setAuthStatus('authenticated');
+        setSyncStatus(navigator.onLine ? 'error' : 'offline');
+        setNotice('Cloud is unavailable. Your encrypted local tracker is open; changes will sync when the connection returns.');
+      } catch (cacheError) {
+        console.error('Could not open encrypted tracker', cacheError);
+        setAuthStatus('error');
+        setNotice(error.message || 'Unable to open your encrypted tracker.');
+      }
     }
   }, [stopRealtime]);
 
