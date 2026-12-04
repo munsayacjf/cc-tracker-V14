@@ -632,17 +632,3 @@ button{cursor:pointer}
 .payment-installment-schedule .analytics-installment-month>span{font-size:14px;line-height:1.35}
 .payment-installment-schedule .paid-toggle{flex:0 0 auto}
 @media(max-width:380px){.payment-installment-toggle{grid-template-columns:minmax(0,1fr) auto 16px;gap:7px}.payment-installment-amount{font-size:13px}}
-
-
-/* Saved cards: consistent type scale and matching action icon/text alignment */
-.react-card-item{padding:20px 0 22px}
-.react-card-summary{align-items:flex-start;padding:7px 4px 13px}
-.react-card-summary span{min-width:0;gap:5px}
-.react-card-summary b{display:block;font-size:17px;font-weight:750;line-height:1.25;letter-spacing:-.02em}
-.react-card-summary small{display:block;font-size:13px;line-height:1.4;color:#92939a}
-.react-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:5px}
-.react-card-actions .btn{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:58px;padding:12px 10px;border-radius:17px;font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap}
-.react-card-actions .btn svg{display:block;flex:0 0 auto;width:19px;height:19px}
-.payment-installment-chevron{color:#1c1c1e;stroke:currentColor;stroke-width:2;flex:0 0 auto;transition:transform .18s ease}
-.payment-installment-chevron.is-open{transform:rotate(180deg)}
-@media(max-width:380px){.react-card-actions{gap:8px}.react-card-actions .btn{gap:6px;padding-inline:7px;font-size:12px}.react-card-actions .btn svg{width:17px;height:17px}}
