@@ -173,11 +173,10 @@ export function TrackerProvider({ children }) {
       setLastUpdated(record.updated_at);
       editVersion.current = 0;
       syncedVersion.current = 0;
-      setData(normalizeTracker(payload));
-      setSyncStatus('synced');
-      setNotice('');
       const normalized = normalizeTracker(payload);
       setData(normalized);
+      setSyncStatus('synced');
+      setNotice('');
       encryptObject(normalized, keyRef.current).then(encrypted => {
         localStorage.setItem(keyFor(account.id) + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
       }).catch(cacheError => console.warn('Encrypted local cache refresh failed', cacheError));
