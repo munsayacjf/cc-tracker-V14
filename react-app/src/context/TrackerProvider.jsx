@@ -148,9 +148,18 @@ export function TrackerProvider({ children }) {
         setSyncStatus(navigator.onLine ? 'error' : 'offline');
         setNotice('Cloud is unavailable. Your encrypted local tracker is open; changes will sync when the connection returns.');
       } catch (cacheError) {
-        console.error('Could not open encrypted tracker', cacheError);
-        setAuthStatus('error');
-        setNotice(error.message || 'Unable to open your encrypted tracker.');
+        console.error('Could not open encrypted tracker', { cloudError: error, cacheError });
+        // The cloud envelope exists but neither it nor the local cache can be
+        // decrypted with this browser's stored key. Offer trusted-device
+        // pairing instead of trapping the user on the generic login error.
+        if (envelope?.__ccEncrypted) {
+          setRequiresPairing(true);
+          setAuthStatus('pairing-required');
+          setNotice('This browser key cannot decrypt the current tracker. Your local encrypted cache and old key have been preserved. Connect to your trusted V14 device to receive the current key.');
+        } else {
+          setAuthStatus('error');
+          setNotice(error.message || 'Unable to open your encrypted tracker.');
+        }
       }
     }
   }, [stopRealtime]);
