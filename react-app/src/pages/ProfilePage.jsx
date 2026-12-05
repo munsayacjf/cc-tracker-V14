@@ -17,6 +17,7 @@ export default function ProfilePage(){
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [recoveryItems,setRecoveryItems]=useState(null);
+ const [recoveryMessage,setRecoveryMessage]=useState('');
  const [recoverySelected,setRecoverySelected]=useState({});
 
  const input=useRef(null);
@@ -33,8 +34,8 @@ export default function ProfilePage(){
   updateData(previous=>({...previous,reconciliations:[...(previous.reconciliations||[]),entry]}));
   setReconOpen(false);setActual('');setChecked({});
  };
- const inspectRecovery=async()=>{setBusy(true);setMessage('Checking preserved encrypted V15 cache…');try{const items=await inspectPreviousLocalPurchases();setRecoveryItems(items);setRecoverySelected({});setMessage(items.length?'Found purchases in the preserved V15 cache that are not in the current tracker. Review them before recovering.':'No missing purchases were found in the preserved V15 cache.');}catch(error){setMessage(error.message||'Could not inspect the preserved V15 cache.');}finally{setBusy(false);}};
- const recoverSelected=async()=>{const ids=Object.keys(recoverySelected).filter(id=>recoverySelected[id]);if(!ids.length){setMessage('Select at least one purchase to recover.');return;}setBusy(true);setMessage('Recovering selected purchases…');try{const count=await recoverPreviousLocalPurchases(ids);setMessage(count+' purchase(s) recovered into the current tracker and queued for encrypted sync.');setRecoveryItems(null);setRecoverySelected({});}catch(error){setMessage(error.message||'Purchase recovery failed.');}finally{setBusy(false);}};
+ const inspectRecovery=async()=>{setBusy(true);setRecoveryMessage('Checking preserved encrypted V15 cache…');try{const items=await inspectPreviousLocalPurchases();setRecoveryItems(items);setRecoverySelected({});setRecoveryMessage(items.length?'Found purchases in the preserved V15 cache that are not in the current tracker. Review them before recovering.':'No missing purchases were found in the preserved V15 cache.');}catch(error){setRecoveryItems(null);setRecoveryMessage(error.message||'Could not inspect the preserved V15 cache.');}finally{setBusy(false);}};
+ const recoverSelected=async()=>{const ids=Object.keys(recoverySelected).filter(id=>recoverySelected[id]);if(!ids.length){setRecoveryMessage('Select at least one purchase to recover.');return;}setBusy(true);setRecoveryMessage('Recovering selected purchases…');try{const count=await recoverPreviousLocalPurchases(ids);setRecoveryMessage(count+' purchase(s) recovered into the current tracker and queued for encrypted sync.');setRecoveryItems(null);setRecoverySelected({});}catch(error){setRecoveryMessage(error.message||'Purchase recovery failed.');}finally{setBusy(false);}};
  const download=async()=>{setBusy(true);setMessage('Encrypting backup locally…');try{await exportBackup();setMessage('Encrypted backup downloaded. Keep it somewhere safe.');}catch(error){setMessage(error.message||'Backup export failed.');}finally{setBusy(false);}};
  const restore=async file=>{if(!file)return;const confirmed=window.confirm('Restore this backup? Your current tracker data will be replaced.');if(!confirmed){if(input.current)input.current.value='';return;}setBusy(true);setMessage('Decrypting and validating backup…');try{const result=await restoreBackup(file);setMessage('Backup restored: '+result.cards.length+' cards, '+result.buys.length+' active purchases and '+result.inst.length+' installment plans.');}catch(error){setMessage(error.message||'Backup restore failed.');}finally{setBusy(false);if(input.current)input.current.value='';}};
  return <main className="app profile-page">
@@ -64,7 +65,8 @@ export default function ProfilePage(){
   </div></details>
   <details className="glass pad col profile-accordion"><summary><span className="profile-accordion-title"><Archive size={19}/> Recover previous V15 purchases</span><ChevronDown className="profile-chevron" size={19}/></summary><div className="profile-accordion-content">
    <p className="sub">Inspect the encrypted V15 cache preserved before re-pairing. This only previews purchases missing from the current tracker; nothing is imported until you select and confirm it.</p>
-   <button className="btn g profile-backup-action" type="button" onClick={inspectRecovery} disabled={busy}>Inspect preserved V15 cache</button>
+   <button className="btn g profile-backup-action" type="button" onClick={inspectRecovery} disabled={busy}>{busy?'Inspecting…':'Inspect preserved V15 cache'}</button>
+   {recoveryMessage&&<small role="status" aria-live="polite">{recoveryMessage}</small>}
    {recoveryItems&&<><div className="col" style={{gap:8}}>{recoveryItems.length===0?<small>No additional purchases found.</small>:recoveryItems.map(item=><label className="recon-item" key={item.id}><input type="checkbox" checked={!!recoverySelected[item.id]} onChange={e=>setRecoverySelected(value=>({...value,[item.id]:e.target.checked}))}/><span><b>{item.note}</b><small>{item.date} · {data.cards.find(card=>card.id===item.card)?.name||item.card} · {item.bucket==='archiveBuys'?'Archived':'Active'}</small></span><b>{formatPHP(item.amount)}</b></label>)}</div>
     {recoveryItems.length>0&&<button className="btn" type="button" disabled={busy||!Object.values(recoverySelected).some(Boolean)} onClick={recoverSelected}>Recover selected purchases</button>}</>}
   </div></details>
