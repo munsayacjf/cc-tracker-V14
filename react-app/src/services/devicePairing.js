@@ -67,6 +67,27 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}, signa
     const record = await fetchTrackerRecord(userId);
     if (!record?.data?.__ccEncrypted) throw new Error('The encrypted tracker record was not found after pairing.');
     await decryptObject(record.data, sharedKey);
+
+    // Preserve this browser's previous key and encrypted cache before pairing
+    // replaces its active key. This is a recovery copy, not a cloud write.
+    const recoveryKeyId = userId + '.v15-pre-repair';
+    const previousKey = await getDeviceKey(userId);
+    if (previousKey && !(await getDeviceKey(recoveryKeyId))) {
+      await rememberDeviceKey(recoveryKeyId, previousKey);
+      const cacheKey = 'cardcalendar.v1.user.' + userId + '.encrypted';
+      const recoveryCacheKey = cacheKey + '.pre-repair';
+      if (!localStorage.getItem(recoveryCacheKey)) {
+        const existingCache = localStorage.getItem(cacheKey);
+        if (existingCache) localStorage.setItem(recoveryCacheKey, existingCache);
+      }
+      const metaKey = 'cardcalendar.v1.user.' + userId + '.syncmeta';
+      const recoveryMetaKey = metaKey + '.pre-repair';
+      if (!localStorage.getItem(recoveryMetaKey)) {
+        const existingMeta = localStorage.getItem(metaKey);
+        if (existingMeta) localStorage.setItem(recoveryMetaKey, existingMeta);
+      }
+    }
+
     await rememberDeviceKey(userId, sharedKey);
     const persistedKey = await getDeviceKey(userId);
     if (!persistedKey) throw new Error('The encryption key was received but could not be saved on this browser. Check that site data is allowed, then retry pairing.');
