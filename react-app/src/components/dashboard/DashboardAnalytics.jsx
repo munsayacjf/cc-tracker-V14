@@ -23,7 +23,7 @@ const rangeEntries=(data,start,end)=>{
  purchases.forEach(item=>{const name=item.category||'Others';categories[name]=(categories[name]||0)+(Number(item.amt)||0);});
  if(paidInstallments)categories.Installment=(categories.Installment||0)+paidInstallments;
  const total=paidPurchases+unpaidPurchases+paidInstallments;
- return {total,paid:paidPurchases+paidInstallments,unpaid:unpaidPurchases+unpaidInstallments,purchaseCount:purchases.length,categories:Object.entries(categories).map(([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount)};
+ return {total,paidPurchases,unpaidPurchases,paidInstallments,unpaidInstallments,purchaseCount:purchases.length,categories:Object.entries(categories).map(([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount)};
 };
 export default function DashboardAnalytics(){
  const {data}=useTracker();
@@ -72,7 +72,7 @@ export default function DashboardAnalytics(){
     <b>Spending trend · last 6 {period==='month'?'months':period==='quarter'?'quarters':'years'}</b>
     <div className="dashboard-analytics-chart">{trend.map((item,index)=><div className="dashboard-analytics-bar" key={index}><div className="dashboard-analytics-bar-track"><i style={{height:(item.total?Math.max(3,item.total/maxTrend*100):0)+'%'}} title={formatPHP(item.total)}/></div><small>{item.label}</small></div>)}</div>
    </div>
-   <small className="sub dashboard-analytics-note">Purchases are grouped by purchase date. Paid totals include archived paid purchases and installments marked paid. Unpaid totals include active or archived-unpaid purchases and scheduled unpaid installments. Archived records are included.</small>
+   <small className="sub dashboard-analytics-note">Purchases are grouped by purchase date. Paid and unpaid figures classify purchase records only. Total spending also includes installments marked paid; upcoming unpaid installments are not counted as spending. Archived records are included.</small>
   </div>}
  </section>;
 }
