@@ -46,7 +46,7 @@ export default function DashboardAnalytics(){
  const move=step=>setAnchor(date=>shiftPeriod(periodStart(date,period),period,step));
  return <section className="glass pad col dashboard-analytics">
   <button className="dashboard-analytics-heading" type="button" onClick={()=>setExpanded(value=>!value)} aria-expanded={expanded}>
-   <span><b>Dashboard analytics</b><small>Spending overview and category insights</small></span><ChevronDown className={expanded?'is-open':''} size={19}/>
+   <span><b>Monthly spending</b><small>Spending overview and category insights</small></span><ChevronDown className={expanded?'is-open':''} size={19}/>
   </button>
   {expanded&&<div className="dashboard-analytics-content">
    <div className="dashboard-analytics-controls">
