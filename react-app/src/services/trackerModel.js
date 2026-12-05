@@ -89,14 +89,17 @@ export function upcomingPayments(data,fromDate=new Date(),selectedCard=null) {
   }
   (data.inst||[]).filter(plan=>plan.card===card.id).forEach(plan=>{
    const schedule=installmentSchedule(plan),paid=Array.isArray(plan.paidMonths)?plan.paidMonths:[];
-   const nextIndex=schedule.findIndex((date,index)=>!paid[index]);if(nextIndex<0)return;
    const monthly=installmentMonthlyAmount(plan);if(!(monthly>0))return;
-   const installmentDate=schedule[nextIndex];
-   const due=addMonthsClamped(installmentDate,Number(card.due)>0?0:1,Number(card.due));
-   const detail={kind:'installment',title:plan.note||'Installment plan',subtitle:installmentDate.toLocaleDateString('en-PH',{month:'short',year:'numeric'})+' · Monthly installment',amount:monthly,date:installmentDate};
-   const existing=entries.find(entry=>entry.dueDate.getTime()===due.getTime());
-   if(existing){existing.amount+=monthly;existing.installmentCount++;existing.details.push(detail);}
-   else entries.push({card,amount:monthly,dueDate:due,purchaseCount:0,installmentCount:1,details:[detail],type:'installment'});
+   // Add every unpaid scheduled installment, not only the first unpaid one.
+   // This lets the dashboard show installments in both the current and next month.
+   schedule.forEach((installmentDate,index)=>{
+    if(paid[index])return;
+    const due=addMonthsClamped(installmentDate,Number(card.due)>0?0:1,Number(card.due));
+    const detail={kind:'installment',title:plan.note||'Installment plan',subtitle:installmentDate.toLocaleDateString('en-PH',{month:'short',year:'numeric'})+' · Monthly installment',amount:monthly,date:installmentDate};
+    const existing=entries.find(entry=>entry.dueDate.getTime()===due.getTime());
+    if(existing){existing.amount+=monthly;existing.installmentCount++;existing.details.push(detail);}
+    else entries.push({card,amount:monthly,dueDate:due,purchaseCount:0,installmentCount:1,details:[detail],type:'installment'});
+   });
   });
   return entries;
  }).sort((a,b)=>a.dueDate-b.dueDate);
