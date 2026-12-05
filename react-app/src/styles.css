@@ -869,3 +869,33 @@ button{cursor:pointer}
  .dashboard-calendar .selected-date-event-payment>strong{font-size:14px}
 }
 
+/* Match V14 calendar purchase rows: three grid columns, with the dot inside the copy column. */
+.dashboard-calendar .selected-date-event{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto auto;
+ align-items:center;
+ column-gap:12px;
+}
+.dashboard-calendar .selected-date-event-main{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ min-width:0;
+}
+.dashboard-calendar .selected-date-event-main>.dot{
+ flex:0 0 10px;
+}
+.dashboard-calendar .selected-date-event-edit{
+ flex:1 1 auto;
+ min-width:0;
+}
+@media(max-width:480px){
+ .dashboard-calendar .selected-date-event{
+  grid-template-columns:minmax(0,1fr) auto auto;
+  column-gap:9px;
+ }
+ .dashboard-calendar .selected-date-event-main{gap:9px}
+ .dashboard-calendar .selected-date-event-payment{grid-column:auto;align-items:flex-end}
+ .dashboard-calendar .selected-date-event-paid{grid-column:auto;grid-row:auto}
+}
+
