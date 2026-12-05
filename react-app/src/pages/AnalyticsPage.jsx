@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import DashboardAnalytics from '../components/dashboard/DashboardAnalytics.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from '../context/TrackerProvider.jsx';
 import { formatPHP, installmentSchedule, installmentMonthlyAmount, toISODate, addMonthsToDate, recurringMonthlyAmount, recurringDueItems, statementFor, parseDate } from '../services/trackerModel.js';
@@ -90,6 +91,7 @@ export default function AnalyticsPage(){
  const maxTrend=Math.max(1,...calculations.trend.map(item=>item.value));
  return <main className="app analytics-page">
   <header className="head"><div className="col" style={{gap:4}}><h1>Analytics</h1><span className="sub">Spending, credit and financial planning</span></div></header>
+  <DashboardAnalytics/>
   <div className="analytics-section-nav" role="tablist">{[['overview','Overview'],['credit','Credit'],['planning','Planning']].map(([id,label])=><button key={id} role="tab" aria-selected={section===id} className={'analytics-section-tab '+(section===id?'active':'')} onClick={()=>setSection(id)}>{label}</button>)}</div>
   {section==='overview'&&<><div className="analytics-quick-stats"><div className="feature-stat"><small>Credit utilization</small><b>{calculations.known.length?calculations.utilization.toFixed(1)+'%':'Not reconciled'}</b></div><div className="feature-stat"><small>Monthly installment commitment</small><b>{formatPHP(calculations.commitment)}</b></div></div><section className="glass pad col">
    <div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><b>Monthly spending</b><input aria-label="Analytics month" type="month" value={month} onChange={e=>setMonth(e.target.value)}/></div>
