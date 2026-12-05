@@ -979,3 +979,10 @@ button{cursor:pointer}
 .dashboard-analytics-note{display:block;font-size:10px;line-height:1.5}
 @media(max-width:380px){.dashboard-analytics-top{gap:6px}.dashboard-analytics-top>div{padding:9px}.dashboard-analytics-top b{font-size:10px}.dashboard-analytics-top strong{font-size:11px}.dashboard-analytics-chart{gap:6px}}
 
+
+
+/* Reconciliation primary action: keep icon and label centered as one unit. */
+.profile-accordion-content>.reconciliation-save-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%;min-height:54px!important;padding:14px 18px!important;text-align:center;white-space:normal}
+.profile-accordion-content>.reconciliation-save-button svg{display:block;flex:0 0 17px;margin:0}
+.profile-accordion-content>.reconciliation-save-button span{display:inline-block;line-height:1.2}
+.profile-accordion-content>.reconciliation-save-button:disabled{opacity:.48;cursor:not-allowed}
