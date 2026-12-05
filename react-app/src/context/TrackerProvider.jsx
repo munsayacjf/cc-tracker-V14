@@ -53,9 +53,10 @@ export function TrackerProvider({ children }) {
     syncedVersion.current = 0;
     conflict.current = false;
     const storageKey = keyFor(account.id);
+    let envelope = null;
     try {
       const record = await fetchTrackerRecord(account.id);
-      const envelope = record?.data || null;
+      envelope = record?.data || null;
       if (envelope?.__ccEncrypted) {
         const deviceKey = pairedDeviceKey || await getDeviceKey(account.id);
         if (!deviceKey) {
