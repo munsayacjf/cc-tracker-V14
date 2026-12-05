@@ -71,7 +71,7 @@ export function TrackerProvider({ children }) {
         const meta = safeRead(storageKey + '.syncmeta') || {};
         const cached = safeRead(storageKey + '.encrypted');
         let payload;
-        if (meta.dirty && cached) {
+        if (meta.dirty && cached && !pairedDeviceKey) {
           payload = await decryptObject(cached, deviceKey);
           editVersion.current = Number(meta.editVersion) || 1;
           syncedVersion.current = Number(meta.syncedVersion) || 0;
