@@ -377,6 +377,56 @@ export function TrackerProvider({ children }) {
     };
   }, []);
 
+  const inspectPreviousLocalPurchases = useCallback(async () => {
+    const account = userRef.current;
+    if (!account) throw new Error('Sign in before checking the preserved V15 cache.');
+    const recoveryKey = await getDeviceKey(account.id + '.v15-pre-repair');
+    const cacheText = localStorage.getItem(keyFor(account.id) + '.encrypted.pre-repair');
+    if (!recoveryKey || !cacheText) throw new Error('No preserved pre-repair V15 key/cache was found in this browser.');
+    const cachedEnvelope = JSON.parse(cacheText);
+    const payload = normalizeTracker(await decryptObject(cachedEnvelope, recoveryKey));
+    const current = dataRef.current;
+    const currentIds = new Set([
+      ...(current.buys || []), ...(current.archiveBuys || []),
+    ].map(item => String(item.id)));
+    const candidates = [
+      ...(payload.buys || []).map(item => ({ ...item, recoveryBucket: 'buys' })),
+      ...(payload.archiveBuys || []).map(item => ({ ...item, recoveryBucket: 'archiveBuys' })),
+    ].filter(item => !currentIds.has(String(item.id)));
+    return candidates.map(item => ({
+      id: String(item.id),
+      bucket: item.recoveryBucket,
+      note: item.note || 'Purchase',
+      date: item.date || '',
+      amount: Number(item.amt) || 0,
+      card: item.card || '',
+    }));
+  }, []);
+
+  const recoverPreviousLocalPurchases = useCallback(async ids => {
+    const account = userRef.current;
+    if (!account) throw new Error('Sign in before recovering purchases.');
+    const recoveryKey = await getDeviceKey(account.id + '.v15-pre-repair');
+    const cacheText = localStorage.getItem(keyFor(account.id) + '.encrypted.pre-repair');
+    if (!recoveryKey || !cacheText) throw new Error('The preserved V15 recovery copy is unavailable.');
+    const payload = normalizeTracker(await decryptObject(JSON.parse(cacheText), recoveryKey));
+    const selected = new Set((ids || []).map(String));
+    if (!selected.size) throw new Error('Select at least one purchase to recover.');
+    const current = dataRef.current;
+    const currentIds = new Set([
+      ...(current.buys || []), ...(current.archiveBuys || []),
+    ].map(item => String(item.id)));
+    const active = (payload.buys || []).filter(item => selected.has(String(item.id)) && !currentIds.has(String(item.id)));
+    const archived = (payload.archiveBuys || []).filter(item => selected.has(String(item.id)) && !currentIds.has(String(item.id)));
+    if (active.length + archived.length !== selected.size) throw new Error('Some selected purchases are no longer missing. Refresh the preview before recovering.');
+    updateData(previous => ({
+      ...previous,
+      buys: [...previous.buys, ...active],
+      archiveBuys: [...previous.archiveBuys, ...archived],
+    }));
+    return active.length + archived.length;
+  }, [updateData]);
+
   const importMigrationPayload = useCallback(payload => {
     if (!userRef.current || !keyRef.current) throw new Error('Sign in and connect this device to your existing tracker before importing.');
     if (!payload || !Array.isArray(payload.cards) || !Array.isArray(payload.buys) || !Array.isArray(payload.inst)) {
@@ -438,9 +488,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, inspectPreviousLocalPurchases, recoverPreviousLocalPurchases, importMigrationPayload,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, inspectPreviousLocalPurchases, recoverPreviousLocalPurchases, importMigrationPayload, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
