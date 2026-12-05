@@ -982,7 +982,7 @@ button{cursor:pointer}
 
 
 /* Reconciliation primary action: keep icon and label centered as one unit. */
-.profile-accordion-content>.reconciliation-save-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%;min-height:54px!important;padding:14px 18px!important;text-align:center;white-space:normal}
+.profile-accordion-content>.reconciliation-save-button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;height:54px!important;min-height:54px!important;max-height:54px!important;padding:0 18px!important;text-align:center;white-space:nowrap!important}
 .profile-accordion-content>.reconciliation-save-button svg{display:block;flex:0 0 17px;margin:0}
 .profile-accordion-content>.reconciliation-save-button span{display:inline-block;line-height:1.2}
 .profile-accordion-content>.reconciliation-save-button:disabled{opacity:.48;cursor:not-allowed}
