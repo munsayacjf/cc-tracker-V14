@@ -8,7 +8,7 @@ const validCard=(data,id)=>(data.cards||[]).some(card=>card.id===id);
 export default function AnalyticsPage(){
  const {data,updateData}=useTracker();const navigate=useNavigate();
  const [month,setMonth]=useState(toISODate(new Date()).slice(0,7));
- const [section,setSection]=useState('spending');
+ const [section,setSection]=useState('overview');
  const [expanded,setExpanded]=useState({});
  const [goalForm,setGoalForm]=useState(null);
  const [recurringForm,setRecurringForm]=useState(null);
@@ -91,8 +91,8 @@ export default function AnalyticsPage(){
  const maxTrend=Math.max(1,...calculations.trend.map(item=>item.value));
  return <main className="app analytics-page">
   <header className="head"><div className="col" style={{gap:4}}><h1>Analytics</h1><span className="sub">Spending, credit and financial planning</span></div></header>
-  <div className="analytics-section-nav" role="tablist">{[['spending','Spending'],['credit','Credit'],['planning','Planning']].map(([id,label])=><button key={id} role="tab" aria-selected={section===id} className={'analytics-section-tab '+(section===id?'active':'')} onClick={()=>setSection(id)}>{label}</button>)}</div>
-  {section==='spending'&&<DashboardAnalytics/>}
+  <div className="analytics-section-nav" role="tablist">{[['overview','Overview'],['credit','Credit'],['planning','Planning']].map(([id,label])=><button key={id} role="tab" aria-selected={section===id} className={'analytics-section-tab '+(section===id?'active':'')} onClick={()=>setSection(id)}>{label}</button>)}</div>
+  {section==='overview'&&<DashboardAnalytics/>}
   {section==='credit'&&<div className="col">
    <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><b>Credit utilization</b><button className="btn g" onClick={()=>navigate('/profile')}>Reconcile</button></div>
     {calculations.known.length?<><div className="analytics-util-ring" style={{'--util':Math.min(100,calculations.utilization)+'%'}}><div><b>{calculations.utilization.toFixed(1)}%</b><small>UTILIZED</small></div></div><div className="feature-grid"><div className="feature-stat"><small>Reconciled limits</small><b>{formatPHP(calculations.limit)}</b></div><div className="feature-stat"><small>Outstanding</small><b>{formatPHP(calculations.balance)}</b></div><div className="feature-stat"><small>Available</small><b>{formatPHP(Math.max(0,calculations.limit-calculations.balance))}</b></div><div className="feature-stat"><small>Cards reconciled</small><b>{calculations.known.length}/{data.cards.length}</b></div></div></>:<div className="empty">Add each card's credit limit and save a statement reconciliation in Profile to establish its outstanding balance.</div>}
