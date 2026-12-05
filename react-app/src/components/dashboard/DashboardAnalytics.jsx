@@ -57,8 +57,8 @@ export default function DashboardAnalytics(){
    </div>
    <div className="dashboard-analytics-total"><small>Total spending</small><strong>{formatPHP(metrics.total)}</strong><span>{metrics.purchaseCount} recorded purchases{change===null?' · No previous-period comparison':<> · <b className={change>0?'is-up':change<0?'is-down':''}>{change>0?'↑':change<0?'↓':'→'} {Math.abs(change).toFixed(1)}%</b> vs previous period</>}</span></div>
    <div className="dashboard-analytics-paid-grid">
-    <div><small>Paid</small><b>{formatPHP(metrics.paid)}</b></div>
-    <div><small>Unpaid + scheduled</small><b>{formatPHP(metrics.unpaid)}</b></div>
+    <div><small>Paid</small><b>{formatPHP(metrics.paidPurchases+metrics.paidInstallments)}</b></div>
+    <div><small>Unpaid + scheduled</small><b>{formatPHP(metrics.unpaidPurchases+metrics.unpaidInstallments)}</b></div>
    </div>
    <div className="dashboard-analytics-section">
     <b>Spending breakdown</b>
