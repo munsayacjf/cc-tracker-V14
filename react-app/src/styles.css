@@ -766,3 +766,106 @@ button{cursor:pointer}
  outline-offset:3px;
  border-radius:8px;
 }
+
+/* Calendar activity rows: mirror V14's compact payment layout. */
+.dashboard-calendar .selected-date-event{
+ display:grid;
+ grid-template-columns:10px minmax(0,1fr) auto auto;
+ align-items:center;
+ column-gap:12px;
+ row-gap:4px;
+ padding:13px 2px;
+ min-width:0;
+}
+.dashboard-calendar .selected-date-event-edit{
+ display:block;
+ min-width:0;
+ padding:0;
+ border:0;
+ background:transparent;
+ color:inherit;
+ text-align:left;
+ cursor:pointer;
+}
+.dashboard-calendar .selected-date-event-copy{
+ display:flex;
+ min-width:0;
+ flex-direction:column;
+ align-items:flex-start;
+ gap:3px;
+}
+.dashboard-calendar .selected-date-event-copy>b{
+ display:block;
+ max-width:100%;
+ font-size:15px;
+ font-weight:700;
+ line-height:1.3;
+ overflow-wrap:anywhere;
+}
+.dashboard-calendar .selected-date-event-copy>small{
+ display:block;
+ max-width:100%;
+ color:#92939a;
+ font-size:12px;
+ line-height:1.35;
+ overflow-wrap:anywhere;
+}
+.dashboard-calendar .selected-date-event-payment{
+ display:flex!important;
+ flex-direction:column;
+ align-items:flex-end;
+ gap:3px;
+ white-space:nowrap;
+}
+.dashboard-calendar .selected-date-event-payment>strong{
+ font-size:15px;
+ font-weight:750;
+ line-height:1.2;
+ font-variant-numeric:tabular-nums;
+}
+.dashboard-calendar .selected-date-event-payment>small{
+ color:#92939a;
+ font-size:11px;
+ line-height:1.25;
+}
+.dashboard-calendar .selected-date-event-paid{
+ min-height:38px;
+ padding:0 12px;
+ border:0;
+ border-radius:999px;
+ background:rgba(120,125,140,.13);
+ color:#858894;
+ font-size:12px;
+ font-weight:650;
+ white-space:nowrap;
+ cursor:pointer;
+}
+.dashboard-calendar .selected-date-event-edit:focus-visible,
+.dashboard-calendar .selected-date-event-paid:focus-visible,
+.purchase-archive-action:focus-visible{
+ outline:2px solid #1684f8;
+ outline-offset:3px;
+}
+.purchase-sheet-actions .purchase-archive-action{
+ width:100%;
+ min-height:42px;
+ padding:10px 14px;
+ border:1px solid rgba(220,65,65,.2);
+ border-radius:13px;
+ background:rgba(255,59,48,.07);
+ color:#d0443e;
+ font-size:13px;
+ font-weight:650;
+ cursor:pointer;
+}
+@media(max-width:480px){
+ .dashboard-calendar .selected-date-event{
+  grid-template-columns:10px minmax(0,1fr) auto;
+  column-gap:9px;
+ }
+ .dashboard-calendar .selected-date-event-payment{grid-column:2;align-items:flex-start}
+ .dashboard-calendar .selected-date-event-paid{grid-column:3;grid-row:1 / span 2}
+ .dashboard-calendar .selected-date-event-copy>b{font-size:14px}
+ .dashboard-calendar .selected-date-event-payment>strong{font-size:14px}
+}
+
