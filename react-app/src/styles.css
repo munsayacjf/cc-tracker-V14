@@ -752,3 +752,17 @@ button{cursor:pointer}
  .dashboard-calendar .selected-date-event>strong{font-size:13px}
 }
 
+.dashboard-calendar button.selected-date-event{
+ width:100%;
+ color:inherit;
+ font:inherit;
+ text-align:left;
+ background:transparent;
+ border:0;
+ cursor:pointer;
+}
+.dashboard-calendar button.selected-date-event:focus-visible{
+ outline:2px solid currentColor;
+ outline-offset:3px;
+ border-radius:8px;
+}
