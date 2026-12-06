@@ -1011,3 +1011,9 @@ button{cursor:pointer}
 .recurring-installment-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px}
 .recurring-installment-schedule{grid-column:1/-1;width:100%;padding-top:5px}
 .recurring-installment-schedule .forecast-table-row{grid-template-columns:minmax(0,1fr) auto}
+
+
+/* Match Planning section add actions to the My Cards universal plus */
+.analytics-card-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.analytics-card-section-heading>.col{min-width:0;flex:1}
+.analytics-card-section-heading .cards-add-button{flex:0 0 48px;width:48px;height:48px;min-width:48px;padding:0}
