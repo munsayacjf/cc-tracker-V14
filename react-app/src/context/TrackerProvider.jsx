@@ -216,6 +216,7 @@ export function TrackerProvider({ children }) {
     if (!navigator.onLine) { setSyncStatus('offline'); return false; }
     if (editVersion.current <= syncedVersion.current) return true;
     cloudBusy.current = true;
+    setSyncStatus('syncing');
     const version = editVersion.current;
     try {
       const expectedCloudVersion = cloudUpdatedAt.current;
