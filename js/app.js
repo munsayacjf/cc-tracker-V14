@@ -1730,33 +1730,35 @@ function upcomingPaymentsData(selectedCard) {
   const cards = selectedCard ? [selectedCard] : S.cards;
 
   return cards.flatMap(card => {
-    const statement = stmt(card, today);
-    const previousCutoff = mk(statement.s.getFullYear(), statement.s.getMonth() - 1, card.cut);
-    const cycleStart = new Date(previousCutoff.getFullYear(), previousCutoff.getMonth(), previousCutoff.getDate() + 1);
-    const cyclePurchases = purchases.filter(buy => {
-      const date = pd(buy.date);
-      return buy.card === card.id && date >= cycleStart && date <= statement.s;
-    });
-
     const entries = [];
-    if (cyclePurchases.length) {
-      const details = cyclePurchases.map(buy => ({
+    // Keep unpaid purchases visible under the due date of the statement
+    // cycle each purchase actually belongs to, including previous cycles.
+    const purchaseGroups = new Map();
+    purchases.filter(buy => buy.card === card.id).forEach(buy => {
+      const date = pd(buy.date);
+      if (!(date instanceof Date) || Number.isNaN(+date)) return;
+      const dueDate = stmt(card, date).due;
+      const key = [dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate()].join("-");
+      if (!purchaseGroups.has(key)) purchaseGroups.set(key, { dueDate, details: [] });
+      purchaseGroups.get(key).details.push({
         kind: "purchase",
         title: buy.note || "Purchase",
-        subtitle: [fd(pd(buy.date)), buy.category || "Others"].join(" · "),
+        subtitle: [fd(date), buy.category || "Others"].join(" · "),
         amount: Number(buy.amt) || 0,
-        date: pd(buy.date)
-      }));
+        date
+      });
+    });
+    purchaseGroups.forEach(group => {
       entries.push({
         card,
-        amount: details.reduce((sum, item) => sum + item.amount, 0),
-        dueDate: statement.due,
-        purchaseCount: cyclePurchases.length,
+        amount: group.details.reduce((sum, item) => sum + item.amount, 0),
+        dueDate: group.dueDate,
+        purchaseCount: group.details.length,
         installmentCount: 0,
-        details,
+        details: group.details,
         type: "purchase"
       });
-    }
+    });
 
     S.inst.filter(plan => plan.card === card.id).forEach(plan => {
       const schedule = installmentMonths(plan);
