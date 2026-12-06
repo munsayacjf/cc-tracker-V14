@@ -307,7 +307,7 @@ export function TrackerProvider({ children }) {
       }
     }
     try {
-      const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus, signal);
+      const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, cloudUpdatedAt.current, onStatus, signal);
       keyRef.current = result.key;
       saltRef.current = result.salt;
       cloudUpdatedAt.current = result.updatedAt || cloudUpdatedAt.current;
