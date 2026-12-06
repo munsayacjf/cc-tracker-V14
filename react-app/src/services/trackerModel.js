@@ -33,6 +33,7 @@ export function normalizeTracker(data={}) {
   categories:Array.isArray(data.categories)?data.categories:DEFAULT_CATEGORIES,
   customCategories:Array.isArray(data.customCategories)?data.customCategories:[],
   recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
+  archiveRecurringExpenses:Array.isArray(data.archiveRecurringExpenses)?data.archiveRecurringExpenses:[],
   savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
   monthlyIncome:Number(data.monthlyIncome)||0,name:data.name||'',
  };
