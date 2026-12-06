@@ -1068,3 +1068,8 @@ button{cursor:pointer}
 .analytics-page .recurring-installment-row>span>b{font-size:15px;line-height:1.35}
 .analytics-page .recurring-installment-row>span>small{color:#92939a;font-size:12px;line-height:1.4}
 @media(max-width:420px){.analytics-page .recurring-installment-actions{gap:7px}.analytics-page .recurring-installment-actions .paid-toggle{padding:8px 11px}}
+
+.analytics-page .recurring-installment-actions{display:flex;align-items:center;justify-content:space-between!important;gap:14px;width:100%}
+.analytics-page .recurring-installment-buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1;min-width:0}
+.analytics-page .recurring-installment-buttons .paid-toggle{flex:0 1 auto;white-space:nowrap}
+@media(max-width:420px){.analytics-page .recurring-installment-buttons{gap:8px}.analytics-page .recurring-installment-buttons .paid-toggle{padding:8px 10px}}
