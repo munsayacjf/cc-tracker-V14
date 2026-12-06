@@ -89,43 +89,67 @@ export async function approvePairingRequest(userId, code, currentKey, payload, e
   if (Date.parse(pair.expires_at) <= Date.now()) throw new Error('This pairing code has expired. Generate a new QR code.');
   if (!currentKey) throw new Error('Unlock this tracker before pairing another device.');
 
+  // Pair against the latest cloud snapshot. Existing extractable keys are shared
+  // as-is; legacy non-extractable keys are migrated exactly once.
+  const record = await fetchTrackerRecord(userId);
+  if (!record?.data?.__ccEncrypted || !record.updated_at) throw new Error('The encrypted tracker record is unavailable.');
+  if (expectedUpdatedAt && record.updated_at !== expectedUpdatedAt) {
+    const conflictError = new Error('The cloud tracker changed before pairing. Refresh and save the latest version, then generate a new pairing QR.');
+    conflictError.code = 'TRACKER_VERSION_CONFLICT';
+    throw conflictError;
+  }
+  const cloudPayload = await decryptObject(record.data, currentKey);
   const targetPublic = await crypto.subtle.importKey('raw', base64ToBytes(pair.target_public_key), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
   const sourceKeys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
   const hkdf = await derivePairWrappingKey(sourceKeys.privateKey, targetPublic);
   const wrapKey = await makePairAesKey(hkdf, pairCode);
-  const extractableKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', extractableKey));
-  const newLocalKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+
+  const needsLegacyMigration = !currentKey.extractable;
+  const sharedKey = needsLegacyMigration
+    ? await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+    : currentKey;
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', sharedKey));
   const wrapIv = randomBytes(12);
   const wrapped = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: wrapIv }, wrapKey, raw));
   raw.fill(0);
   const sourcePublic = await crypto.subtle.exportKey('raw', sourceKeys.publicKey);
-  const salt = bytesToBase64(randomBytes(16));
-  const encrypted = await encryptObject(payload, newLocalKey);
-  const envelope = { __ccEncrypted: true, version: 1, keyMode: 'device', kdf: 'AES-256-GCM', salt, iv: encrypted.iv, ciphertext: encrypted.ciphertext };
-  const backupId = userId + '.pre-pair';
-  if (!await rememberDeviceKey(backupId, currentKey)) throw new Error('Could not preserve the current encryption key before pairing.');
-  if (!await rememberDeviceKey(userId, newLocalKey)) throw new Error('Could not save the new shared encryption key.');
+
+  let salt = record.data.salt;
+  let updatedAt = record.updated_at;
   let cloudRotated = false;
-  let written = null;
+  const backupId = userId + '.pre-pair';
+  if (needsLegacyMigration) {
+    // Old V14/V15 device keys were created non-extractable. A one-time
+    // migration is required before they can be shared with another browser.
+    salt = bytesToBase64(randomBytes(16));
+    const encrypted = await encryptObject(cloudPayload, sharedKey);
+    const envelope = { ...record.data, salt, iv: encrypted.iv, ciphertext: encrypted.ciphertext };
+    if (!await rememberDeviceKey(backupId, currentKey)) throw new Error('Could not preserve the previous encryption key before migration.');
+    await rememberDeviceKey(userId, sharedKey);
+    try {
+      const written = await saveTrackerRecordIfUnchanged(userId, envelope, record.updated_at);
+      cloudRotated = true;
+      updatedAt = written?.updated_at || updatedAt;
+    } catch (error) {
+      await rememberDeviceKey(userId, currentKey);
+      await forgetDeviceKey(backupId);
+      throw error;
+    }
+  }
+
   try {
-    written = await saveTrackerRecordIfUnchanged(userId, envelope, expectedUpdatedAt);
-    cloudRotated = true;
     const { error: pairError } = await supabase.from('cc_device_pairings').update({
       source_public_key: bytesToBase64(new Uint8Array(sourcePublic)),
       wrapped_key: JSON.stringify({ iv: bytesToBase64(wrapIv), ciphertext: bytesToBase64(wrapped) }),
       completed_at: new Date().toISOString(),
     }).eq('pair_code', pairCode).eq('user_id', userId).is('completed_at', null);
     if (pairError) throw pairError;
-    await forgetDeviceKey(backupId);
-    return { key: newLocalKey, salt, updatedAt: written?.updated_at || null };
+    if (needsLegacyMigration) await forgetDeviceKey(backupId);
+    return { key: sharedKey, salt, updatedAt };
   } catch (error) {
-    if (!cloudRotated) {
-      await rememberDeviceKey(userId, currentKey);
-    } else {
-      // The cloud key has rotated; keep the new key active even if the final
-      // pairing notification failed, matching V14's recovery behavior.
-      error.rotation = { key: newLocalKey, salt, updatedAt: written?.updated_at || null };
+    if (cloudRotated) {
+      error.rotation = { key: sharedKey, salt, updatedAt };
+      error.message = 'The one-time encryption-key migration succeeded, but pairing notification failed. Keep this trusted browser open and retry pairing.';
     }
     throw error;
   }
