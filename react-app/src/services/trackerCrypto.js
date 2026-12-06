@@ -73,7 +73,9 @@ export async function decryptObject(record, key) {
   return JSON.parse(decoder.decode(decrypted));
 }
 export async function createDeviceKey() {
-  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  // Extractability is required only so this device can securely wrap the same key
+  // for another trusted device during ECDH pairing. The raw key is never sent to Supabase.
+  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
 }
 export async function encryptCloudPayload(payload, key, salt) {
   const encrypted = await encryptObject(payload, key);
