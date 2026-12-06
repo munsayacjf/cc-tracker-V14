@@ -201,8 +201,9 @@ export function TrackerProvider({ children }) {
 
   const saveNow = useCallback(async () => {
     const account = userRef.current;
-    if (!account || !keyRef.current || !saltRef.current || cloudBusy.current || conflict.current) return;
-    if (!navigator.onLine) { setSyncStatus('offline'); return; }
+    if (!account || !keyRef.current || !saltRef.current || cloudBusy.current || conflict.current) return false;
+    if (!navigator.onLine) { setSyncStatus('offline'); return false; }
+    if (editVersion.current <= syncedVersion.current) return true;
     cloudBusy.current = true;
     const version = editVersion.current;
     try {
@@ -212,7 +213,7 @@ export function TrackerProvider({ children }) {
           conflict.current = true;
           setSyncStatus('conflict');
           setNotice('A newer cloud version exists. Your local changes are preserved; syncing is paused.');
-          return;
+          return false;
         }
       }
       const envelope = await encryptCloudPayload(dataRef.current, keyRef.current, saltRef.current);
@@ -224,12 +225,15 @@ export function TrackerProvider({ children }) {
         baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
         syncedVersion: syncedVersion.current, dirty: editVersion.current > syncedVersion.current,
       }));
-      setSyncStatus(editVersion.current > syncedVersion.current ? 'pending' : 'synced');
+      const fullySynced = editVersion.current <= syncedVersion.current;
+      setSyncStatus(fullySynced ? 'synced' : 'pending');
       setNotice('');
+      return fullySynced;
     } catch (error) {
       console.warn('Encrypted sync failed', error);
       setSyncStatus(navigator.onLine ? 'error' : 'offline');
       setNotice('Cloud sync failed: ' + (error.message || 'Your encrypted browser copy is retained and can be retried.'));
+      return false;
     } finally {
       cloudBusy.current = false;
       if (!conflict.current && editVersion.current > syncedVersion.current) {
@@ -275,7 +279,12 @@ export function TrackerProvider({ children }) {
 
   const startPairing = useCallback(async (onStatus, signal) => {
     if (!userRef.current || !keyRef.current) throw new Error('Unlock your encrypted tracker before pairing another device.');
-    if (editVersion.current > syncedVersion.current) await saveNow();
+    if (editVersion.current > syncedVersion.current) {
+      const saved = await saveNow();
+      if (!saved || editVersion.current > syncedVersion.current) {
+        throw new Error('Your latest changes are not safely synced yet. Pairing is paused to protect your payment records. Resolve the sync issue and try again.');
+      }
+    }
     try {
       const result = await startDevicePairing(userRef.current.id, keyRef.current, dataRef.current, onStatus, signal);
       keyRef.current = result.key;
@@ -387,6 +396,12 @@ export function TrackerProvider({ children }) {
   }, [updateData]);
 
   const handleSignOut = useCallback(async () => {
+    if (editVersion.current > syncedVersion.current) {
+      const saved = await saveNow();
+      if (!saved || editVersion.current > syncedVersion.current) {
+        throw new Error('Sign out paused because your latest changes are not confirmed in the cloud. Check your connection and sync status, then try again.');
+      }
+    }
     await stopRealtime();
     await signOut();
     setUser(null);
@@ -398,7 +413,7 @@ export function TrackerProvider({ children }) {
     setSyncStatus('synced');
     setNotice('');
     setRequiresPairing(false);
-  }, [stopRealtime]);
+  }, [stopRealtime, saveNow]);
 
   useEffect(() => {
     let alive = true;
