@@ -124,7 +124,6 @@ export function TrackerProvider({ children }) {
       }
       editVersion.current = 0;
       syncedVersion.current = 0;
-      cloudUpdatedAt.current = null;
       setAuthStatus('authenticated');
       setSyncStatus('synced');
       setNotice('');
