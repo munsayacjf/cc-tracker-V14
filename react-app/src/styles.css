@@ -1049,3 +1049,22 @@ button{cursor:pointer}
  .analytics-page .recurring-expense-actions{justify-content:flex-start}
  .analytics-page .goal-heading{gap:9px}
 }
+
+
+/* Planning commitment summary: one compact card instead of four separate tiles */
+.analytics-page .commitment-summary{display:flex;flex-direction:column;gap:15px;padding:17px;border-radius:18px;background:rgba(120,120,128,.075);border:1px solid rgba(120,120,128,.09)}
+.analytics-page .commitment-summary-main{display:flex;flex-direction:column;gap:4px}
+.analytics-page .commitment-summary-main>span,.analytics-page .commitment-summary-breakdown span{color:#92939a;font-size:12px;line-height:1.4}
+.analytics-page .commitment-summary-main>strong{font-size:clamp(25px,6vw,31px);font-weight:800;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums}
+.analytics-page .commitment-summary-main>small{color:#92939a;font-size:11px}
+.analytics-page .commitment-summary-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:13px;border-top:1px solid rgba(120,120,128,.16)}
+.analytics-page .commitment-summary-breakdown>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.analytics-page .commitment-summary-breakdown b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.analytics-page .recurring-installment-actions{display:flex;align-items:center;justify-content:flex-start!important;flex-wrap:wrap;gap:9px;width:100%;margin-top:10px}
+.analytics-page .recurring-installment-actions>b{margin-right:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.analytics-page .recurring-installment-actions .paid-toggle{flex:0 0 auto;min-height:36px;padding:8px 13px}
+.analytics-page .recurring-installment-row{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:16px 0;border-bottom:1px solid rgba(120,120,128,.15)}
+.analytics-page .recurring-installment-row>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.analytics-page .recurring-installment-row>span>b{font-size:15px;line-height:1.35}
+.analytics-page .recurring-installment-row>span>small{color:#92939a;font-size:12px;line-height:1.4}
+@media(max-width:420px){.analytics-page .recurring-installment-actions{gap:7px}.analytics-page .recurring-installment-actions .paid-toggle{padding:8px 11px}}
