@@ -6,7 +6,7 @@ import { formatPHP,upcomingPayments,parseDate,monthKey } from '../services/track
 
 const COLORS=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
 const DESIGNS=[7,8,9,10,11];
-const blankCard=()=>({name:'',cardholder:'',cut:'',due:'',limit:'',note:'',template:'7',customColor:'#4f46e5',color:'#007aff'});
+const blankCard=()=>({name:'',cardholder:'',cut:'',due:'',dueMode:'fixed',dueDays:25,limit:'',note:'',template:'7',customColor:'#4f46e5',color:'#007aff'});
 function CardArtwork({card}){
  const blank=card.template==='blank';
  return <div className="react-card-art" style={blank?{'--card-custom-color':card.customColor||card.color}:{}}>
@@ -50,11 +50,12 @@ export default function CardsPage(){
  const openEdit=card=>setEditing({mode:'edit',card:{...card}});
  const save=()=>{
   const card=editing?.card;if(!card)return;
-  const cut=Number(card.cut),due=Number(card.due);
-  if(!card.name.trim()||!Number.isInteger(cut)||cut<1||cut>31||!Number.isInteger(due)||due<1||due>31)return;
+  const cut=Number(card.cut),due=Number(card.due),dueDays=Number(card.dueDays);
+  if(!card.name.trim()||!Number.isInteger(cut)||cut<1||cut>31)return;
+  if(card.dueMode==='after_statement'?!Number.isInteger(dueDays)||dueDays<1||dueDays>60:!Number.isInteger(due)||due<1||due>31)return;
   updateData(previous=>{
-   if(editing.mode==='new')return {...previous,cards:[...previous.cards,{...card,id:'c'+Date.now(),cut,due,limit:Math.max(0,Number(card.limit)||0)}]};
-   return {...previous,cards:previous.cards.map(item=>item.id===card.id?{...card,cut,due,limit:Math.max(0,Number(card.limit)||0)}:item)};
+   if(editing.mode==='new')return {...previous,cards:[...previous.cards,{...card,id:'c'+Date.now(),cut,due,dueDays,dueMode:card.dueMode||'fixed',limit:Math.max(0,Number(card.limit)||0)}]};
+   return {...previous,cards:previous.cards.map(item=>item.id===card.id?{...card,cut,due,dueDays,dueMode:card.dueMode||'fixed',limit:Math.max(0,Number(card.limit)||0)}:item)};
   });
   setEditing(null);
  };
@@ -87,7 +88,9 @@ export default function CardsPage(){
    <div className="row" style={{justifyContent:'space-between'}}><div><b style={{fontSize:20}}>{editing.mode==='new'?'Add a card':'Edit card'}</b><p className="sub">Use the same billing details saved in V14.</p></div><button className="ib card-editor-close" type="button" onClick={()=>setEditing(null)} aria-label="Close">×</button></div>
    <label className="fld">Bank / card name<input value={editing.card.name} onChange={e=>setEditing(v=>({...v,card:{...v.card,name:e.target.value}}))} placeholder="e.g. UnionBank CC"/></label>
    <label className="fld">Cardholder name<input value={editing.card.cardholder||''} onChange={e=>setEditing(v=>({...v,card:{...v.card,cardholder:e.target.value}}))}/></label>
-   <div className="two"><label className="fld">Cutoff day<input type="number" min="1" max="31" value={editing.card.cut} onChange={e=>setEditing(v=>({...v,card:{...v.card,cut:e.target.value}}))}/></label><label className="fld">Due day<input type="number" min="1" max="31" value={editing.card.due} onChange={e=>setEditing(v=>({...v,card:{...v.card,due:e.target.value}}))}/></label></div>
+   <label className="fld">Statement cutoff day<input type="number" min="1" max="31" value={editing.card.cut} onChange={e=>setEditing(v=>({...v,card:{...v.card,cut:e.target.value}}))}/></label>
+   <label className="fld">Billing method<select value={editing.card.dueMode||'fixed'} onChange={e=>setEditing(v=>({...v,card:{...v.card,dueMode:e.target.value}}))}><option value="fixed">Fixed due day</option><option value="after_statement">Days after statement</option></select></label>
+   {editing.card.dueMode==='after_statement'?<label className="fld">Payment due<input type="number" min="1" max="60" value={editing.card.dueDays??25} onChange={e=>setEditing(v=>({...v,card:{...v.card,dueDays:e.target.value}}))} placeholder="e.g. 25"/><small className="sub">Days after your statement date</small></label>:<label className="fld">Due day<input type="number" min="1" max="31" value={editing.card.due??''} onChange={e=>setEditing(v=>({...v,card:{...v.card,due:e.target.value}}))}/></label>}
    <label className="fld">Credit limit (₱)<input type="number" min="0" value={editing.card.limit??''} onChange={e=>setEditing(v=>({...v,card:{...v.card,limit:e.target.value}}))}/></label>
    <label className="fld">Note<input value={editing.card.note||''} onChange={e=>setEditing(v=>({...v,card:{...v.card,note:e.target.value}}))}/></label>
    <div className="col"><b>Card appearance</b><div className="react-design-grid">{DESIGNS.map(design=><button key={design} type="button" className={String(editing.card.template)===String(design)?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:String(design)}}))}><img src={`/images/Custom%20Cards/Custom%20Cards%20Design ${design}.svg`} alt={`Design ${design}`}/></button>)}<button type="button" className={editing.card.template==='blank'?'selected':''} onClick={()=>setEditing(v=>({...v,card:{...v.card,template:'blank'}}))}><span style={{background:editing.card.customColor}}/>Custom</button></div></div>
