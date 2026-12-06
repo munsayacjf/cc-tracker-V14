@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTracker } from '../../context/TrackerProvider.jsx';
 import { formatPHP, installmentSchedule, installmentMonthlyAmount, parseDate } from '../../services/trackerModel.js';
 
@@ -29,7 +29,6 @@ export default function DashboardAnalytics(){
  const {data}=useTracker();
  const [period,setPeriod]=useState('month');
  const [anchor,setAnchor]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
- const [expanded,setExpanded]=useState(true);
  const start=periodStart(anchor,period),end=periodEnd(start,period);
  const previousStart=shiftPeriod(start,period,-1),previousEnd=periodEnd(previousStart,period);
  const metrics=useMemo(()=>rangeEntries(data,start,end),[data,start.getTime(),end.getTime()]);
@@ -45,10 +44,10 @@ export default function DashboardAnalytics(){
  const canAdvance=periodStart(new Date(),period).getTime()>start.getTime();
  const move=step=>setAnchor(date=>shiftPeriod(periodStart(date,period),period,step));
  return <section className="glass pad col dashboard-analytics">
-  <button className="dashboard-analytics-heading" type="button" onClick={()=>setExpanded(value=>!value)} aria-expanded={expanded}>
-   <span><b>Monthly spending</b><small>Spending overview and category insights</small></span><ChevronDown className={expanded?'is-open':''} size={19}/>
-  </button>
-  {expanded&&<div className="dashboard-analytics-content">
+  <div className="dashboard-analytics-heading">
+   <span><b>Monthly spending</b><small>Spending overview and category insights</small></span>
+  </div>
+  <div className="dashboard-analytics-content">
    <div className="dashboard-analytics-controls">
     <div className="dashboard-analytics-period" role="group" aria-label="Analytics date range">
      {['month','quarter','year'].map(value=><button type="button" key={value} className={period===value?'active':''} onClick={()=>{setPeriod(value);setAnchor(new Date());}}>{value==='month'?'Monthly':value==='quarter'?'Quarterly':'Yearly'}</button>)}
@@ -73,6 +72,6 @@ export default function DashboardAnalytics(){
     <div className="dashboard-analytics-chart">{trend.map((item,index)=><div className="dashboard-analytics-bar" key={index}><div className="dashboard-analytics-bar-track"><i style={{height:(item.total?Math.max(3,item.total/maxTrend*100):0)+'%'}} title={formatPHP(item.total)}/></div><small>{item.label}</small></div>)}</div>
    </div>
    <small className="sub dashboard-analytics-note">Purchases are grouped by purchase date. Paid and unpaid figures classify purchase records only. Total spending also includes installments marked paid; upcoming unpaid installments are not counted as spending. Archived records are included.</small>
-  </div>}
+  </div>
  </section>;
 }
