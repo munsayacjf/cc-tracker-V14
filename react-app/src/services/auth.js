@@ -52,6 +52,31 @@ export async function saveTrackerRecord(userId, envelope) {
   if (error) throw error;
   return data;
 }
+
+/**
+ * Atomic compare-and-swap for an existing tracker row.
+ * The update succeeds only if nobody has changed the row since it was read.
+ * This closes the read-then-upsert race that could overwrite another device's payments.
+ */
+export async function saveTrackerRecordIfUnchanged(userId, envelope, expectedUpdatedAt) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  if (!expectedUpdatedAt) {
+    throw new Error('Cannot safely sync because the cloud version is unknown. Refresh the tracker before trying again.');
+  }
+  const { data, error } = await supabase.from('cc_tracker_data')
+    .update({ data: envelope })
+    .eq('user_id', userId)
+    .eq('updated_at', expectedUpdatedAt)
+    .select('updated_at')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    const conflictError = new Error('A newer cloud version exists. Your local changes were preserved; syncing was paused.');
+    conflictError.code = 'TRACKER_VERSION_CONFLICT';
+    throw conflictError;
+  }
+  return data;
+}
 export function subscribeToTracker(userId, callback) {
   if (!supabase) return null;
   return supabase.channel('cc-tracker-' + userId)
