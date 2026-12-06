@@ -1024,3 +1024,28 @@ button{cursor:pointer}
 .recurring-confirm-sheet .sub{margin:0;line-height:1.5}
 .archive-recurring-toggle{align-self:flex-start;border:0;background:transparent;color:var(--muted,#8e8e93);font:inherit;font-size:.9rem;padding:10px 0;cursor:pointer}
 .dashboard-analytics-heading{cursor:default}
+
+
+/* Planning: clean recurring rows, reliable edit alignment, and clear savings-goal hierarchy */
+.analytics-page .analytics-card-section-heading{margin-bottom:2px}
+.analytics-page .analytics-card-section-heading .col{gap:5px!important}
+.analytics-page .goal-category{gap:11px;padding:15px 0}
+.analytics-page .goal-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.analytics-page .goal-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:5px}
+.analytics-page .goal-copy>b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.analytics-page .goal-copy>small,.analytics-page .goal-progress-copy>small{color:#92939a;font-size:12px;line-height:1.4}
+.analytics-page .goal-edit-button{display:inline-flex;align-items:center;justify-content:center;min-width:72px;min-height:42px;padding:9px 16px;white-space:nowrap}
+.analytics-page .goal-progress-copy{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.analytics-page .recurring-expense-row{display:flex;flex-direction:column;gap:11px;padding:16px 0;border-bottom:1px solid rgba(120,120,128,.15)}
+.analytics-page .recurring-expense-row:last-of-type{border-bottom:0}
+.analytics-page .recurring-expense-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.analytics-page .recurring-expense-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:5px}
+.analytics-page .recurring-expense-copy>b{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.analytics-page .recurring-expense-copy>small{color:#92939a;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.analytics-page .recurring-expense-main>strong{font-size:16px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.analytics-page .recurring-expense-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.analytics-page .recurring-expense-actions .paid-toggle{min-height:36px;padding:8px 13px}
+@media(max-width:420px){
+ .analytics-page .recurring-expense-actions{justify-content:flex-start}
+ .analytics-page .goal-heading{gap:9px}
+}
