@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, CloudOff, RefreshCw, X } from 'lucide-react';
-import { useTracker } from '../context/TrackerProvider.jsx';
+import { useTracker } from '../../context/TrackerProvider.jsx';
 
 const copy = {
   offline: { title: "You're offline", body: 'Changes are saved securely on this device.', tone: 'neutral', duration: 4200, Icon: CloudOff },
