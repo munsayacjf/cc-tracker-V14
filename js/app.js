@@ -1934,13 +1934,14 @@ function calView(){
     const dt=new Date(y,mo,d);
     let inner='',sty='',eventLabels=[];
     if(fc){
-      const {s,due}=stmt(fc,dt);
+      const {s}=stmt(fc,dt);
       const cutDay=s.getDate();
       const prev=mk(s.getFullYear(),s.getMonth()-1,fc.cut);
       const inWindow=dt>=new Date(prev.getFullYear(),prev.getMonth(),prev.getDate()+1)&&dt<=s;
       if(inWindow)sty=`background:${fc.color}18`;
       if(d===cutDay){inner+=`<i class="ring" style="border-color:${fc.color}" aria-hidden="true"></i>`;eventLabels.push(`Statement closes for ${fc.name}`);}
-      if(d===due.getDate()&&due.getMonth()===mo){inner+=`<i class="sq" style="background:${fc.color}" aria-hidden="true"></i>`;eventLabels.push(`Payment due for ${fc.name}`);}
+      const dueToday=[-2,-1,0].some(offset=>{const statement=mk(y,mo+offset,fc.cut);return +dueForStatement(fc,statement)===+dt;});
+      if(dueToday){inner+=`<i class="sq" style="background:${fc.color}" aria-hidden="true"></i>`;eventLabels.push(`Payment due for ${fc.name}`);}
     }else{
       const markers=S.cards.map(c=>{
         const parts=[];
