@@ -179,13 +179,23 @@ export function TrackerProvider({ children }) {
         setNotice('Another device has newer changes. Your current edits are preserved; syncing is paused.');
         return;
       }
+      const versionBeforeDecrypt = editVersion.current;
       const payload = await decryptObject(record.data, keyRef.current);
+      // A local edit may happen while WebCrypto is decrypting. Recheck immediately
+      // before applying the remote snapshot so it cannot overwrite a newer local edit.
+      if (editVersion.current !== versionBeforeDecrypt || editVersion.current !== syncedVersion.current) {
+        conflict.current = true;
+        setSyncStatus('conflict');
+        setNotice('A newer cloud version arrived while you were editing. Your local changes are preserved; syncing is paused.');
+        return;
+      }
       cloudUpdatedAt.current = record.updated_at;
       setLastUpdated(record.updated_at);
       editVersion.current = 0;
       syncedVersion.current = 0;
       const normalized = normalizeTracker(payload);
       setData(normalized);
+      dataRef.current = normalized;
       setSyncStatus('synced');
       setNotice('');
       encryptObject(normalized, keyRef.current).then(encrypted => {
