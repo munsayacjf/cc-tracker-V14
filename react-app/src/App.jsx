@@ -7,6 +7,7 @@ import AnalyticsPage from './pages/AnalyticsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import AddPurchasePage from './pages/AddPurchasePage.jsx';
 import PaymentsPage from './pages/PaymentsPage.jsx';
+import SyncFeedback from './components/layout/SyncFeedback.jsx';
 import './theme.css';
 export default function App(){
  const location=useLocation();const backgroundLocation=location.state?.backgroundLocation;
@@ -19,6 +20,7 @@ export default function App(){
     <Route path="/payments" element={<PaymentsPage/>}/><Route path="/profile" element={<ProfilePage/>}/>
    </Route><Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes>
+  <SyncFeedback/>
   {backgroundLocation&&<Routes><Route element={<AppShell/>}><Route path="/add" element={<AddPurchasePage/>}/></Route></Routes>}
  </>;
 }
