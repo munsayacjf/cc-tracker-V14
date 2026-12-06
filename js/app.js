@@ -776,6 +776,8 @@ const SEED=[  {
   name:'RCBC CC',
   cut:3,
   due:1,
+  dueMode:'after_statement',
+  dueDays:25,
   color:'#007aff',
   note:''
 }
@@ -1574,15 +1576,18 @@ function exportMonthlyReport() {
 
 
 
-/* Core rule: a purchase on or before the cutoff day lands on that month's statement; after it, next month's. */ function stmt(c,d){
+/* A purchase on or before cutoff lands on that statement; after it, the next one. */
+function dueForStatement(c,s){
+  if(c.dueMode==='after_statement'){
+    const due=new Date(s.getFullYear(),s.getMonth(),s.getDate()+Math.max(0,Number(c.dueDays)||0));
+    return due;
+  }
+  return mk(s.getFullYear(),s.getMonth()+(Number(c.due)>Number(c.cut)?0:1),Number(c.due));
+}
+function stmt(c,d){
   let s=mk(d.getFullYear(),d.getMonth(),c.cut);
   if(s<d)s=mk(d.getFullYear(),d.getMonth()+1,c.cut);
-  const due=mk(s.getFullYear(),s.getMonth()+(c.due>c.cut?0:1),c.due);
-  return {
-    s,
-    due
-  }
-  ;
+  return {s,due:dueForStatement(c,s)};
 }
 const prevStmt=(c,s)=>stmt(c,new Date(s.getFullYear(),s.getMonth(),0));
 const ICON={
@@ -1763,7 +1768,7 @@ function upcomingPaymentsData(selectedCard) {
       if (!(monthly > 0)) return;
 
       const installmentDate = schedule[nextIndex];
-      const installmentDue = mk(installmentDate.getFullYear(), installmentDate.getMonth(), card.due);
+      const installmentDue = stmt(card, installmentDate).due;
       const detail = {
         kind: "installment",
         title: plan.note || "Installment plan",
@@ -2741,10 +2746,11 @@ function sheet(){
         <b class="card-editor-section-title">Card details</b>
         <label class="fld">Bank / card name<input id="f-name" value="${esc(c.name)}" placeholder="e.g. UnionBank CC"></label>
         <label class="fld">Cardholder name<input id="f-cardholder" value="${esc(c.cardholder||S.name||"")}" placeholder="Name shown on your card"></label>
-        <div class="two">
-          <label class="fld">Cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}" placeholder="e.g. 7"></label>
-          <label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due||''}" placeholder="e.g. 23"></label>
-        </div>
+        <label class="fld">Statement cutoff day<input id="f-cut" type="number" min="1" max="31" inputmode="numeric" value="${c.cut||''}" placeholder="e.g. 7"></label>
+        <label class="fld">Billing method<select id="f-due-mode"><option value="fixed" ${(c.dueMode||'fixed')==='fixed'?'selected':''}>Fixed due day</option><option value="after_statement" ${c.dueMode==='after_statement'?'selected':''}>Days after statement</option></select></label>
+        ${c.dueMode==='after_statement'
+          ? `<label class="fld">Payment due (days after statement)<input id="f-due-days" type="number" min="1" max="60" inputmode="numeric" value="${c.dueDays??25}" placeholder="e.g. 25"></label>`
+          : `<label class="fld">Due day<input id="f-due" type="number" min="1" max="31" inputmode="numeric" value="${c.due??''}" placeholder="e.g. 23"></label>`}
         <span class="sub card-buyfrom-hint">Buy-from date is automatically calculated as the day after your cutoff.</span>
       </div>
       <button type="button" class="card-appearance-row" data-a="cardDesignOpen">
@@ -2794,10 +2800,13 @@ function readForm(){
   if(g('f-name'))S.edit.name=g('f-name').value;
   if(g('f-cut'))S.edit.cut=+g('f-cut').value;
   if(g('f-due'))S.edit.due=+g('f-due').value;
+  if(g('f-due-mode'))S.edit.dueMode=g('f-due-mode').value;
+  if(g('f-due-days'))S.edit.dueDays=+g('f-due-days').value;
   if(g('f-note'))S.edit.note=g('f-note').value;
   if(g('f-limit'))S.edit.limit=Math.max(0,+g('f-limit').value||0);
   if(g('f-cardholder'))S.edit.cardholder=g('f-cardholder').value;
 }
+document.addEventListener('change',e=>{if(e.target?.id==='f-due-mode'&&S.edit){readForm();S.edit.dueMode=e.target.value;render();}});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;  const a=b.dataset.a,v=b.dataset.v;    if(a==='recurringNew'){S.recurringEdit={name:'',amount:'',frequency:'monthly',nextDate:iso(today),reminderDays:3,category:'',card:null,active:true,history:[]};render();return;}
   else if(a==='recurringEdit'){const item=S.recurringExpenses.find(x=>x.id===v);if(item)S.recurringEdit={...item,history:[...(item.history||[])]};render();return;}
@@ -2862,10 +2871,10 @@ if(a==='tab'){
   else if(a==='edit'){
     S.cardPreview=null;S.cardDesignOpen=false;S.cardAdvancedOpen=false;
     S.edit=v==='new'?{
-      name:'',cardholder:S.name||'',cut:'',due:'',limit:'',color:COLORS[S.cards.length%COLORS.length],note:'',template:"7",customColor:"#4f46e5"
+      name:'',cardholder:S.name||'',cut:'',due:'',dueMode:'fixed',dueDays:25,limit:'',color:COLORS[S.cards.length%COLORS.length],note:'',template:"7",customColor:"#4f46e5"
     }
     :{
-      ...S.cards.find(c=>c.id===v),template:S.cards.find(c=>c.id===v)?.template||"7"
+      ...S.cards.find(c=>c.id===v),dueMode:S.cards.find(c=>c.id===v)?.dueMode||'fixed',dueDays:S.cards.find(c=>c.id===v)?.dueDays??25,template:S.cards.find(c=>c.id===v)?.template||"7"
     }
   }
   else if(a==='cardPreview'){
@@ -2875,7 +2884,7 @@ if(a==='tab'){
     if(b.classList.contains('card-preview-scrim')&&e.target!==b)return;S.cardPreview=null;
   }
   else if(a==='cardPreviewEdit'){
-    const c=S.cards.find(x=>x.id===v);if(c){S.cardPreview=null;S.edit={...c,template:c.template||"7"};}
+    const c=S.cards.find(x=>x.id===v);if(c){S.cardPreview=null;S.edit={...c,dueMode:c.dueMode||'fixed',dueDays:c.dueDays??25,template:c.template||"7"};}
   }
   else if(a==='cardDesignOpen'){
     readForm();S.cardDesignOpen=true;render();return;
@@ -3055,8 +3064,8 @@ if(a==='tab'){
     if(b.classList.contains('scrim') && e.target!==b)return;S.edit=null;S.pe=null
   }
   else if(a==='save'){
-    readForm();const c=S.edit;   if(!c.name.trim()||!(c.cut>=1&&c.cut<=31)||!(c.due>=1&&c.due<=31)){
-      alert('Enter a name, a cutoff day and a due day (1–31).');return
+    readForm();const c=S.edit;   if(!c.name.trim()||!(c.cut>=1&&c.cut<=31)||(c.dueMode==='after_statement'?!(c.dueDays>=1&&c.dueDays<=60):!(c.due>=1&&c.due<=31))){
+      alert('Enter a name, a cutoff day, and valid payment timing.');return
     }
     c.name=c.name.trim();c.template=c.template||"7";if(c.template==="blank")c.customColor=c.customColor||"#4f46e5";   if(c.id)S.cards=S.cards.map(x=>x.id===c.id?c:x);else{
       c.id='c'+Date.now();S.cards.push(c)
