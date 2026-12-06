@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { emptyTracker, normalizeTracker } from '../services/trackerModel.js';
 import { loadLegacyGuestData } from '../services/trackerStorage.js';
-import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
+import { fetchTrackerRecord, getCurrentSession, onSessionChange, saveTrackerRecord, saveTrackerRecordIfUnchanged, signOut, subscribeToTracker, removeTrackerSubscription } from '../services/auth.js';
 import { createDeviceKey, decryptObject, encryptCloudPayload, encryptObject, getDeviceKey, randomBytes, rememberDeviceKey, bytesToBase64 } from '../services/trackerCrypto.js';
 import { pairThisDevice, startDevicePairing } from '../services/devicePairing.js';
 
@@ -217,17 +217,17 @@ export function TrackerProvider({ children }) {
     cloudBusy.current = true;
     const version = editVersion.current;
     try {
-      if (cloudUpdatedAt.current) {
-        const current = await fetchTrackerRecord(account.id);
-        if (current?.updated_at && Date.parse(current.updated_at) > Date.parse(cloudUpdatedAt.current)) {
-          conflict.current = true;
-          setSyncStatus('conflict');
-          setNotice('A newer cloud version exists. Your local changes are preserved; syncing is paused.');
-          return false;
-        }
+      const expectedCloudVersion = cloudUpdatedAt.current;
+      if (!expectedCloudVersion) {
+        setSyncStatus('conflict');
+        setNotice('The cloud version could not be verified. Your local changes are preserved; refresh before syncing again.');
+        conflict.current = true;
+        return false;
       }
       const envelope = await encryptCloudPayload(dataRef.current, keyRef.current, saltRef.current);
-      const written = await saveTrackerRecord(account.id, envelope);
+      // The database checks updated_at as part of the UPDATE itself. A separate
+      // read followed by an upsert is not safe: another device could write between them.
+      const written = await saveTrackerRecordIfUnchanged(account.id, envelope, expectedCloudVersion);
       cloudUpdatedAt.current = written?.updated_at || cloudUpdatedAt.current;
       setLastUpdated(cloudUpdatedAt.current);
       syncedVersion.current = Math.max(syncedVersion.current, version);
@@ -241,8 +241,14 @@ export function TrackerProvider({ children }) {
       return fullySynced;
     } catch (error) {
       console.warn('Encrypted sync failed', error);
-      setSyncStatus(navigator.onLine ? 'error' : 'offline');
-      setNotice('Cloud sync failed: ' + (error.message || 'Your encrypted browser copy is retained and can be retried.'));
+      if (error.code === 'TRACKER_VERSION_CONFLICT') {
+        conflict.current = true;
+        setSyncStatus('conflict');
+        setNotice(error.message);
+      } else {
+        setSyncStatus(navigator.onLine ? 'error' : 'offline');
+        setNotice('Cloud sync failed: ' + (error.message || 'Your encrypted browser copy is retained and can be retried.'));
+      }
       return false;
     } finally {
       cloudBusy.current = false;
