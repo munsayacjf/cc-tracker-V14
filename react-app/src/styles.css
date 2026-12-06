@@ -1091,3 +1091,21 @@ button{cursor:pointer}
 .text-arrow-link svg{width:16px;height:16px;transition:transform .16s ease}
 .text-arrow-link:hover svg{transform:translateX(3px)}
 @media(max-width:520px){.payment-archive-row{align-items:flex-start;gap:8px}.payment-archive-actions{gap:8px}.archive-action-button{width:38px;height:38px;flex-basis:38px}.payment-archive-actions>strong{font-size:13px}}
+
+
+/* Global cloud-sync feedback, matching the V14 status/toast behavior */
+.cc-sync-toast-host{position:fixed;z-index:12000;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));pointer-events:none}
+.cc-sync-toast{display:flex;align-items:center;gap:12px;padding:14px 15px;border:1px solid rgba(120,120,128,.18);border-radius:18px;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 38px rgba(20,25,35,.16);color:#242630;pointer-events:auto;animation:cc-sync-toast-in .22s ease-out}
+.cc-sync-toast.success{border-color:#cfe9d8}
+.cc-sync-toast.warning{border-color:#f0dfbf}
+.cc-sync-toast-icon{flex:0 0 auto;color:#27945a}
+.cc-sync-toast.warning .cc-sync-toast-icon{color:#a87520}
+.cc-sync-toast.neutral .cc-sync-toast-icon{color:#6f7885}
+.cc-sync-toast-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.cc-sync-toast-copy b{font-size:14px;font-weight:700}
+.cc-sync-toast-copy small{font-size:12px;line-height:1.4;color:#777d89}
+.cc-sync-toast-close{display:grid;place-items:center;width:30px;height:30px;flex:0 0 auto;border:0;border-radius:50%;background:rgba(120,120,128,.1);color:#777d89}
+@keyframes cc-sync-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.sync-indicator.syncing{color:#2874c9;background:#eef5ff;border-color:#dce9ff}
+.sync-indicator.offline,.sync-indicator.error,.sync-indicator.conflict{color:#9a681c;background:#fff6e8;border-color:#f5e3c3}
+@media(min-width:700px){.cc-sync-toast-host{bottom:28px}}
