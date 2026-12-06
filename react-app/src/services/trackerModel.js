@@ -83,22 +83,23 @@ export const dashboardMetrics = (data,selectedMonth=new Date()) => {
 export function upcomingPayments(data,fromDate=new Date(),selectedCard=null) {
  const activePurchases=(data.buys||[]).filter(item=>!item.paid);
  return (data.cards||[]).filter(card=>!selectedCard||card.id===selectedCard).flatMap(card=>{
-  const statement=statementFor(card,fromDate);
-  const previousCutoff=addMonthsClamped(statement.statement,-1,Number(card.cut));
-  const cycleStart=new Date(previousCutoff.getFullYear(),previousCutoff.getMonth(),previousCutoff.getDate()+1);
-  const cyclePurchases=activePurchases.filter(item=>{
-   const date=parseDate(item.date);return item.card===card.id&&date&&date>=cycleStart&&date<=statement.statement;
-  });
   const entries=[];
-  if(cyclePurchases.length){
-   const details=cyclePurchases.map(item=>({kind:'purchase',title:item.note||'Purchase',subtitle:[item.date,item.category||'Others'].join(' · '),amount:Number(item.amt)||0,date:parseDate(item.date)}));
-   entries.push({card,amount:details.reduce((sum,item)=>sum+item.amount,0),dueDate:statement.due,purchaseCount:cyclePurchases.length,installmentCount:0,details,type:'purchase'});
-  }
+  // Assign every unpaid purchase to the statement cycle containing its purchase date.
+  // This preserves payments due from a previous statement even after the next cycle begins.
+  const purchaseGroups=new Map();
+  activePurchases.filter(item=>item.card===card.id).forEach(item=>{
+   const date=parseDate(item.date);if(!date)return;
+   const dueDate=statementFor(card,date).due;
+   const key=toISODate(dueDate);
+   if(!purchaseGroups.has(key))purchaseGroups.set(key,{dueDate,details:[]});
+   purchaseGroups.get(key).details.push({kind:'purchase',title:item.note||'Purchase',subtitle:[item.date,item.category||'Others'].join(' · '),amount:Number(item.amt)||0,date});
+  });
+  purchaseGroups.forEach(group=>{
+   entries.push({card,amount:group.details.reduce((sum,item)=>sum+item.amount,0),dueDate:group.dueDate,purchaseCount:group.details.length,installmentCount:0,details:group.details,type:'purchase'});
+  });
   (data.inst||[]).filter(plan=>plan.card===card.id).forEach(plan=>{
    const schedule=installmentSchedule(plan),paid=Array.isArray(plan.paidMonths)?plan.paidMonths:[];
    const monthly=installmentMonthlyAmount(plan);if(!(monthly>0))return;
-   // Add every unpaid scheduled installment, not only the first unpaid one.
-   // This lets the dashboard show installments in both the current and next month.
    schedule.forEach((installmentDate,index)=>{
     if(paid[index])return;
     const due=statementFor(card,installmentDate).due;
