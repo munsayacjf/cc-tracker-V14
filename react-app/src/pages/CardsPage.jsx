@@ -12,7 +12,7 @@ function CardArtwork({card}){
  return <div className="react-card-art" style={blank?{'--card-custom-color':card.customColor||card.color}:{}}>
   {blank?<div className="react-card-blank"/>:<img src={`/images/Custom%20Cards/Custom%20Cards%20Design ${card.template||7}.svg`} alt="" />}
   <div className="react-card-name">{card.name}</div>
-  <div className="react-card-meta">{card.cardholder||'Cardholder'} · Cutoff {card.cut} · Due {card.due}</div>
+  <div className="react-card-meta">{card.cardholder||'Cardholder'} · Cutoff {card.cut} · {card.dueMode==='after_statement'?'Due '+(card.dueDays||25)+' days after statement':'Due '+card.due}</div>
  </div>;
 }
 export default function CardsPage(){
