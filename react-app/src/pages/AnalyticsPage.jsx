@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
 import DashboardAnalytics from '../components/dashboard/DashboardAnalytics.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from '../context/TrackerProvider.jsx';
@@ -106,13 +107,13 @@ export default function AnalyticsPage(){
    </section>
   </div>}
   {section==='planning'&&<div className="col">
-   <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><b>Savings goals</b><button className="btn g" onClick={()=>setGoalForm({name:'',current:0,target:''})}>Add goal</button></div>
+   <section className="glass pad col"><div className="row analytics-card-section-heading"><b>Savings goals</b><button className="ib cards-add-button" type="button" onClick={()=>setGoalForm({name:'',current:0,target:''})} aria-label="Add savings goal"><Plus size={24}/></button></div>
     <div className="feature-grid"><div className="feature-stat"><small>Total saved</small><b>{formatPHP(goalSaved)}</b></div><div className="feature-stat"><small>Combined targets</small><b>{formatPHP(goalTarget)}</b></div></div>
     {(data.savingsGoals||[]).map(goal=>{const progress=Number(goal.target)>0?Math.min(100,Number(goal.current)/Number(goal.target)*100):0;return <div className="analytics-category" key={goal.id}><div className="row" style={{justifyContent:'space-between'}}><span><b>{goal.name}</b><small className="sub">{formatPHP(goal.current)} saved of {formatPHP(goal.target)}</small></span><button className="btn g" onClick={()=>setGoalForm({...goal})}>Edit</button></div><div className="analytics-track"><span style={{width:progress+'%'}}/></div><div className="row" style={{justifyContent:'space-between'}}><small className="sub">{progress.toFixed(0)}% complete</small><small className="sub">{formatPHP(Math.max(0,Number(goal.target)-Number(goal.current)))} remaining</small></div></div>})}
     {!(data.savingsGoals||[]).length&&<div className="empty">No savings goals yet.</div>}
    </section>
    <section className="glass pad col">
-    <div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div className="col" style={{gap:3}}><b>Recurring expenses</b><small className="sub">Your ongoing monthly commitments in one place</small></div><button className="btn g" onClick={()=>setRecurringForm({name:'',amount:'',frequency:'monthly',nextDate:toISODate(new Date()),reminderDays:3,category:'',card:null,active:true,history:[]})}>Add schedule</button></div>
+    <div className="row analytics-card-section-heading"><div className="col" style={{gap:3}}><b>Recurring expenses</b><small className="sub">Your ongoing monthly commitments in one place</small></div><button className="ib cards-add-button" type="button" onClick={()=>setRecurringForm({name:'',amount:'',frequency:'monthly',nextDate:toISODate(new Date()),reminderDays:3,category:'',card:null,active:true,history:[]})} aria-label="Add recurring expense"><Plus size={24}/></button></div>
     <div className="feature-grid"><div className="feature-stat"><small>Combined monthly commitments</small><b>{formatPHP(monthlyCommitments)}</b></div><div className="feature-stat"><small>Active commitments</small><b>{(data.recurringExpenses||[]).filter(item=>item.active!==false).length+calculations.plans.filter(plan=>(plan.paidMonths||[]).filter(Boolean).length<Number(plan.term)).length}</b></div><div className="feature-stat"><small>Manual monthly schedules</small><b>{formatPHP(recurringTotal)}</b></div><div className="feature-stat"><small>Installment monthly total</small><b>{formatPHP(installmentMonthlyTracked)}</b></div></div>
     <div className="analytics-section-nav recurring-filter" role="tablist" aria-label="Commitment type">{[['all','All'],['installments','Installments'],['manual','Manual']].map(([id,label])=><button key={id} role="tab" aria-selected={recurringFilter===id} className={'analytics-section-tab '+(recurringFilter===id?'active':'')} onClick={()=>setRecurringFilter(id)}>{label}</button>)}</div>
     {(recurringFilter==='all'||recurringFilter==='manual')&&<>
