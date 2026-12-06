@@ -1,6 +1,6 @@
 import { supabase, fetchTrackerRecord } from './auth.js';
 import { base64ToBytes, bytesToBase64, decryptObject, encryptObject, forgetDeviceKey, getDeviceKey, randomBytes, rememberDeviceKey } from './trackerCrypto.js';
-import { saveTrackerRecord } from './auth.js';
+import { saveTrackerRecordIfUnchanged } from './auth.js';
 
 const encoder = new TextEncoder();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -78,7 +78,7 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}, signa
   throw new Error('Pairing timed out. Keep the V14 trusted device open and try again.');
 }
 
-export async function approvePairingRequest(userId, code, currentKey, payload) {
+export async function approvePairingRequest(userId, code, currentKey, payload, expectedUpdatedAt) {
   const pairCode = String(code || '').trim().toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(pairCode)) throw new Error('Enter the full 32-character pairing code.');
   const { data: pair, error: readError } = await supabase.from('cc_device_pairings').select('*')
@@ -109,7 +109,7 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
   let cloudRotated = false;
   let written = null;
   try {
-    written = await saveTrackerRecord(userId, envelope);
+    written = await saveTrackerRecordIfUnchanged(userId, envelope, expectedUpdatedAt);
     cloudRotated = true;
     const { error: pairError } = await supabase.from('cc_device_pairings').update({
       source_public_key: bytesToBase64(new Uint8Array(sourcePublic)),
@@ -131,11 +131,13 @@ export async function approvePairingRequest(userId, code, currentKey, payload) {
   }
 }
 
-export async function startDevicePairing(userId, currentKey, payload, onStatus = () => {}, signal) {
+export async function startDevicePairing(userId, currentKey, payload, expectedUpdatedAt, onStatus = () => {}, signal) {
   const code = Array.from(randomBytes(16), byte => byte.toString(16).padStart(2, '0')).join('');
   onStatus({ code, message: 'Show this QR code on your trusted device. Waiting for another device to scan…' });
   for (let attempt = 0; attempt < 180; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('Pairing cancelled.', 'AbortError');
     await sleep(3000);
+    if (signal?.aborted) throw new DOMException('Pairing cancelled.', 'AbortError');
     const { data: pair, error } = await supabase.from('cc_device_pairings')
       .select('pair_code,target_public_key,expires_at,completed_at')
       .eq('pair_code', code).eq('user_id', userId).maybeSingle();
@@ -144,7 +146,8 @@ export async function startDevicePairing(userId, currentKey, payload, onStatus =
     if (Date.parse(pair.expires_at) <= Date.now()) throw new Error('Pairing QR expired. Generate a new one.');
     if (pair.target_public_key) {
       onStatus({ code, message: 'Device connected. Approving securely…' });
-      const result = await approvePairingRequest(userId, code, currentKey, payload);
+      if (signal?.aborted) throw new DOMException('Pairing cancelled.', 'AbortError');
+      const result = await approvePairingRequest(userId, code, currentKey, payload, expectedUpdatedAt);
       onStatus({ code: null, message: 'Device paired. The shared encryption key is now active.' });
       return result;
     }
