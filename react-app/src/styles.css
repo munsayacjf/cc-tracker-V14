@@ -1017,3 +1017,10 @@ button{cursor:pointer}
 .analytics-card-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .analytics-card-section-heading>.col{min-width:0;flex:1}
 .analytics-card-section-heading .cards-add-button{flex:0 0 48px;width:48px;height:48px;min-width:48px;padding:0}
+
+
+/* Recurring payment confirmation and archive */
+.recurring-confirm-sheet{gap:12px}
+.recurring-confirm-sheet .sub{margin:0;line-height:1.5}
+.archive-recurring-toggle{align-self:flex-start;border:0;background:transparent;color:var(--muted,#8e8e93);font:inherit;font-size:.9rem;padding:10px 0;cursor:pointer}
+.dashboard-analytics-heading{cursor:default}
