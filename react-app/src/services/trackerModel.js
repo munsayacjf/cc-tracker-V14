@@ -50,12 +50,18 @@ export const addMonthsClamped = (date,months,day=date.getDate()) => {
  const first=new Date(date.getFullYear(),date.getMonth()+months,1);
  return new Date(first.getFullYear(),first.getMonth(),Math.min(day,new Date(first.getFullYear(),first.getMonth()+1,0).getDate()));
 };
+export const dueForStatement = (card, statement) => {
+ const base = new Date(statement.getFullYear(), statement.getMonth(), statement.getDate());
+ if (card.dueMode === 'after_statement') {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + Math.max(0, Number(card.dueDays) || 0));
+ }
+ return addMonthsClamped(base, Number(card.due)>Number(card.cut)?0:1, Number(card.due));
+};
 export const statementFor = (card,date) => {
  const day=new Date(date.getFullYear(),date.getMonth(),date.getDate());
  let statement=new Date(day.getFullYear(),day.getMonth(),Math.min(Number(card.cut),new Date(day.getFullYear(),day.getMonth()+1,0).getDate()));
  if(statement<day)statement=addMonthsClamped(day,1,Number(card.cut));
- const due=addMonthsClamped(statement,Number(card.due)>Number(card.cut)?0:1,Number(card.due));
- return {statement,due};
+ return {statement,due:dueForStatement(card,statement)};
 };
 export const installmentSchedule = plan => {
  const start=parseDate(plan.date);if(!start)return [];
@@ -95,7 +101,7 @@ export function upcomingPayments(data,fromDate=new Date(),selectedCard=null) {
    // This lets the dashboard show installments in both the current and next month.
    schedule.forEach((installmentDate,index)=>{
     if(paid[index])return;
-    const due=addMonthsClamped(installmentDate,Number(card.due)>0?0:1,Number(card.due));
+    const due=statementFor(card,installmentDate).due;
     const detail={kind:'installment',title:plan.note||'Installment plan',subtitle:installmentDate.toLocaleDateString('en-PH',{month:'short',year:'numeric'})+' · Monthly installment',amount:monthly,date:installmentDate};
     const existing=entries.find(entry=>entry.dueDate.getTime()===due.getTime());
     if(existing){existing.amount+=monthly;existing.installmentCount++;existing.details.push(detail);}
@@ -109,12 +115,12 @@ export function calendarEvents(data,month) {
  const year=month.getFullYear(),m=month.getMonth(),events={};
  const add=(date,event)=>{const key=toISODate(date);events[key]??=[];events[key].push(event);};
  (data.cards||[]).forEach(card=>{
-  const cut=Number(card.cut),due=Number(card.due);
-  for(let offset=-1;offset<=1;offset++){
+  const cut=Number(card.cut);
+  for(let offset=-2;offset<=1;offset++){
    const statement=addMonthsClamped(new Date(year,m,1),offset,cut);
    if(statement.getMonth()===m)add(statement,{type:'statement',card});
-   const dueDate=addMonthsClamped(new Date(year,m,1),offset,due);
-   if(dueDate.getMonth()===m)add(dueDate,{type:'due',card});
+   const dueDate=dueForStatement(card,statement);
+   if(dueDate.getFullYear()===year&&dueDate.getMonth()===m)add(dueDate,{type:'due',card});
   }
  });
  [...(data.buys||[]),...(data.archiveBuys||[])].forEach(item=>{
