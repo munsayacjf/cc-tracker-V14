@@ -1109,3 +1109,18 @@ button{cursor:pointer}
 .sync-indicator.syncing{color:#2874c9;background:#eef5ff;border-color:#dce9ff}
 .sync-indicator.offline,.sync-indicator.error,.sync-indicator.conflict{color:#9a681c;background:#fff6e8;border-color:#f5e3c3}
 @media(min-width:700px){.cc-sync-toast-host{bottom:28px}}
+
+/* Restored calendar billing-cycle timeline */
+.dashboard-calendar .calendar-cycle-timing{display:flex;flex-direction:column;gap:12px;padding:15px;border:1px solid rgba(120,125,140,.16);border-radius:18px;background:rgba(255,255,255,.72)}
+.calendar-cycle-heading{display:flex;flex-direction:column;gap:5px}
+.calendar-cycle-heading b{font-size:16px;font-weight:750}
+.calendar-cycle-heading span,.calendar-cycle-timing>small{font-size:12px;line-height:1.5;color:#777}
+.calendar-cycle-track{height:9px;border-radius:99px;background:rgba(120,120,128,.15);overflow:hidden}
+.calendar-cycle-track>span{display:block;height:100%;border-radius:99px;transition:width .2s ease}
+.calendar-cycle-milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.calendar-cycle-milestones>div{min-width:0;padding:10px;border-radius:13px;background:rgba(120,120,128,.09)}
+.calendar-cycle-milestones b{display:block;font-size:12px;line-height:1.3}
+.calendar-cycle-milestones span{display:block;margin-top:4px;color:#777;font-size:11px;line-height:1.35}
+.calendar-cycle-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:#777}
+.calendar-cycle-legend>span{display:flex;align-items:center;gap:5px}
+@media(max-width:380px){.calendar-cycle-milestones{gap:5px}.calendar-cycle-milestones>div{padding:8px}.calendar-cycle-milestones b{font-size:11px}.calendar-cycle-milestones span{font-size:10px}}
