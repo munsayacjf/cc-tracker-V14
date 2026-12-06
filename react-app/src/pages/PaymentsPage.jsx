@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import ArchiveActionButton from '../components/ui/ArchiveActionButton.jsx';
+import TextArrowLink from '../components/ui/TextArrowLink.jsx';
 import { useTracker } from '../context/TrackerProvider.jsx';
 import { statementFor,installmentSchedule,installmentMonthlyAmount,formatPHP,parseDate } from '../services/trackerModel.js';
 export default function PaymentsPage(){
@@ -59,9 +61,9 @@ export default function PaymentsPage(){
    </article>})}
    {!(data.inst||[]).some(plan=>data.cards.some(card=>card.id===plan.card))&&<div className="empty">No installment purchases yet.</div>}
   </section>
-  <section className="glass pad col"><div className="row" style={{justifyContent:'space-between'}}><b>Completed payments archive</b><button className="btn g" onClick={()=>setShowArchive(v=>!v)}>{showArchive?'Hide':'View archive'}</button></div>
-   {showArchive&&<><div className="chips">{[['all','All'],['purchase','Purchases'],['installment','Installments']].map(([value,label])=><button className={'chip '+(filter===value?'on':'')} key={value} onClick={()=>setFilter(value)}>{label}</button>)}</div>{archiveItems.map(item=><div className="profile-history-row" key={item.id}><span><b>{item.note|| (item.kind==='purchase'?'Purchase':'Installment plan')}</b><small>{item.kind==='purchase'?item.date+' · Paid':item.term+' months · '+item.term+'/'+item.term+' paid'}</small></span><div className="row">{item.kind==='purchase'&&<button className="btn g" onClick={()=>restore(item)}>Restore</button>}<b>{formatPHP(item.amt||item.totalPayable||item.total)}</b><button className="btn d" onClick={()=>deleteArchived(item)}>Delete</button></div></div>)}{!archiveItems.length&&<div className="empty">Nothing archived in this filter.</div>}</>}
-  </section>
+  <section className="glass pad col"><div className="payments-archive-heading"><b>Completed payments archive</b><TextArrowLink as="button" label={showArchive?'Hide archive':'View archive'} onClick={()=>setShowArchive(v=>!v)}/></div>
+   {showArchive&&<><div className="chips">{[['all','All'],['purchase','Purchases'],['installment','Installments']].map(([value,label])=><button className={'chip '+(filter===value?'on':'')} key={value} onClick={()=>setFilter(value)}>{label}</button>)}</div>{archiveItems.map(item=><div className="payment-archive-row" key={item.kind+'-'+item.id}><span className="payment-archive-copy"><b>{item.note|| (item.kind==='purchase'?'Purchase':'Installment plan')}</b><small>{item.kind==='purchase'?item.date+' · Paid':item.term+' months · '+item.term+'/'+item.term+' paid'}</small></span><div className="payment-archive-actions"><strong>{formatPHP(item.amt||item.totalPayable||item.total)}</strong>{item.kind==='purchase'&&<ArchiveActionButton action="restore" onClick={()=>restore(item)}/>}<ArchiveActionButton action="delete" onClick={()=>deleteArchived(item)}/></div></div>)}{!archiveItems.length&&<div className="empty">Nothing archived in this filter.</div>}</>}
+  </section>>
   {confirm&&<div className="scrim react-modal-scrim"><section className="sheet" role="dialog" aria-modal="true" aria-labelledby="mark-paid-title"><b id="mark-paid-title">Mark purchase paid?</b><p className="sub">This purchase will move to your Completed Payments archive. You can restore it later.</p><div className="modal-actions"><button className="btn" onClick={markPaid}>Mark paid & archive</button><button className="btn g" onClick={()=>setConfirm(null)}>Cancel</button></div></section></div>}
  </main>;
 }
