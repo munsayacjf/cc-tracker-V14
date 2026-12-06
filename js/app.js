@@ -1945,7 +1945,8 @@ function calView(){
       const markers=S.cards.map(c=>{
         const parts=[];
         if(c.cut===d){parts.push(`<i class="ring" style="border-color:${c.color}" aria-hidden="true"></i>`);eventLabels.push(`Statement cutoff for ${c.name}`);}
-        if(c.due===d){parts.push(`<i class="sq" style="background:${c.color}" aria-hidden="true"></i>`);eventLabels.push(`Payment due for ${c.name}`);}
+        const dueToday=[-2,-1,0].some(offset=>{const statement=mk(y,mo+offset,c.cut);return +dueForStatement(c,statement)===+dt;});
+        if(dueToday){parts.push(`<i class="sq" style="background:${c.color}" aria-hidden="true"></i>`);eventLabels.push(`Payment due for ${c.name}`);}
         return parts.join('');
       }).join('');
       inner=markers?`<div class="mk">${markers}</div>`:'';
