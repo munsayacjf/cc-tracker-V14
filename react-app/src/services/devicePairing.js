@@ -62,7 +62,7 @@ export async function pairThisDevice(userId, rawCode, onStatus = () => {}, signa
     const raw = new Uint8Array(await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: base64ToBytes(wrapped.iv) }, wrapKey, base64ToBytes(wrapped.ciphertext),
     ));
-    const sharedKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    const sharedKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
     raw.fill(0);
     const record = await fetchTrackerRecord(userId);
     if (!record?.data?.__ccEncrypted) throw new Error('The encrypted tracker record was not found after pairing.');
