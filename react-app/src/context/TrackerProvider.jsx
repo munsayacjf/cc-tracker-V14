@@ -23,6 +23,7 @@ export function TrackerProvider({ children }) {
   const userRef = useRef(null);
   const editVersion = useRef(0);
   const syncedVersion = useRef(0);
+  const cacheWriteVersion = useRef(0);
   const cloudBusy = useRef(false);
   const conflict = useRef(false);
   const channelRef = useRef(null);
@@ -272,7 +273,11 @@ export function TrackerProvider({ children }) {
         baseUpdatedAt: cloudUpdatedAt.current, editVersion: editVersion.current,
         syncedVersion: syncedVersion.current, dirty: true,
       }));
+      const cacheVersion = ++cacheWriteVersion.current;
       encryptObject(next, keyRef.current).then(encrypted => {
+        // WebCrypto operations can finish out of order. Never let an older
+        // snapshot overwrite a newer encrypted local recovery copy.
+        if (cacheVersion !== cacheWriteVersion.current) return;
         localStorage.setItem(storageKey + '.encrypted', JSON.stringify({ ...encrypted, salt: saltRef.current }));
       }).catch(error => console.warn('Encrypted local cache failed', error));
       setSyncStatus(navigator.onLine ? 'pending' : 'offline');
