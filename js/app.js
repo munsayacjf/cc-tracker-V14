@@ -2294,7 +2294,7 @@ function cardFace(c,extraClass=""){
   const artwork=placeholder?`<div class="card-art-blank card-art-placeholder"></div>`:blank?`<div class="card-art-blank" style="--card-custom-color:${esc(c.customColor||c.color||"#4f46e5")}"></div>`:`<img class="card-art-svg" src="${cardTemplateSrc(template)}" alt="" draggable="false">`;
   return `<div class="portrait-card ${extraClass}" style="${blank&&!placeholder?"--card-custom-color:"+esc(c.customColor||c.color||"#4f46e5"):""}">
     ${artwork}<div class="card-bank-overlay">${esc(placeholder?"Add your first card":c.name||"Bank name")}</div>
-    <div class="card-details-overlay"><b>${esc(placeholder?"Cardholder":cardholderName(c))}</b><span>Cutoff ${placeholder?"—":ord(+c.cut)} · Due ${placeholder?"—":ord(+c.due)} · Buy from ${placeholder?"—":ord(+c.cut>=31?1:+c.cut+1)}</span></div>
+    <div class="card-details-overlay"><b>${esc(placeholder?"Cardholder":cardholderName(c))}</b><span>Cutoff ${placeholder?"—":ord(+c.cut)} · ${placeholder?"Due —":c.dueMode==="after_statement"?"Due "+(c.dueDays||25)+" days after statement":"Due "+ord(+c.due)} · Buy from ${placeholder?"—":ord(+c.cut>=31?1:+c.cut+1)}</span></div>
   </div>`;
 }
 function cardsView(){
