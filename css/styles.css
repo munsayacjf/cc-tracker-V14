@@ -2954,3 +2954,8 @@ h1 {
 .text-arrow-link span{font-size:17px;line-height:1;transition:transform .16s ease}
 .text-arrow-link:hover span{transform:translateX(3px)}
 @media(prefers-reduced-motion:reduce){.profile-setting-chevron,.text-arrow-link span{transition:none}.profile-setting-content{animation:none}}
+
+.profile-help-item{display:flex;flex-direction:column;gap:4px;padding:2px 0 8px}
+.profile-help-item>b{font-size:13px}
+.profile-help-item>.sub{font-size:12px;line-height:1.5}
+.profile-about-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 7px;color:var(--sub);font-size:12px}
