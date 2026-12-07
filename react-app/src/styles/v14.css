@@ -3187,3 +3187,29 @@ body { display:flex; justify-content:center; }
 @media(prefers-reduced-motion:reduce){
  .app *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Restore the fixed bottom navigation bar */
+.app .tabs{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:max(12px,env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  width:min(420px,calc(100% - 24px))!important;
+  min-height:68px;
+  padding:7px 10px!important;
+  border:1px solid rgba(255,255,255,.82);
+  border-radius:25px;
+  background:rgba(255,255,255,.88)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
+  box-shadow:0 10px 34px rgba(24,30,44,.14),0 2px 8px rgba(24,30,44,.06);
+  z-index:900!important;
+}
+.app .tabs a:not(.plus){min-height:48px}
+.app .tabs a.plus{width:50px;height:50px}
+@media(max-width:380px){
+ .app .tabs{width:calc(100% - 20px)!important;padding:6px 7px!important}
+ .app .tabs a:not(.plus){font-size:9.5px}
+}
