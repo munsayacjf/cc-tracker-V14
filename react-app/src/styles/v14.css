@@ -3159,7 +3159,7 @@ body { display:flex; justify-content:center; }
 .app .payment-installment-heading-copy,.app .payment-bill-copy,.app .statement-cycle-copy,.app .profile-setting-label{min-width:0}
 .app .payment-installment-amount,.app .payment-bill-total>strong,.app .statement-cycle-card>summary>strong{font-variant-numeric:tabular-nums}
 .app .sheet{max-height:min(88dvh,760px);overflow-y:auto;overscroll-behavior:contain}
-.tabs{padding-bottom:env(safe-area-inset-bottom)}
+.tabs{padding-bottom:7px}
 @media(max-width:420px){
  .app{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
  .app .glass.pad{padding-left:14px;padding-right:14px}
