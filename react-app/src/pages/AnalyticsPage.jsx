@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import DashboardAnalytics from '../components/dashboard/DashboardAnalytics.jsx';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTracker } from '../context/TrackerProvider.jsx';
 import { formatPHP, installmentSchedule, installmentMonthlyAmount, toISODate, addMonthsToDate, recurringMonthlyAmount, recurringDueItems, statementFor, parseDate } from '../services/trackerModel.js';
 
 const validCard=(data,id)=>(data.cards||[]).some(card=>card.id===id);
 export default function AnalyticsPage(){
- const {data,updateData}=useTracker();const navigate=useNavigate();
+ const {data,updateData}=useTracker();const navigate=useNavigate();const location=useLocation();
  const [month,setMonth]=useState(toISODate(new Date()).slice(0,7));
- const [section,setSection]=useState('overview');
+ const [section,setSection]=useState(location.state?.analyticsSection||'overview');
+ useEffect(()=>{const target=location.state?.analyticsSection;if(target==='credit'||target==='planning'){setSection(target);window.scrollTo({top:0,behavior:'smooth'});}},[location.key]);
  const [expanded,setExpanded]=useState({});
  const [goalForm,setGoalForm]=useState(null);
  const [recurringForm,setRecurringForm]=useState(null);
