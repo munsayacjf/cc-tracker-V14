@@ -1209,3 +1209,10 @@ button{cursor:pointer}
 .profile-setting-content .profile-help-item{padding:3px 0 8px}
 .profile-support-link{min-height:52px}
 .profile-setting-item[open]>summary{padding-bottom:8px!important}
+
+.profile-quick-access{margin-bottom:2px}
+.profile-quick-link{display:flex;align-items:center;gap:13px;min-height:55px;padding:8px 7px;border-bottom:1px solid var(--line);text-decoration:none!important;color:inherit!important}
+.profile-quick-link:first-of-type{border-top:1px solid var(--line)}
+.profile-quick-link .profile-setting-label{font-size:14px;font-weight:620}
+.profile-quick-link .profile-setting-chevron{margin-left:auto;color:var(--sub);transition:transform .16s ease}
+.profile-quick-link:hover .profile-setting-chevron{transform:translateX(3px)}
