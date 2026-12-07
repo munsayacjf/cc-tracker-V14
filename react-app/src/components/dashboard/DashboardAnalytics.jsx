@@ -8,7 +8,7 @@ const periodStart=(date,period)=>{
  if(period==='quarter')return new Date(date.getFullYear(),Math.floor(date.getMonth()/3)*3,1);
  return new Date(date.getFullYear(),date.getMonth(),1);
 };
-const shiftPeriod=(date,period,step)=>new Date(date.getFullYear(),date.getMonth()+(period==='year'?12:period==='quarter'?step*3:step),1);
+const shiftPeriod=(date,period,step)=>new Date(date.getFullYear(),date.getMonth()+(period==='year'?step*12:period==='quarter'?step*3:step),1);
 const periodEnd=(start,period)=>new Date(start.getFullYear(),start.getMonth()+(period==='year'?12:period==='quarter'?3:1),1);
 const inRange=(date,start,end)=>date&&date>=start&&date<end;
 const labelPeriod=(start,period)=>period==='year'?String(start.getFullYear()):period==='quarter'?'Q'+(Math.floor(start.getMonth()/3)+1)+' '+start.getFullYear():start.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
