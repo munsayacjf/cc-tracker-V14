@@ -221,6 +221,47 @@ export function TrackerProvider({ children }) {
     }
   }, []);
 
+  // Explicit recovery for a device with no new local edits: replace its stale
+  // browser snapshot with the latest encrypted cloud record. This is user-
+  // initiated so it never silently discards local data.
+  const recoverFromCloud = useCallback(async () => {
+    const account = userRef.current;
+    if (!account || !keyRef.current) return false;
+    if (cloudBusy.current) return false;
+    try {
+      cloudBusy.current = true;
+      const record = await fetchTrackerRecord(account.id);
+      if (!record?.data?.__ccEncrypted || !record.updated_at) {
+        throw new Error('The latest encrypted cloud tracker could not be found.');
+      }
+      const payload = await decryptObject(record.data, keyRef.current);
+      const normalized = normalizeTracker(payload);
+      cloudUpdatedAt.current = record.updated_at;
+      setLastUpdated(record.updated_at);
+      editVersion.current = 0;
+      syncedVersion.current = 0;
+      conflict.current = false;
+      cacheWriteVersion.current += 1;
+      dataRef.current = normalized;
+      setData(normalized);
+      localStorage.setItem(keyFor(account.id) + '.syncmeta', JSON.stringify({
+        baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false,
+      }));
+      const encrypted = await encryptObject(normalized, keyRef.current);
+      localStorage.setItem(keyFor(account.id) + '.encrypted', JSON.stringify({ ...encrypted, salt: record.data.salt }));
+      setSyncStatus('synced');
+      setNotice('');
+      return true;
+    } catch (error) {
+      console.warn('Cloud recovery failed; local tracker remains available.', error);
+      setSyncStatus('error');
+      setNotice('Could not reload the cloud tracker: ' + (error.message || 'Please try again.'));
+      return false;
+    } finally {
+      cloudBusy.current = false;
+    }
+  }, []);
+
   const saveNow = useCallback(async () => {
     const account = userRef.current;
     if (!account || !keyRef.current || !saltRef.current || cloudBusy.current || conflict.current) return false;
@@ -485,9 +526,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, recoverFromCloud, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, recoverFromCloud, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
