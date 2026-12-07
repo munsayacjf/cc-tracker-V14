@@ -2268,6 +2268,16 @@ function paymentBillsView(){
     </section>
   `;
 }
+function statementCollectionView(){
+  const all=[...(S.buys||[]).map(item=>({...item,_paid:false})),...(S.archiveBuys||[]).map(item=>({...item,_paid:true}))],groups=new Map();
+  all.forEach(item=>{const card=cardOf(item.card),date=pd(item.date);if(!card||!date||Number.isNaN(+date))return;const cycle=stmt(card,date),key=card.id+'_'+iso(cycle.s);if(!groups.has(key))groups.set(key,{key,card,statement:cycle.s,due:cycle.due,purchases:[]});groups.get(key).purchases.push(item);});
+  const sorted=[...groups.values()].sort((a,b)=>b.statement-a.statement||a.card.name.localeCompare(b.card.name)),months=new Map();
+  sorted.forEach(group=>{const key=iso(group.statement).slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(group);});
+  const label=key=>{const [year,month]=key.split('-').map(Number);return new Date(year,month-1,1).toLocaleDateString('en-PH',{month:'long',year:'numeric'});};
+  return `<section class="glass pad col statement-collection"><div class="statement-collection-heading"><div><b>Statement Cycle Collection</b><span class="sub">Every recorded purchase, grouped by its card statement cycle</span></div><span class="statement-collection-count">${sorted.length} cycles</span></div>
+  ${months.size?[...months.entries()].map(([month,items])=>`<section class="statement-month-group"><h2>${label(month)}</h2>${items.map(group=>{const amount=group.purchases.reduce((sum,item)=>sum+(Number(item.amt)||0),0),paid=group.purchases.filter(item=>item._paid).length,unpaid=group.purchases.length-paid;return `<details class="statement-cycle-card"><summary><i class="dot" style="background:${group.card.color}"></i><span class="statement-cycle-copy"><b>${esc(group.card.name)}</b><small>Statement ${fd(group.statement)} · Due ${fd(group.due)}</small><small>${group.purchases.length} purchases · ${paid} paid · ${unpaid} unpaid</small></span><strong>${money(amount)}</strong><i class="statement-cycle-chevron">⌄</i></summary><div class="statement-cycle-purchases">${group.purchases.sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>`<div class="statement-purchase-row"><span><b>${esc(item.note||'Purchase')}</b><small>${esc(item.date)} · ${esc(item.category||'Others')}</small></span><strong>${money(item.amt)}</strong><em class="${item._paid?'is-paid':'is-unpaid'}">${item._paid?'Paid':'Unpaid'}</em></div>`).join('')}</div></details>`}).join('')}</section>`).join(''):`<div class="empty">No card purchases have been recorded yet.</div>`}
+  <small class="sub">Totals are calculated from purchases saved in the tracker, not imported bank statement balances. Paid purchases remain visible here.</small></section>`;
+}
 function payView(){
   const unpaid=S.buys.filter(buy=>!buy.paid&&cardOf(buy.card));
   const total=unpaid.reduce((sum,buy)=>sum+(Number(buy.amt)||0),0);
@@ -2284,6 +2294,7 @@ function payView(){
       <small>${next?"Next due "+fd(nextDue):"No unpaid purchases recorded"}</small>
     </section>
     ${paymentBillsView()}
+    ${statementCollectionView()}
     <div class="glass pad col" style="gap:0"><b style="font-size:18px;padding-bottom:6px">Installments</b>${installmentView()}</div>
     ${S.archiveOpen?archiveView():`<button class="btn g" data-a="archiveOpen">View paid history & archive</button>`}
   `;
