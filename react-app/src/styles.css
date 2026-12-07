@@ -1164,7 +1164,7 @@ button{cursor:pointer}
 .profile-setting-label{display:flex;align-items:center;flex:1;min-width:0;font-size:14px;font-weight:620;line-height:1.25}
 .profile-setting-chevron,.profile-support-link .profile-setting-chevron{flex:none;color:var(--sub);transition:transform .18s ease}
 .profile-setting-item[open]>summary{padding-bottom:12px}
-.profile-setting-item[open]>summary .profile-setting-chevron{transform:rotate(180deg)}
+.profile-setting-item[open]>summary .profile-setting-chevron{transform:rotate(90deg)}
 .profile-setting-content{display:flex;flex-direction:column;gap:13px;padding:0 8px 15px 50px;animation:profileSettingsReveal .18s ease}
 .profile-setting-link{display:flex;align-items:center;gap:10px;min-height:44px;color:#287bea;text-decoration:none;font-size:13px;font-weight:650}
 .profile-support-link{border-bottom:1px solid rgba(120,120,128,.14)}
