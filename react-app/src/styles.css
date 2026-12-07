@@ -1216,3 +1216,24 @@ button{cursor:pointer}
 .profile-quick-link .profile-setting-label{font-size:14px;font-weight:620}
 .profile-quick-link .profile-setting-chevron{margin-left:auto;color:var(--sub);transition:transform .16s ease}
 .profile-quick-link:hover .profile-setting-chevron{transform:translateX(3px)}
+
+
+/* Payments page hierarchy: keep active bills and installments ahead of historical browsing */
+.payments-page{gap:14px}
+.payments-page>.statement-collection{margin-top:0}
+.payments-page .statement-collection-content{gap:10px;padding-top:11px}
+.payments-page .statement-filter-row{gap:8px}
+.payments-page .statement-filter-row .fld,.payments-page .statement-collection-content>.fld{gap:5px}
+.payments-page .statement-collection-content input,.payments-page .statement-collection-content select{min-height:42px}
+.payments-page .statement-month-accordion>summary{min-height:52px}
+.payments-page .statement-month-content{gap:7px}
+.payments-page .statement-cycle-card>summary{min-height:54px;padding-top:10px;padding-bottom:10px}
+.payments-page .statement-cycle-purchases{padding-bottom:5px}
+.payments-page .statement-purchase-row{padding:9px 0}
+.payments-page .payment-installment{border-top:1px solid rgba(120,120,128,.14)}
+@media(max-width:420px){
+ .payments-page{gap:12px}
+ .payments-page .statement-collection-content{gap:9px}
+ .payments-page .statement-filter-row{gap:7px}
+ .payments-page .statement-filter-row select{font-size:12px}
+}
