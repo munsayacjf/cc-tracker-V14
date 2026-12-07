@@ -3,8 +3,10 @@ import { CheckCircle2, AlertCircle, CloudOff, RefreshCw, X } from 'lucide-react'
 import { useTracker } from '../../context/TrackerProvider.jsx';
 
 const copy = {
-  offline: { title: "You're offline", body: 'Changes are saved securely on this device.', tone: 'neutral', duration: 4200, Icon: CloudOff },
-  error: { title: 'Sync issue', body: "Your encrypted local copy is safe. We'll try again.", tone: 'warning', duration: 5200, Icon: AlertCircle },
+  pending: { title: 'Saving changes', body: 'Your encrypted changes are being saved on this device.', tone: 'neutral', duration: 1800, Icon: RefreshCw },
+  syncing: { title: 'Syncing securely', body: 'Sending your encrypted changes to your account.', tone: 'neutral', duration: 2200, Icon: RefreshCw },
+  offline: { title: "You're offline", body: 'Your encrypted local copy is retained. Sync will resume when you reconnect.', tone: 'neutral', duration: 4800, Icon: CloudOff },
+  error: { title: 'Sync issue', body: "Your encrypted local copy is safe. We'll try again.", tone: 'warning', duration: 6000, Icon: AlertCircle },
   conflict: { title: 'Sync conflict', body: 'Your local edits are kept. Review is needed before syncing.', tone: 'warning', duration: 0, Icon: AlertCircle },
   synced: { title: 'All changes synced', body: 'Your tracker is up to date.', tone: 'success', duration: 2400, Icon: CheckCircle2 },
 };
@@ -12,20 +14,24 @@ const copy = {
 export default function SyncFeedback() {
   const { syncStatus, notice, user, authStatus } = useTracker();
   const previous = useRef(syncStatus);
+  const previousNotice = useRef(notice);
   const timer = useRef(null);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
     const before = previous.current;
+    const noticeChanged = previousNotice.current !== notice;
     previous.current = syncStatus;
-    if (!user || authStatus !== 'authenticated' || before === syncStatus) return;
+    previousNotice.current = notice;
+    if (!user || authStatus !== 'authenticated') return;
+    if (before === syncStatus && !noticeChanged) return;
     const next = copy[syncStatus];
     if (!next) return;
     if (syncStatus === 'synced' && !['pending', 'syncing', 'offline', 'error'].includes(before)) return;
     clearTimeout(timer.current);
-    setToast({ ...next, body: syncStatus === 'conflict' && notice ? notice : next.body, id: Date.now() });
+    const detail = notice && ['offline', 'error', 'conflict'].includes(syncStatus) ? notice : next.body;
+    setToast({ ...next, body: detail, id: Date.now() });
     if (next.duration) timer.current = window.setTimeout(() => setToast(null), next.duration);
-    return () => clearTimeout(timer.current);
   }, [syncStatus, notice, user, authStatus]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
