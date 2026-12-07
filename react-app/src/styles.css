@@ -1172,3 +1172,8 @@ button{cursor:pointer}
 .profile-page .profile-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;margin-top:6px}
 .profile-page .reconciliation-save-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px}
 @media(prefers-reduced-motion:reduce){.profile-setting-chevron{transition:none}.profile-setting-content{animation:none}}
+
+.profile-help-item{display:flex;flex-direction:column;gap:4px;padding:2px 0 8px}
+.profile-help-item>b{font-size:13px}
+.profile-help-item>.sub{font-size:12px;line-height:1.5}
+.profile-about-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 7px;color:var(--sub);font-size:12px}
