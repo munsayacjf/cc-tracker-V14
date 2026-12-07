@@ -1094,7 +1094,7 @@ button{cursor:pointer}
 
 
 /* Global cloud-sync feedback, matching the V14 status/toast behavior */
-.cc-sync-toast-host{position:fixed;z-index:12000;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));pointer-events:none}
+.cc-sync-toast-host{position:fixed;z-index:12000;left:50%;top:calc(14px + env(safe-area-inset-top));bottom:auto;transform:translateX(-50%);width:min(420px,calc(100vw - 28px));pointer-events:none}
 .cc-sync-toast{display:flex;align-items:center;gap:12px;padding:14px 15px;border:1px solid rgba(120,120,128,.18);border-radius:18px;background:rgba(255,255,255,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 38px rgba(20,25,35,.16);color:#242630;pointer-events:auto;animation:cc-sync-toast-in .22s ease-out}
 .cc-sync-toast.success{border-color:#cfe9d8}
 .cc-sync-toast.warning{border-color:#f0dfbf}
@@ -1108,7 +1108,7 @@ button{cursor:pointer}
 @keyframes cc-sync-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .sync-indicator.syncing{color:#2874c9;background:#eef5ff;border-color:#dce9ff}
 .sync-indicator.offline,.sync-indicator.error,.sync-indicator.conflict{color:#9a681c;background:#fff6e8;border-color:#f5e3c3}
-@media(min-width:700px){.cc-sync-toast-host{bottom:28px}}
+
 
 /* Restored calendar billing-cycle timeline */
 .dashboard-calendar .calendar-cycle-timing{display:flex;flex-direction:column;gap:12px;padding:15px;border:1px solid rgba(120,125,140,.16);border-radius:18px;background:rgba(255,255,255,.72)}
