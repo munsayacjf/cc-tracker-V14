@@ -2601,99 +2601,21 @@ function reconView(){
 function profView(){
   let nx=null;
   S.cards.forEach(c=>{
-    const cur=stmt(c,today),pv=prevStmt(c,cur.s),d=pv.due>=today?pv.due:cur.due;if(!nx||d<nx.d)nx={
-      c,d
-    }
-  }
-  );
-  const m=iso(today).slice(0,7),
-  tot=S.buys.filter(b=>b.date.startsWith(m)).reduce((a,b)=>a+(+b.amt||0),0);
-  return `<div class="head">
-    <div class="col" style="gap:4px">
-    <h1>Profile</h1>
-    <span class="sub">Your settings and data</span>
-    </div>
-    </div>
-
- ${cloudUser?`<div class="glass pad col"><div class="row" style="align-items:center"><div class="av" style="width:48px;height:48px;font-size:20px">${
-    esc((S.name||cloudUser.email||'A').trim().charAt(0).toUpperCase())
-  }
-  </div><div class="col" style="gap:3px;flex:1"><b>${
-    esc(S.name||'Cloud account')
-  }
-  </b><span class="sub">${
-    esc(cloudUser.email||'Signed in')
-  }
-  </span><div><span class="badge">Cloud sync active</span></div></div></div><button class="btn" id="pair-device">Pair another device (show QR)</button><button class="btn d" id="cloud-logout" data-a="cloudLogout">Log out</button></div>`:''}
- <div class="glass pad col">
-    <div class="stat">
-  <div>
-    <span class="sub">Cards</span>
-    <b>${S.cards.length}</b>
-    </div>
-  <div>
-    <span class="sub">Purchases logged</span>
-    <b>${S.buys.length}</b>
-    </div>
-  <div>
-    <span class="sub">Logged this month</span>
-    <b>${money(tot)}</b>
-    </div>
-  <div>
-    <span class="sub">Next payment</span>
-    <b style="font-size:17px">${nx?fd(nx.d):'None'}</b>${nx?`<span class="sub">${
-    esc(nx.c.name)
-  }
-  </span>`:''}</div>
-    </div>
-    </div>
- ${S.archiveOpen?archiveView():`<div class="glass pad col"><b style="font-size:18px">Completed payments archive</b><span class="sub">${
-    S.archiveBuys.length
-  }
-  purchases · ${
-    S.archiveInst.length
-  }
-  completed installment plans</span><button class="btn g" data-a="archiveOpen">View archive</button></div>`}
- ${forecastView()}
- ${S.reconOpen?reconView():`<div class="glass pad col"><b style="font-size:18px">Statement reconciliation</b><span class="sub">Compare tracked purchases against the statement issued by your bank.</span><button class="btn g" data-a="reconOpen">Start reconciliation</button>${
-    S.reconciliations.length?`<div class="col" style="gap:6px">
-    <b>Saved reconciliations</b>${S.reconciliations.slice().reverse().map(x=>`<div class="item"><div class="t"><b>${
-      esc(x.cardName)
-    }
-    · ${
-      esc(x.month)
-    }
-    </b><i>Actual ${
-      money(x.actual)
-    }
-    · tracked ${
-      money(x.logged)
-    }
-    · difference ${
-      money(x.difference)
-    }
-    </i></div></div>`).join('')}</div>`:''
-  }
-  </div>`}
- <div class="glass pad col">
-    <b style="font-size:18px">Data backup & recovery</b>${S.backupLast?`<span class="sub">Last downloaded backup: ${
-    esc(new Date(S.backupLast).toLocaleString())
-  }
-  </span>`:'<span class="sub">No downloaded backup recorded on this browser yet.</span>'}<div class="row">
-    <button class="btn g sp" data-a="exp">Download backup</button>
-    <button class="btn g sp" data-a="imp">Restore backup</button>
-    </div>
-    <button class="btn g" data-a="snapRestore">Recover recent autosave</button>
-    <span class="sub">Autosaves keep up to 5 recent snapshots on this browser. They help recover from accidental changes, but will not survive clearing browser storage or losing this device. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${
-    esc(S.storageError)
-  }
-  </span>`:''}</div>
- <div class="glass pad col">
-    <b style="font-size:18px">Share a fresh copy</b>
-    <span class="sub">Share a clean version of this app. Friends get their own blank cards and purchases, stored separately from your data.</span>
-    <button class="btn" data-a="shareFresh">Copy fresh app link</button>
-    </div>
- <button class="btn d" data-a="reset">Reset all data</button>`
+    const cur=stmt(c,today),pv=prevStmt(c,cur.s),d=pv.due>=today?pv.due:cur.due;
+    if(!nx||d<nx.d)nx={c,d};
+  });
+  const m=iso(today).slice(0,7),tot=S.buys.filter(b=>b.date.startsWith(m)).reduce((a,b)=>a+(+b.amt||0),0);
+  return `<div class="head"><div class="col" style="gap:4px"><h1>Profile</h1><span class="sub">Your account, settings and data</span></div></div>
+  ${cloudUser?`<div class="glass pad col profile-account-card"><div class="row" style="align-items:center"><div class="av" style="width:48px;height:48px;font-size:20px">${esc((S.name||cloudUser.email||'A').trim().charAt(0).toUpperCase())}</div><div class="col" style="gap:3px;flex:1"><b>${esc(S.name||'Cloud account')}</b><span class="sub">${esc(cloudUser.email||'Signed in')}</span><span class="badge">Cloud sync active</span></div></div></div>`:''}
+  <details class="glass pad col profile-accordion"><summary><b>Tracker summary</b><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content"><div class="stat"><div><span class="sub">Cards</span><b>${S.cards.length}</b></div><div><span class="sub">Purchases logged</span><b>${S.buys.length}</b></div><div><span class="sub">Logged this month</span><b>${money(tot)}</b></div><div><span class="sub">Next payment</span><b style="font-size:17px">${nx?fd(nx.d):'None'}</b>${nx?`<span class="sub">${esc(nx.c.name)}</span>`:''}</div></div></div></details>
+  ${S.archiveOpen?archiveView():`<details class="glass pad col profile-accordion"><summary><b>Completed payments archive</b><span class="sub">${S.archiveBuys.length} purchases · ${S.archiveInst.length} completed plans</span><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content"><button class="text-arrow-link" data-a="archiveOpen">View archive <span aria-hidden="true">→</span></button></div></details>`}
+  ${forecastView()}
+  ${S.reconOpen?reconView():`<details class="glass pad col profile-accordion"><summary><b>Statement reconciliation</b><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content"><p class="sub">Compare your actual statement balance against tracked purchases for a card and statement month.</p><button class="text-arrow-link" data-a="reconOpen">Start reconciliation <span aria-hidden="true">→</span></button>${S.reconciliations.length?`<div class="col" style="gap:6px"><b>Saved reconciliations</b>${S.reconciliations.slice().reverse().map(x=>`<div class="item"><div class="t"><b>${esc(x.cardName)} · ${esc(x.month)}</b><i>Actual ${money(x.actual)} · tracked ${money(x.logged)} · difference ${money(x.difference)}</i></div></div>`).join('')}</div>`:''}</div></details>`}
+  <details class="glass pad col profile-accordion"><summary><b>Data backup & recovery</b><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content">${S.backupLast?`<span class="sub">Last downloaded backup: ${esc(new Date(S.backupLast).toLocaleString())}</span>`:'<span class="sub">No downloaded backup recorded on this browser yet.</span>'}<button class="btn g profile-backup-action" data-a="exp">Download encrypted backup</button><button class="btn g profile-backup-action" data-a="imp">Restore backup</button><button class="btn g profile-backup-action" data-a="snapRestore">Recover recent autosave</button><span class="sub">Autosaves keep up to 5 recent snapshots on this browser. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${esc(S.storageError)}</span>`:''}</div></details>
+  <details class="glass pad col profile-accordion"><summary><b>Device & security</b><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content">${cloudUser?'<button class="btn g" id="pair-device">Pair another device (show QR)</button>':'<span class="sub">Sign in to pair another device.</span>'}</div></details>
+  <details class="glass pad col profile-accordion"><summary><b>Share a fresh copy</b><span class="profile-chevron">⌄</span></summary><div class="profile-accordion-content"><span class="sub">Share a clean version of this app. Friends get their own blank cards and purchases, stored separately from your data.</span><button class="text-arrow-link" data-a="shareFresh">Copy fresh app link <span aria-hidden="true">→</span></button></div></details>
+  <button class="btn d" data-a="reset">Reset all data</button>
+  ${cloudUser?'<button class="btn d profile-signout" id="cloud-logout" data-a="cloudLogout">Sign out</button>':''}`;
 }
 function sheet(){
   if(S.recurringEdit)return recurringEditor();
