@@ -1230,7 +1230,7 @@ button{cursor:pointer}
 .payments-page .statement-cycle-card>summary{min-height:54px;padding-top:10px;padding-bottom:10px}
 .payments-page .statement-cycle-purchases{padding-bottom:5px}
 .payments-page .statement-purchase-row{padding:9px 0}
-.payments-page .payment-installment{border-top:1px solid rgba(120,120,128,.14)}
+.payments-page .payment-installment{border-top:0}
 @media(max-width:420px){
  .payments-page{gap:12px}
  .payments-page .statement-collection-content{gap:9px}
@@ -1241,3 +1241,8 @@ button{cursor:pointer}
 
 /* Remove stacked top/bottom dividers in Planning > Installment commitments */
 .analytics-page .recurring-installment-row{border-bottom:0!important}
+
+
+/* Keep the Installments section divider on its heading, not stacked on each row */
+.payments-page .payment-installments-heading{padding-bottom:12px;border-bottom:1px solid rgba(120,120,128,.14);margin-bottom:0}
+.payments-page .payment-installment{border-top:0!important}
