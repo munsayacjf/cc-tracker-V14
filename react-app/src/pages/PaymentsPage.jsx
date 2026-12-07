@@ -30,33 +30,6 @@ export default function PaymentsPage(){
    {!groups.length&&<div className="empty">No unpaid purchases found for this category.</div>}
    <small className="sub">Mark a purchase paid after settling it. It will move to the completed payments archive.</small>
   </section>
-  <details ref={statementHistoryRef} open={statementOpen} onToggle={event=>setStatementOpen(event.currentTarget.open)} className="glass pad col statement-collection">
-   <summary className="statement-collection-summary">
-    <span className="statement-collection-summary-copy"><b>Statement History</b><small>Browse monthly statements and purchase history</small></span>
-    <span className="statement-collection-count">{statementGroups.length} cycles</span>
-    <ChevronDown className="statement-cycle-chevron" size={17}/>
-   </summary>
-   <div className="statement-collection-content">
-    <div className="statement-filter-row"><label className="fld">Card<select value={statementCard} onChange={e=>setStatementCard(e.target.value)}><option value="all">All cards</option>{data.cards.map(card=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label><label className="fld">Status<select value={statementStatus} onChange={e=>setStatementStatus(e.target.value)}><option value="all">All purchases</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label></div>
-    <label className="fld">Search purchases<input type="search" value={statementSearch} onChange={e=>setStatementSearch(e.target.value)} placeholder="Search name, date, or category"/></label>
-    {statementMonths.length?statementMonths.map(([month,monthGroups])=>{
-     const monthDate=new Date(Number(month.slice(0,4)),Number(month.slice(5))-1,1);
-     const monthCount=monthGroups.reduce((sum,group)=>sum+group.purchases.length,0);
-     const monthTotal=monthGroups.reduce((sum,group)=>sum+group.purchases.reduce((sub,item)=>sub+(Number(item.amt)||0),0),0);
-     return <details className="statement-month-accordion" key={month}>
-      <summary><span className="statement-month-copy"><b>{monthDate.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><small>{monthGroups.length} cards · {monthCount} purchases</small></span><strong>{formatPHP(monthTotal)}</strong><ChevronDown className="statement-cycle-chevron" size={16}/></summary>
-      <div className="statement-month-content">{monthGroups.map(group=>{
-       const amount=group.purchases.reduce((sum,item)=>sum+(Number(item.amt)||0),0);
-       const paid=group.purchases.filter(item=>item._paid).length,unpaid=group.purchases.length-paid;
-       return <details className="statement-cycle-card" key={group.key}>
-        <summary><i className="dot" style={{background:group.card.color}}/><span className="statement-cycle-copy"><b>{group.card.name}</b><small>Statement {group.statement.toLocaleDateString('en-PH',{day:'numeric',month:'short',year:'numeric'})} · Due {group.due.toLocaleDateString('en-PH',{day:'numeric',month:'short',year:'numeric'})}</small><small>{group.purchases.length} purchases · {paid} paid · {unpaid} unpaid</small></span><strong>{formatPHP(amount)}</strong><ChevronDown className="statement-cycle-chevron" size={16}/></summary>
-        <div className="statement-cycle-purchases">{[...group.purchases].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=><div className="statement-purchase-row" key={item.id}><span><b>{item.note||'Purchase'}</b><small>{item.date} · {item.category||'Others'}</small></span><strong>{formatPHP(item.amt)}</strong><em className={item._paid?'is-paid':'is-unpaid'}>{item._paid?'Paid':'Unpaid'}</em></div>)}</div>
-       </details>;
-      })}</div>
-     </details>;
-    }):<div className="empty">No statement purchases match these filters.</div>}
-    <small className="sub">Statement totals are calculated from purchases saved in your tracker. They are not official bank statement balances.</small>
-   </div>
   </details>
   <section className="glass pad col">
    <div className="payment-installments-heading"><b>Installments</b><small className="sub">{(data.inst||[]).filter(plan=>data.cards.some(card=>card.id===plan.card)).length} active plans</small></div>
@@ -94,6 +67,33 @@ export default function PaymentsPage(){
    </article>})}
    {!(data.inst||[]).some(plan=>data.cards.some(card=>card.id===plan.card))&&<div className="empty">No installment purchases yet.</div>}
   </section>
+  <details ref={statementHistoryRef} open={statementOpen} onToggle={event=>setStatementOpen(event.currentTarget.open)} className="glass pad col statement-collection">
+   <summary className="statement-collection-summary">
+    <span className="statement-collection-summary-copy"><b>Statement History</b><small>Browse monthly statements and purchase history</small></span>
+    <span className="statement-collection-count">{statementGroups.length} cycles</span>
+    <ChevronDown className="statement-cycle-chevron" size={17}/>
+   </summary>
+   <div className="statement-collection-content">
+    <div className="statement-filter-row"><label className="fld">Card<select value={statementCard} onChange={e=>setStatementCard(e.target.value)}><option value="all">All cards</option>{data.cards.map(card=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label><label className="fld">Status<select value={statementStatus} onChange={e=>setStatementStatus(e.target.value)}><option value="all">All purchases</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label></div>
+    <label className="fld">Search purchases<input type="search" value={statementSearch} onChange={e=>setStatementSearch(e.target.value)} placeholder="Search name, date, or category"/></label>
+    {statementMonths.length?statementMonths.map(([month,monthGroups])=>{
+     const monthDate=new Date(Number(month.slice(0,4)),Number(month.slice(5))-1,1);
+     const monthCount=monthGroups.reduce((sum,group)=>sum+group.purchases.length,0);
+     const monthTotal=monthGroups.reduce((sum,group)=>sum+group.purchases.reduce((sub,item)=>sub+(Number(item.amt)||0),0),0);
+     return <details className="statement-month-accordion" key={month}>
+      <summary><span className="statement-month-copy"><b>{monthDate.toLocaleDateString('en-PH',{month:'long',year:'numeric'})}</b><small>{monthGroups.length} cards · {monthCount} purchases</small></span><strong>{formatPHP(monthTotal)}</strong><ChevronDown className="statement-cycle-chevron" size={16}/></summary>
+      <div className="statement-month-content">{monthGroups.map(group=>{
+       const amount=group.purchases.reduce((sum,item)=>sum+(Number(item.amt)||0),0);
+       const paid=group.purchases.filter(item=>item._paid).length,unpaid=group.purchases.length-paid;
+       return <details className="statement-cycle-card" key={group.key}>
+        <summary><i className="dot" style={{background:group.card.color}}/><span className="statement-cycle-copy"><b>{group.card.name}</b><small>Statement {group.statement.toLocaleDateString('en-PH',{day:'numeric',month:'short',year:'numeric'})} · Due {group.due.toLocaleDateString('en-PH',{day:'numeric',month:'short',year:'numeric'})}</small><small>{group.purchases.length} purchases · {paid} paid · {unpaid} unpaid</small></span><strong>{formatPHP(amount)}</strong><ChevronDown className="statement-cycle-chevron" size={16}/></summary>
+        <div className="statement-cycle-purchases">{[...group.purchases].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=><div className="statement-purchase-row" key={item.id}><span><b>{item.note||'Purchase'}</b><small>{item.date} · {item.category||'Others'}</small></span><strong>{formatPHP(item.amt)}</strong><em className={item._paid?'is-paid':'is-unpaid'}>{item._paid?'Paid':'Unpaid'}</em></div>)}</div>
+       </details>;
+      })}</div>
+     </details>;
+    }):<div className="empty">No statement purchases match these filters.</div>}
+    <small className="sub">Statement totals are calculated from purchases saved in your tracker. They are not official bank statement balances.</small>
+   </div>
   <section className="glass pad col"><div className="payments-archive-heading"><b>Completed payments archive</b><TextArrowLink as="button" label={showArchive?'Hide archive':'View archive'} onClick={()=>setShowArchive(v=>!v)}/></div>
    {showArchive&&<><div className="chips">{[['all','All'],['purchase','Purchases'],['installment','Installments']].map(([value,label])=><button className={'chip '+(filter===value?'on':'')} key={value} onClick={()=>setFilter(value)}>{label}</button>)}</div>{archiveItems.map(item=><div className="payment-archive-row" key={item.kind+'-'+item.id}><span className="payment-archive-copy"><b>{item.note|| (item.kind==='purchase'?'Purchase':'Installment plan')}</b><small>{item.kind==='purchase'?item.date+' · Paid':item.term+' months · '+item.term+'/'+item.term+' paid'}</small></span><div className="payment-archive-actions"><strong>{formatPHP(item.amt||item.totalPayable||item.total)}</strong>{item.kind==='purchase'&&<ArchiveActionButton action="restore" onClick={()=>restore(item)}/>}<ArchiveActionButton action="delete" onClick={()=>deleteArchived(item)}/></div></div>)}{!archiveItems.length&&<div className="empty">Nothing archived in this filter.</div>}</>}
   </section>
