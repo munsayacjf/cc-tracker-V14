@@ -38,7 +38,7 @@ export default function PairThisDevice(){
    setMessage('Camera ready. Scan the one-time QR code displayed on V14.');
   }catch(error){await stop();setMessage(error.message||'Could not start the camera. Check camera permission.');}
  };
- return <section className="glass pad col"><div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div className="pair-device-heading"><b>Connect to existing V14</b><small className="sub">Pair this React browser with your trusted V14 device. Your cards and history will load automatically after pairing.</small></div><ShieldCheck size={21} color="#27945a"/></div><p className="sub">On V14, open Profile and choose “Pair another device (show QR)”. Then scan that QR here. Use the same Google account on both apps.</p>
+ return <section className="profile-pair-inner"><div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><div className="pair-device-heading"><b>Connect to existing V14</b><small className="sub">Pair this React browser with your trusted V14 device. Your cards and history will load automatically after pairing.</small></div><ShieldCheck size={21} color="#27945a"/></div><p className="sub">On V14, open Profile and choose “Pair another device (show QR)”. Then scan that QR here. Use the same Google account on both apps.</p>
   {!scanning?<button className="btn g pair-scan-button" type="button" onClick={start} disabled={busy||!user}><Camera size={16}/> Scan V14 pairing QR</button>:<><div id={hostId} className="pair-host-qr"/><button className="btn g" type="button" onClick={stop}>Cancel scan</button></>}
   {message&&<small className="pair-device-status" role="status">{message}</small>}
  </section>;
