@@ -6,13 +6,13 @@ const copy = {
   pending: { title: 'Saving changes', body: 'Your encrypted changes are being saved on this device.', tone: 'neutral', duration: 4200, Icon: RefreshCw },
   syncing: { title: 'Syncing securely', body: 'Sending your encrypted changes to your account.', tone: 'neutral', duration: 4500, Icon: RefreshCw },
   offline: { title: "You're offline", body: 'Your encrypted local copy is retained. Sync will resume when you reconnect.', tone: 'neutral', duration: 6500, Icon: CloudOff },
-  error: { title: 'Sync issue', body: "Your encrypted local copy is safe. We'll try again.", tone: 'warning', duration: 8000, Icon: AlertCircle },
+  error: { title: 'Sync issue', body: "Your encrypted local copy is safe. You can reload the latest cloud copy if this device has no new changes.", tone: 'warning', duration: 0, Icon: AlertCircle },
   conflict: { title: 'Sync conflict', body: 'Your local edits are kept. Review is needed before syncing.', tone: 'warning', duration: 0, Icon: AlertCircle },
   synced: { title: 'All changes synced', body: 'Your tracker is up to date.', tone: 'success', duration: 3800, Icon: CheckCircle2 },
 };
 
 export default function SyncFeedback() {
-  const { syncStatus, notice, user, authStatus } = useTracker();
+  const { syncStatus, notice, user, authStatus, recoverFromCloud } = useTracker();
   const previous = useRef(syncStatus);
   const previousNotice = useRef(notice);
   const previousAuth = useRef(authStatus);
@@ -45,7 +45,7 @@ export default function SyncFeedback() {
     <section className={'cc-sync-toast ' + toast.tone} role={toast.tone === 'warning' ? 'alert' : 'status'}>
       <Icon size={19} className="cc-sync-toast-icon" aria-hidden="true"/>
       <span className="cc-sync-toast-copy"><b>{toast.title}</b><small>{toast.body}</small></span>
-      <button type="button" className="cc-sync-toast-close" aria-label="Dismiss notification" onClick={() => { clearTimeout(timer.current); setToast(null); }}><X size={17}/></button>
+      {syncStatus === 'error' && <button type="button" className="cc-sync-toast-close" aria-label="Reload latest cloud copy" onClick={async () => { const ok = await recoverFromCloud(); if (ok) { clearTimeout(timer.current); setToast(null); } }} style={{ width: 'auto', padding: '0 8px', fontSize: 12, whiteSpace: 'nowrap' }}>Reload cloud</button>}<button type="button" className="cc-sync-toast-close" aria-label="Dismiss notification" onClick={() => { clearTimeout(timer.current); setToast(null); }}><X size={17}/></button>
     </section>
   </div>;
 }
