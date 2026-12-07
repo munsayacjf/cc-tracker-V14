@@ -30,7 +30,6 @@ export default function PaymentsPage(){
    {!groups.length&&<div className="empty">No unpaid purchases found for this category.</div>}
    <small className="sub">Mark a purchase paid after settling it. It will move to the completed payments archive.</small>
   </section>
-  </details>
   <section className="glass pad col">
    <div className="payment-installments-heading"><b>Installments</b><small className="sub">{(data.inst||[]).filter(plan=>data.cards.some(card=>card.id===plan.card)).length} active plans</small></div>
    {(data.inst||[]).filter(plan=>data.cards.some(card=>card.id===plan.card)).map(plan=>{const card=data.cards.find(item=>item.id===plan.card),months=installmentSchedule(plan),paid=(plan.paidMonths||[]).filter(Boolean).length,term=Math.max(1,Number(plan.term)||1),open=!!openInstallments[plan.id];return <article className="payment-installment" key={plan.id}>
@@ -94,6 +93,7 @@ export default function PaymentsPage(){
     }):<div className="empty">No statement purchases match these filters.</div>}
     <small className="sub">Statement totals are calculated from purchases saved in your tracker. They are not official bank statement balances.</small>
    </div>
+  </details>
   <section className="glass pad col"><div className="payments-archive-heading"><b>Completed payments archive</b><TextArrowLink as="button" label={showArchive?'Hide archive':'View archive'} onClick={()=>setShowArchive(v=>!v)}/></div>
    {showArchive&&<><div className="chips">{[['all','All'],['purchase','Purchases'],['installment','Installments']].map(([value,label])=><button className={'chip '+(filter===value?'on':'')} key={value} onClick={()=>setFilter(value)}>{label}</button>)}</div>{archiveItems.map(item=><div className="payment-archive-row" key={item.kind+'-'+item.id}><span className="payment-archive-copy"><b>{item.note|| (item.kind==='purchase'?'Purchase':'Installment plan')}</b><small>{item.kind==='purchase'?item.date+' · Paid':item.term+' months · '+item.term+'/'+item.term+' paid'}</small></span><div className="payment-archive-actions"><strong>{formatPHP(item.amt||item.totalPayable||item.total)}</strong>{item.kind==='purchase'&&<ArchiveActionButton action="restore" onClick={()=>restore(item)}/>}<ArchiveActionButton action="delete" onClick={()=>deleteArchived(item)}/></div></div>)}{!archiveItems.length&&<div className="empty">Nothing archived in this filter.</div>}</>}
   </section>
