@@ -45,7 +45,7 @@ export default function DashboardAnalytics(){
  const move=step=>setAnchor(date=>shiftPeriod(periodStart(date,period),period,step));
  return <section className="glass pad col dashboard-analytics">
   <div className="dashboard-analytics-heading">
-   <span><b>Monthly spending</b><small>Spending overview and category insights</small></span>
+   <span><b>Spending insights</b><small>Spending overview and category insights</small></span>
   </div>
   <div className="dashboard-analytics-content">
    <div className="dashboard-analytics-controls">
@@ -62,10 +62,6 @@ export default function DashboardAnalytics(){
    <div className="dashboard-analytics-section">
     <b>Spending breakdown</b>
     {topCategories.length?topCategories.map((item,index)=><div className="dashboard-analytics-category" key={item.name}><div><span>{item.name}</span><strong>{formatPHP(item.amount)}</strong></div><i><span style={{width:(metrics.total?item.amount/metrics.total*100:0)+'%',background:['#1684f8','#34a853','#f59e0b','#af52de','#ef5350'][index%5]}}/></i></div>):<p className="sub">No spending recorded for this period.</p>}
-   </div>
-   <div className="dashboard-analytics-section">
-    <b>Top spending categories</b>
-    {topCategories.length?<div className="dashboard-analytics-top">{topCategories.slice(0,3).map((item,index)=><div key={item.name}><small>#{index+1}</small><b>{item.name}</b><strong>{formatPHP(item.amount)}</strong></div>)}</div>:<p className="sub">Category rankings will appear when purchases are recorded.</p>}
    </div>
    <div className="dashboard-analytics-section">
     <b>Spending trend · last 6 {period==='month'?'months':period==='quarter'?'quarters':'years'}</b>
