@@ -16,7 +16,9 @@ export default function ProfilePage(){
  const [checked,setChecked]=useState({});
  const [reconOpen,setReconOpen]=useState(false);
  const [message,setMessage]=useState('');
- const [busy,setBusy]=useState(false);\n const [editingName,setEditingName]=useState(false);\n const [nameDraft,setNameDraft]=useState(name);
+ const [busy,setBusy]=useState(false);
+ const [editingName,setEditingName]=useState(false);
+ const [nameDraft,setNameDraft]=useState(name);
 
  const input=useRef(null);
  const upcoming=useMemo(()=>upcomingPayments(data).slice(0,1)[0],[data]);
