@@ -78,7 +78,18 @@ export function TrackerProvider({ children }) {
           editVersion.current = Number(meta.editVersion) || 1;
           syncedVersion.current = Number(meta.syncedVersion) || 0;
           if (editVersion.current <= syncedVersion.current) editVersion.current = syncedVersion.current + 1;
-          conflict.current = !!(meta.baseUpdatedAt && cloudUpdatedAt.current && meta.baseUpdatedAt !== cloudUpdatedAt.current);
+          // The trusted browser may reopen with a dirty local snapshot whose
+          // base timestamp is stale (for example, after a deployment/re-login).
+          // Preserve that local snapshot, but rebase its pending write against
+          // the cloud version just fetched. The conditional UPDATE below still
+          // prevents overwriting any cloud write that happens after this read.
+          conflict.current = false;
+          localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({
+            baseUpdatedAt: cloudUpdatedAt.current,
+            editVersion: editVersion.current,
+            syncedVersion: syncedVersion.current,
+            dirty: editVersion.current > syncedVersion.current,
+          }));
         } else {
           payload = await decryptObject(envelope, deviceKey);
           localStorage.setItem(storageKey + '.syncmeta', JSON.stringify({ baseUpdatedAt: cloudUpdatedAt.current, editVersion: 0, syncedVersion: 0, dirty: false }));
