@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import ArchiveActionButton from '../components/ui/ArchiveActionButton.jsx';
 import TextArrowLink from '../components/ui/TextArrowLink.jsx';
 import { useTracker } from '../context/TrackerProvider.jsx';
+import { useLocation } from 'react-router-dom';
 import { statementFor,installmentSchedule,installmentMonthlyAmount,formatPHP,parseDate } from '../services/trackerModel.js';
 export default function PaymentsPage(){
- const {data,updateData}=useTracker();const [category,setCategory]=useState('all');const [openGroups,setOpenGroups]=useState({});const [showArchive,setShowArchive]=useState(false);const [filter,setFilter]=useState('all');const [confirm,setConfirm]=useState(null);const [openInstallments,setOpenInstallments]=useState({});
+ const {data,updateData}=useTracker();const location=useLocation();const statementHistoryRef=useRef(null);const [category,setCategory]=useState('all');const [openGroups,setOpenGroups]=useState({});const [showArchive,setShowArchive]=useState(false);const [filter,setFilter]=useState('all');const [confirm,setConfirm]=useState(null);const [openInstallments,setOpenInstallments]=useState({});
  const purchases=(data.buys||[]).filter(item=>!item.paid&&data.cards.some(card=>card.id===item.card));
  const groups=useMemo(()=>{const map=new Map();purchases.forEach(item=>{const card=data.cards.find(c=>c.id===item.card),date=parseDate(item.date);if(!card||!date)return;const due=statementFor(card,date).due,key=card.id+'_'+due.toISOString().slice(0,10);if(!map.has(key))map.set(key,{key,card,due,purchases:[]});map.get(key).purchases.push(item)});return [...map.values()].sort((a,b)=>a.due-b.due).map(group=>({...group,purchases:group.purchases.filter(item=>category==='all'||(item.category||'Others')===category)})).filter(group=>group.purchases.length)},[data,purchases,category]);
+ const [statementOpen,setStatementOpen]=useState(!!location.state?.openStatementHistory);useEffect(()=>{if(location.state?.openStatementHistory){setStatementOpen(true);requestAnimationFrame(()=>statementHistoryRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));}},[location.key]);
  const [statementCard,setStatementCard]=useState('all');const [statementStatus,setStatementStatus]=useState('all');const [statementSearch,setStatementSearch]=useState('');
  const statementGroups=useMemo(()=>{const archivedIds=new Set((data.archiveBuys||[]).map(item=>item.id));const all=[...(data.buys||[]),...(data.archiveBuys||[])].filter(item=>data.cards.some(card=>card.id===item.card));const map=new Map();all.forEach(item=>{const card=data.cards.find(c=>c.id===item.card),date=parseDate(item.date);if(!card||!date)return;const cycle=statementFor(card,date),key=card.id+'_'+cycle.statement.toISOString().slice(0,10);if(!map.has(key))map.set(key,{key,card,statement:cycle.statement,due:cycle.due,purchases:[]});map.get(key).purchases.push({...item,_paid:archivedIds.has(item.id)||!!item.paid});});return [...map.values()].map(group=>({...group,purchases:group.purchases.filter(item=>(statementCard==='all'||group.card.id===statementCard)&&(statementStatus==='all'||(statementStatus==='paid'?item._paid:!item._paid))&&(!statementSearch||[item.note,item.date,item.category,group.card.name].join(' ').toLowerCase().includes(statementSearch.toLowerCase())))})).filter(group=>group.purchases.length).sort((a,b)=>b.statement-a.statement||a.card.name.localeCompare(b.card.name));},[data,statementCard,statementStatus,statementSearch]);
  const statementMonths=useMemo(()=>{const map=new Map();statementGroups.forEach(group=>{const key=group.statement.getFullYear()+'-'+String(group.statement.getMonth()+1).padStart(2,'0');if(!map.has(key))map.set(key,[]);map.get(key).push(group);});return [...map.entries()].sort((a,b)=>b[0].localeCompare(a[0]));},[statementGroups]);
@@ -28,7 +30,7 @@ export default function PaymentsPage(){
    {!groups.length&&<div className="empty">No unpaid purchases found for this category.</div>}
    <small className="sub">Mark a purchase paid after settling it. It will move to the completed payments archive.</small>
   </section>
-  <details className="glass pad col statement-collection">
+  <details ref={statementHistoryRef} open={statementOpen} onToggle={event=>setStatementOpen(event.currentTarget.open)} className="glass pad col statement-collection">
    <summary className="statement-collection-summary">
     <span className="statement-collection-summary-copy"><b>Statement History</b><small>Browse monthly statements and purchase history</small></span>
     <span className="statement-collection-count">{statementGroups.length} cycles</span>
