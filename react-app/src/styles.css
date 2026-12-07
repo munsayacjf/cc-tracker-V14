@@ -1237,3 +1237,7 @@ button{cursor:pointer}
  .payments-page .statement-filter-row{gap:7px}
  .payments-page .statement-filter-row select{font-size:12px}
 }
+
+
+/* Remove stacked top/bottom dividers in Planning > Installment commitments */
+.analytics-page .recurring-installment-row{border-bottom:0!important}
