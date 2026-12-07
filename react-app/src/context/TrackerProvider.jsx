@@ -18,6 +18,7 @@ export function TrackerProvider({ children }) {
   const [notice, setNotice] = useState('');
   const [requiresPairing, setRequiresPairing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [isRecovering, setIsRecovering] = useState(false);
   const keyRef = useRef(null);
   const saltRef = useRef(null);
   const userRef = useRef(null);
@@ -226,10 +227,13 @@ export function TrackerProvider({ children }) {
   // initiated so it never silently discards local data.
   const recoverFromCloud = useCallback(async () => {
     const account = userRef.current;
-    if (!account || !keyRef.current) return false;
-    if (cloudBusy.current) return false;
+    if (!account) { setNotice('Recovery stopped: this device is not signed in.'); return false; }
+    if (!keyRef.current) { setNotice('Recovery stopped: this device encryption key is not available. Do not sign out or clear this browser.'); return false; }
+    if (cloudBusy.current) { setNotice('Another sync operation is still running. Wait a few seconds, then try Reload cloud again.'); return false; }
     try {
       cloudBusy.current = true;
+      setIsRecovering(true);
+      setNotice('Fetching and decrypting the latest cloud tracker…');
       const record = await fetchTrackerRecord(account.id);
       if (!record?.data?.__ccEncrypted || !record.updated_at) {
         throw new Error('The latest encrypted cloud tracker could not be found.');
@@ -259,6 +263,7 @@ export function TrackerProvider({ children }) {
       return false;
     } finally {
       cloudBusy.current = false;
+      setIsRecovering(false);
     }
   }, []);
 
@@ -526,9 +531,9 @@ export function TrackerProvider({ children }) {
   }, [loadAccount, refreshCloud, saveNow, stopRealtime]);
 
   const value = useMemo(() => ({
-    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, recoverFromCloud, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
+    data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, isRecovering, pairWithCode, startPairing, recoverFromCloud, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload,
     signOut: handleSignOut,
-  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, recoverFromCloud, handleSignOut]);
+  }), [data, updateData, user, authStatus, syncStatus, notice, requiresPairing, lastUpdated, isRecovering, pairWithCode, startPairing, exportBackup, restoreBackup, previewV14Backup, importMigrationPayload, recoverFromCloud, handleSignOut]);
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 export function useTracker() {
