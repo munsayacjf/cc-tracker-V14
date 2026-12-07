@@ -2611,10 +2611,10 @@ function profView(){
    ${row('▤','Completed payments archive',S.archiveOpen?archiveView():`<p class="sub">Review purchases and installment plans you have already completed.</p><span class="sub">${S.archiveBuys.length} archived purchases · ${S.archiveInst.length} completed plans</span><button class="text-arrow-link" data-a="archiveOpen">Open payment archive <span>→</span></button>`)}
   </section>
   <section class="profile-settings-category"><h2>Account Settings</h2>
-   ${row('◉','Account & sync status',`<b>${esc(S.name||'My account')}</b><span class="sub">${esc(cloudUser?.email||'Local tracker')}</span><span class="badge">${cloudUser?'Cloud sync active':'Local mode'}</span>`)}
-   ${row('▯','Device & security',cloudUser?'<button class="btn g" id="pair-device">Pair another device (show QR)</button>':'<span class="sub">Sign in to pair another device.</span>')}
+   ${row('✎','Edit name',`<div class="profile-v14-account-row"><div><small class="sub">Display name</small><b>${esc(S.name||'Add your name')}</b></div><button class="profile-edit-name" data-a="editProfileName">Edit name</button></div><div class="profile-v14-account-row"><div><small class="sub">Email</small><b>${esc(cloudUser?.email||'Not signed in')}</b></div></div><div class="profile-v14-account-row"><div><small class="sub">Sync status</small></div>${syncIndicatorMarkup()||'<span class="badge">Local mode</span>'}</div>`)}
   </section>
   <section class="profile-settings-category"><h2>App Settings</h2>
+   ${row('▯','Device & security',cloudUser?'<button class="btn g" id="pair-device">Pair another device (show QR)</button>':'<span class="sub">Sign in to pair another device.</span>')}
    ${row('▣','Statement reconciliation',`<p class="sub">Compare your actual statement balance against tracked purchases for a card and statement month.</p><button class="text-arrow-link" data-a="reconOpen">Start reconciliation <span>→</span></button>${S.reconciliations.length?`<div class="col" style="gap:6px"><b>Saved reconciliations</b>${S.reconciliations.slice().reverse().map(x=>`<div class="item"><div class="t"><b>${esc(x.cardName)} · ${esc(x.month)}</b><i>Actual ${money(x.actual)} · tracked ${money(x.logged)} · difference ${money(x.difference)}</i></div></div>`).join('')}</div>`:''}`)}
    ${row('⇩','Data backup & recovery',`${S.backupLast?`<span class="sub">Last downloaded backup: ${esc(new Date(S.backupLast).toLocaleString())}</span>`:'<span class="sub">Keep an encrypted copy of your tracker data for recovery.</span>'}<button class="btn g profile-backup-action" data-a="exp">Download encrypted backup</button><button class="btn g profile-backup-action" data-a="imp">Restore backup</button><button class="btn g profile-backup-action" data-a="snapRestore">Recover recent autosave</button><span class="sub">Autosaves keep up to 5 recent snapshots on this browser. Download a JSON backup to keep it elsewhere.</span>${S.storageError?`<span class="sub">${esc(S.storageError)}</span>`:''}`)}
    ${row('⚙','Data management',`<p class="sub">Reset all cards, purchases, installments and saved settings. This cannot be undone.</p><button class="btn d" data-a="reset">Reset all data</button>`)}
@@ -3039,6 +3039,9 @@ if(a==='tab'){
   }
   else if(a==='cancelDel'){
     if(b.classList.contains('scrim')&&e.target!==b)return;S.confirmDelete=null;render();return
+  }
+  else if(a==='editProfileName'){
+    const nextName=prompt('Edit your display name:',S.name||'');if(nextName!==null){S.name=nextName.trim().slice(0,60);save();render();}return;
   }
   else if(a==='shareFresh'){
     const u=new URL(location.href);u.searchParams.set('fresh','1');const link=u.href;try{
