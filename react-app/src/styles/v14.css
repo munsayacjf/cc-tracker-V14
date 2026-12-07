@@ -3146,3 +3146,43 @@ body { display:flex; justify-content:center; }
   .payment-bill-copy>b {font-size:13px}
   .payment-bill-total>strong {font-size:12px}
 }
+
+
+/* V15 final polish: consistent touch targets, safe-area spacing and narrow-screen layouts */
+.app{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.app :where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
+.app :where(button,a):focus-visible,.app :where(input,select,textarea):focus-visible{outline:2px solid rgba(22,132,232,.72);outline-offset:2px}
+.app :where(input,select,textarea){max-width:100%;min-width:0}
+.app :where(.glass,.sheet,.payment-bill-group,.statement-cycle-card){min-width:0}
+.app :where(h1,h2,b,strong,small,span,p){overflow-wrap:anywhere}
+.app .payment-installment-heading-copy,.app .payment-bill-copy,.app .statement-cycle-copy,.app .profile-setting-label{min-width:0}
+.app .payment-installment-amount,.app .payment-bill-total>strong,.app .statement-cycle-card>summary>strong{font-variant-numeric:tabular-nums}
+.app .sheet{max-height:min(88dvh,760px);overflow-y:auto;overscroll-behavior:contain}
+.tabs{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:420px){
+ .app{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+ .app .glass.pad{padding-left:14px;padding-right:14px}
+ .analytics-page .dashboard-analytics-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .analytics-page .dashboard-analytics-chart{gap:5px}
+ .analytics-page .dashboard-analytics-bar>small{font-size:9px}
+ .payments-page .payment-installment-toggle{grid-template-columns:minmax(0,1fr) auto 16px;gap:7px}
+ .payments-page .payment-installment-heading-copy>b{font-size:14px}
+ .payments-page .payment-installment-amount{font-size:13px}
+ .payments-page .payment-bill-toggle{align-items:flex-start}
+ .payments-page .payment-bill-total{padding-top:2px}
+ .payments-page .payment-purchase-row{grid-template-columns:8px minmax(0,1fr) auto;column-gap:7px}
+ .profile-page .profile-setting-content{padding-left:0;padding-right:0}
+ .dashboard-calendar .calendar-grid{gap:3px}
+ .dashboard-calendar .calendar-grid .day{min-height:38px;border-radius:10px}
+}
+@media(max-width:350px){
+ .app .glass.pad{padding-left:12px;padding-right:12px}
+ .payments-page .payment-installment-amount{font-size:12px}
+ .payments-page .payment-installment-toggle{grid-template-columns:minmax(0,1fr) auto 14px;gap:5px}
+ .payments-page .payment-installment-chevron{width:14px}
+ .analytics-page .dashboard-analytics-paid-grid{gap:7px}
+ .analytics-page .dashboard-analytics-paid-grid>div{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
