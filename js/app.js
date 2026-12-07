@@ -2620,7 +2620,11 @@ function profView(){
    ${row('⚙','Data management',`<p class="sub">Reset all cards, purchases, installments and saved settings. This cannot be undone.</p><button class="btn d" data-a="reset">Reset all data</button>`)}
    ${row('↗','Share a fresh copy',`<p class="sub">Share a clean version of this app. Friends get their own blank cards and purchases, stored separately from your data.</p><button class="text-arrow-link" data-a="shareFresh">Copy fresh app link <span>→</span></button>`)}
   </section>
-  <section class="profile-settings-category"><h2>Support</h2><a class="profile-support-link" href="terms.html"><span class="profile-setting-icon">ⓘ</span><span class="profile-setting-label">Terms & Privacy Policy</span><span class="profile-setting-chevron">›</span></a></section>
+  <section class="profile-settings-category"><h2>Support</h2>
+   ${row('ⓘ','Help & FAQ',`<div class="profile-help-item"><b>How do I sync another device?</b><span class="sub">Open Device & Security, start pairing on the trusted device, then scan its one-time QR code on the new device.</span></div><div class="profile-help-item"><b>How do I protect my tracker data?</b><span class="sub">Download an encrypted backup regularly and keep it somewhere secure. Restoring replaces the current tracker data.</span></div><div class="profile-help-item"><b>What does reconciliation compare?</b><span class="sub">It compares the actual statement balance you enter with purchases recorded for the selected card and statement month.</span></div>`)}
+   <a class="profile-support-link" href="terms.html"><span class="profile-setting-icon">ⓘ</span><span class="profile-setting-label">Terms & Privacy Policy</span><span class="profile-setting-chevron">›</span></a>
+   <div class="profile-about-row"><span>Card Calendar</span><span>Version 1.0.0</span></div>
+  </section>
   ${cloudUser?'<button class="btn d profile-signout" id="cloud-logout" data-a="cloudLogout">⇥ &nbsp; Sign out</button>':''}`;
 }
 function sheet(){
