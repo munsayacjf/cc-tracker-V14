@@ -6,6 +6,25 @@
     <meta name="theme-color" content="#f4f5f9" />
     <meta name="description" content="Card Calendar — your credit card and payment tracker." />
     <title>Card Calendar</title>
+    <script>
+      // GitHub Pages SPA fallback: restore deep links such as /dashboard under the repo base.
+      (function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search.slice(1).split('&').map(function (s) {
+            return s.replace(/~and~/g, '&');
+          });
+          var path = decoded[0].replace(/~and~/g, '&');
+          var query = decoded.slice(1).join('&');
+          window.history.replaceState(null, null,
+            l.pathname.replace(/\/$/, '') + path +
+            (query ? '&' + query : '') + l.hash
+          );
+        }
+      }(window.location));
+    </script>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
