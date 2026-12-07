@@ -10,12 +10,14 @@ export const supabase = supabaseUrl && supabaseAnonKey
   : null;
 
 export async function signInWithGoogle() {
-  if (!supabase) throw new Error('Supabase is not configured. Check your react-app/.env file.');
-  const redirectTo = new URL(import.meta.env.BASE_URL + 'dashboard', window.location.origin);
+  if (!supabase) throw new Error('Supabase is not configured. Check the GitHub Actions build secrets.');
+  // Return OAuth to the SPA root. Hash-based auth callbacks are handled there,
+  // then the client routes to the dashboard without requesting a missing file.
+  const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: redirectTo.toString(),
+      redirectTo,
       queryParams: { prompt: 'select_account' },
     },
   });
@@ -52,12 +54,6 @@ export async function saveTrackerRecord(userId, envelope) {
   if (error) throw error;
   return data;
 }
-
-/**
- * Atomic compare-and-swap for an existing tracker row.
- * The update succeeds only if nobody has changed the row since it was read.
- * This closes the read-then-upsert race that could overwrite another device's payments.
- */
 export async function saveTrackerRecordIfUnchanged(userId, envelope, expectedUpdatedAt) {
   if (!supabase) throw new Error('Supabase is not configured.');
   if (!expectedUpdatedAt) {
