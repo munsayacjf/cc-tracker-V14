@@ -2959,3 +2959,22 @@ h1 {
 .profile-help-item>b{font-size:13px}
 .profile-help-item>.sub{font-size:12px;line-height:1.5}
 .profile-about-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 7px;color:var(--sub);font-size:12px}
+
+
+/* Profile expanded panels: consistent single-surface layout */
+.profile-setting-content{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:10px 0 16px 0!important;min-width:0}
+.profile-setting-content>.glass,.profile-setting-content>section.glass{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.profile-setting-content .row{align-items:center}
+.profile-setting-content .btn,.profile-setting-content button.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:49px;margin:0!important;padding:11px 16px!important;text-align:center!important;white-space:normal}
+.profile-setting-content .fld{width:100%;min-width:0}
+.profile-setting-content .feature-grid{width:100%}
+.profile-setting-content .profile-setting-link{align-self:flex-start}
+.profile-v14-account-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.profile-v14-account-row>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.profile-v14-account-row b{font-size:13px;overflow-wrap:anywhere}
+.profile-edit-name{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:0;border-radius:10px;background:rgba(40,123,234,.09);color:#287bea;font:inherit;font-size:12px;font-weight:650}
+.profile-setting-content .pair-device-heading{display:flex;flex-direction:column;gap:4px}
+.profile-setting-content .trusted-device-section{display:flex;flex-direction:column;gap:12px;padding:14px 0 0!important;margin:0!important;border:0!important;border-top:1px solid var(--line)!important;background:transparent!important;box-shadow:none!important}
+.profile-setting-content .pair-host-panel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:rgba(120,120,128,.07)!important}
+.profile-setting-content .pair-host-qr{align-self:center}
+.profile-setting-content .profile-help-item{padding:3px 0 8px}
