@@ -1149,3 +1149,26 @@ button{cursor:pointer}
 .statement-month-content .statement-cycle-card{background:rgba(255,255,255,.5)}
 .statement-cycle-card>summary{min-height:60px}
 @media(max-width:420px){.statement-collection>.statement-collection-summary{gap:7px}.statement-collection-summary-copy>small{font-size:10px}.statement-month-accordion>summary{padding:10px 9px;gap:7px}.statement-month-content{padding:7px}}
+
+
+/* Categorized profile settings inspired by native mobile settings layouts */
+.profile-page{gap:16px}
+.profile-account-header{padding:5px 2px 12px;border-bottom:1px solid rgba(120,120,128,.16)}
+.profile-settings-category{display:flex;flex-direction:column;gap:0}
+.profile-settings-category>h2{margin:0;padding:3px 4px 8px;color:var(--sub);font-size:12px;font-weight:650;letter-spacing:.015em}
+.profile-setting-item{overflow:hidden;border-bottom:1px solid rgba(120,120,128,.14)}
+.profile-setting-item:first-of-type{border-top:1px solid rgba(120,120,128,.14)}
+.profile-setting-item>summary,.profile-support-link{display:flex;align-items:center;gap:13px;min-height:57px;padding:8px 7px;cursor:pointer;list-style:none;text-decoration:none;color:inherit}
+.profile-setting-item>summary::-webkit-details-marker{display:none}
+.profile-setting-icon{display:flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;color:#687385}
+.profile-setting-label{display:flex;align-items:center;flex:1;min-width:0;font-size:14px;font-weight:620;line-height:1.25}
+.profile-setting-chevron,.profile-support-link .profile-setting-chevron{flex:none;color:var(--sub);transition:transform .18s ease}
+.profile-setting-item[open]>summary{padding-bottom:12px}
+.profile-setting-item[open]>summary .profile-setting-chevron{transform:rotate(180deg)}
+.profile-setting-content{display:flex;flex-direction:column;gap:13px;padding:0 8px 15px 50px;animation:profileSettingsReveal .18s ease}
+.profile-setting-link{display:flex;align-items:center;gap:10px;min-height:44px;color:#287bea;text-decoration:none;font-size:13px;font-weight:650}
+.profile-support-link{border-bottom:1px solid rgba(120,120,128,.14)}
+.profile-support-link .profile-setting-chevron{font-size:23px;line-height:1}
+.profile-page .profile-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;margin-top:6px}
+.profile-page .reconciliation-save-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px}
+@media(prefers-reduced-motion:reduce){.profile-setting-chevron{transition:none}.profile-setting-content{animation:none}}
