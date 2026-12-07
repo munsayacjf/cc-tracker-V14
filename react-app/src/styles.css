@@ -468,7 +468,7 @@ button{cursor:pointer}
 .v14-card-bank{position:absolute;z-index:2;top:13.5%;left:9%;right:12%;color:#fff;font-size:clamp(15px,5.2vw,22px);font-weight:650;line-height:1.1;letter-spacing:-.35px;text-align:left;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.12);pointer-events:none}
 .v14-card-overlay{position:absolute;z-index:3;left:9%;right:13%;bottom:9.5%;display:flex;flex-direction:column;align-items:flex-start;gap:5px;color:#fff;text-align:left;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.16)}
 .v14-card-overlay>b{font-size:clamp(13px,4.5vw,17px);font-weight:650;line-height:1.15;letter-spacing:-.2px}
-.v14-card-overlay>span{font-size:10px;font-style:italic;font-weight:450;line-height:1.25;white-space:nowrap}
+.v14-card-overlay>span{font-size:10px;font-style:italic;font-weight:450;line-height:1.25;max-width:150px;}
 .v14-card-pagination{display:flex;align-items:center;justify-content:center;gap:8px;min-height:16px;margin:0 0 20px}
 .v14-card-pagination button{display:block;width:18px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(142,142,147,.3);transition:width .2s ease,background .2s ease}
 .v14-card-pagination button.active{width:25px;background:#8e8e93}
