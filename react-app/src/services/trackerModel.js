@@ -34,7 +34,7 @@ export function normalizeTracker(data={}) {
   reconciliations:Array.isArray(data.reconciliations)?data.reconciliations:[],
   categories:(Array.isArray(data.categories)?data.categories:DEFAULT_CATEGORIES).filter(name=>!isAllocationCategory(name)),
   customCategories:(Array.isArray(data.customCategories)?data.customCategories:[]).filter(name=>!isAllocationCategory(name)),
-  allocationCategories:[...new Set([...(Array.isArray(data.allocationCategories)?data.allocationCategories:[]),...(Array.isArray(data.categories)?data.categories.filter(isAllocationCategory):[]),...(Array.isArray(data.customCategories)?data.customCategories.filter(isAllocationCategory):[]),...DEFAULT_ALLOCATION_CATEGORIES])],
+  allocationCategories:[...new Set([...(Array.isArray(data.allocationCategories)?data.allocationCategories:DEFAULT_ALLOCATION_CATEGORIES),...(Array.isArray(data.categories)?data.categories.filter(isAllocationCategory):[]),...(Array.isArray(data.customCategories)?data.customCategories.filter(isAllocationCategory):[])])],
   recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
   archiveRecurringExpenses:Array.isArray(data.archiveRecurringExpenses)?data.archiveRecurringExpenses:[],
   savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
