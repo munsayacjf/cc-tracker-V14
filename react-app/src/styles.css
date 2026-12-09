@@ -1292,3 +1292,30 @@ button{cursor:pointer}
 .category-manager-row>span{display:flex;align-items:center;gap:5px}
 .category-manager-row button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:rgba(120,120,128,.1);color:var(--sub);cursor:pointer}
 .category-manager-row input{flex:1;min-width:0;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+
+
+/* Category manager polish: compact actions, comfortable row spacing, reorder affordance */
+.category-budget-footer .category-budget-footer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.category-budget-footer .btn.g{min-height:44px;padding:10px 16px;font-size:13px}
+.category-budget-sheet{width:min(100%,520px);max-height:min(88dvh,760px);overflow:hidden;padding:22px 20px calc(18px + env(safe-area-inset-bottom));border-radius:26px;gap:15px}
+.category-budget-sheet[role="dialog"]{display:flex;flex-direction:column}
+.category-budget-sheet .category-manager-list{flex:1;min-height:120px;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px;border:1px solid rgba(120,120,128,.13);border-radius:15px;background:rgba(120,120,128,.035)}
+.category-budget-sheet .category-manager-row{min-height:54px;padding:5px 4px;gap:10px;touch-action:pan-y}
+.category-manager-row.is-dragging{opacity:.45;background:rgba(8,120,249,.08)}
+.category-manager-grip{display:grid;place-items:center;flex:none;width:24px;color:#9a9da6;font-size:21px;cursor:grab;touch-action:none}
+.category-manager-row>b{flex:1;min-width:0;padding:8px 0;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.category-manager-row>span:last-child{display:flex;flex:none;gap:7px}
+.category-manager-row button{width:38px;height:38px;border-radius:11px}
+.category-budget-sheet>.row:first-child{flex:none;align-items:center}
+.category-budget-sheet>.sub{margin:0;font-size:12px;line-height:1.5}
+.category-budget-sheet>.row:has(.category-add-button){flex:none;align-items:center}
+.category-budget-sheet .category-add-button{display:grid;place-items:center;flex:none;width:48px;height:48px;border:0;border-radius:14px;background:#0878f9;color:#fff}
+.category-budget-sheet .category-add-button:disabled{opacity:.4;cursor:not-allowed}
+.category-budget-sheet .row:has(.category-add-button) input{height:48px;padding:0 14px;border:1px solid rgba(120,120,128,.2);border-radius:14px;background:rgba(120,120,128,.07);color:var(--ink);font-size:14px}
+.category-budget-sheet>.btn.g:last-child{flex:none;min-height:48px;margin-top:0;border-radius:14px}
+@media(max-width:480px){
+ .category-budget-sheet{width:calc(100vw - 28px);max-height:calc(90dvh - env(safe-area-inset-top));padding:20px 16px calc(15px + env(safe-area-inset-bottom));border-radius:24px}
+ .category-budget-sheet .category-manager-list{padding:4px 9px}
+ .category-budget-sheet .category-manager-row{min-height:56px}
+ .category-budget-sheet .category-manager-row button{width:36px;height:36px}
+}
