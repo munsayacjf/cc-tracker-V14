@@ -1285,3 +1285,10 @@ button{cursor:pointer}
 .category-budget-sheet{gap:13px}
 .category-budget-sheet .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:380px){.category-budget-overview{gap:6px}.category-budget-overview>div{padding:9px 7px}.category-budget-overview strong{font-size:12px}.category-budget-month{gap:2px}.category-budget-month>b{font-size:10px}}
+
+
+.category-manager-list{display:flex;flex-direction:column;max-height:42vh;overflow:auto;border-top:1px solid var(--line);margin-top:4px}
+.category-manager-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;border-bottom:1px solid var(--line);font-size:13px}
+.category-manager-row>span{display:flex;align-items:center;gap:5px}
+.category-manager-row button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:rgba(120,120,128,.1);color:var(--sub);cursor:pointer}
+.category-manager-row input{flex:1;min-width:0;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
