@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Pencil, X } from 'lucide-react';
-import { useTracker } from '../context/TrackerProvider.jsx';
-import { formatPHP, installmentSchedule, installmentMonthlyAmount } from '../services/trackerModel.js';
+import { useTracker } from '../../context/TrackerProvider.jsx';
+import { formatPHP, installmentSchedule, installmentMonthlyAmount } from '../../services/trackerModel.js';
 
 export default function CategoryBudgets(){
  const {data,updateData}=useTracker();
