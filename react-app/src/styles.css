@@ -1358,3 +1358,8 @@ button{cursor:pointer}
 .cash-allocation-sheet>.btn{width:100%;min-height:46px}
 .cash-allocation-sheet>.btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:380px){.cash-allocation-summary{gap:6px}.cash-allocation-summary>div{padding:9px 7px}.cash-allocation-summary b{font-size:12px}.cash-allocation-heading{align-items:flex-start}.cash-allocation-heading>.btn{padding:8px;font-size:11px}}
+
+
+.cash-allocation-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;flex:none}
+.cash-allocation-heading-actions .btn{min-height:40px;padding:8px 11px;font-size:12px;white-space:nowrap}
+@media(max-width:480px){.cash-allocation-heading{flex-direction:column;align-items:stretch}.cash-allocation-heading-actions{display:grid;grid-template-columns:1fr 1fr}.cash-allocation-heading-actions .btn{width:100%;padding:8px 7px;font-size:11px}}
