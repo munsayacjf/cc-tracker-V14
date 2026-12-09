@@ -9,7 +9,7 @@ export const DEFAULT_CARDS = [
 export const emptyTracker = () => ({
  cards: [], buys:[], inst:[], archiveBuys:[], archiveInst:[],
  reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[],
- recurringExpenses:[], savingsGoals:[], monthlyIncome:0, name:'',
+ recurringExpenses:[], savingsGoals:[], monthlyCategoryBudgets:{}, monthlyIncome:0, name:'',
 });
 export function normalizeTracker(data={}) {
  const calendarPalette=['#007aff','#34c759','#ff9500','#ff3b30','#af52de','#5ac8fa','#ff2d55','#8e8e93'];
@@ -35,6 +35,7 @@ export function normalizeTracker(data={}) {
   recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
   archiveRecurringExpenses:Array.isArray(data.archiveRecurringExpenses)?data.archiveRecurringExpenses:[],
   savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
+  monthlyCategoryBudgets:data.monthlyCategoryBudgets&&typeof data.monthlyCategoryBudgets==='object'&&!Array.isArray(data.monthlyCategoryBudgets)?data.monthlyCategoryBudgets:{},
   monthlyIncome:Number(data.monthlyIncome)||0,name:data.name||'',
  };
 }
