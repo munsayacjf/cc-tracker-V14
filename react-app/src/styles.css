@@ -1246,3 +1246,42 @@ button{cursor:pointer}
 /* Keep the Installments section divider on its heading, not stacked on each row */
 .payments-page .payment-installments-heading{padding-bottom:12px;border-bottom:1px solid rgba(120,120,128,.14);margin-bottom:0}
 .payments-page .payment-installment{border-top:0!important}
+
+
+/* Monthly category budgets */
+.category-budgets{gap:16px}
+.category-budgets-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.category-budgets-heading>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.category-budgets-heading>div>b{font-size:16px}
+.category-budgets-heading>div>small,.category-budget-footer>small{font-size:11px;line-height:1.45;color:var(--sub)}
+.category-budget-month{display:flex;align-items:center;gap:5px;flex:none}
+.category-budget-month>b{font-size:11px;white-space:nowrap}
+.category-budget-month>button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:9px;background:rgba(120,120,128,.1);color:var(--ink);cursor:pointer}
+.category-budget-month>button:disabled{opacity:.35;cursor:default}
+.category-budget-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.category-budget-overview>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:11px 10px;border-radius:13px;background:rgba(120,120,128,.08)}
+.category-budget-overview small{font-size:10px;color:var(--sub);line-height:1.3}
+.category-budget-overview strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.category-budget-overall{display:flex;flex-direction:column;gap:7px}
+.category-budget-overall>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--sub)}
+.category-budget-overall>div>b{color:var(--ink);font-variant-numeric:tabular-nums}
+.category-budget-overall>i,.category-budget-track{display:block;height:7px;overflow:hidden;border-radius:99px;background:rgba(120,120,128,.15)}
+.category-budget-overall>i>span,.category-budget-track>i{display:block;height:100%;border-radius:inherit;background:#26945b;transition:width .2s ease}
+.category-budget-list{display:flex;flex-direction:column}
+.category-budget-row{display:flex;flex-direction:column;gap:8px;padding:13px 0;border-top:1px solid var(--line)}
+.category-budget-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.category-budget-row-top>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.category-budget-row-top>div:first-child>b{font-size:13px}
+.category-budget-row-top>div:first-child>small{font-size:10px;color:var(--sub)}
+.category-budget-row-value{display:flex;align-items:center;gap:8px;flex:none}
+.category-budget-row-value>strong{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.category-budget-row-value>button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:rgba(120,120,128,.1);color:var(--sub);cursor:pointer}
+.category-budget-track.warning>i{background:#d99525}
+.category-budget-track.over>i{background:#df514b}
+.category-budget-alert{font-size:10px;color:#b7791f;line-height:1.35}
+.category-budget-track.over+.category-budget-alert{color:#d34c46}
+.category-budget-footer{display:flex;flex-direction:column;gap:8px}
+.category-budget-footer>.btn{align-self:flex-start;min-height:38px;padding:8px 12px;font-size:12px}
+.category-budget-sheet{gap:13px}
+.category-budget-sheet .btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:380px){.category-budget-overview{gap:6px}.category-budget-overview>div{padding:9px 7px}.category-budget-overview strong{font-size:12px}.category-budget-month{gap:2px}.category-budget-month>b{font-size:10px}}
