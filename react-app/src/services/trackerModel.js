@@ -1,4 +1,6 @@
 export const DEFAULT_CATEGORIES = ['Food & Dining','Shopping','Transportation','Bills & Utilities','Electronics','Health','Lifestyle','Travel','Installment','Others'];
+export const DEFAULT_ALLOCATION_CATEGORIES = ['Savings','Buffer','Emergency Fund'];
+const isAllocationCategory = name => /^(savings?|buffer|emergency fund|investment(s)?|sinking fund|rainy day fund)$/i.test(String(name||'').trim());
 export const DEFAULT_CARDS = [
  {id:'rcbc',name:'RCBC CC',cut:3,due:1,color:'#007aff',note:''},
  {id:'maya',name:'Maya Black CC',cut:16,due:7,color:'#34c759',note:''},
@@ -8,7 +10,7 @@ export const DEFAULT_CARDS = [
 ];
 export const emptyTracker = () => ({
  cards: [], buys:[], inst:[], archiveBuys:[], archiveInst:[],
- reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[], cashAllocations:[], monthlyAllocationTargets:{},
+ reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[], allocationCategories:[...DEFAULT_ALLOCATION_CATEGORIES], cashAllocations:[], monthlyAllocationTargets:{},
  recurringExpenses:[], savingsGoals:[], monthlyCategoryBudgets:{}, monthlyIncome:0, name:'',
 });
 export function normalizeTracker(data={}) {
@@ -30,8 +32,9 @@ export function normalizeTracker(data={}) {
   buys:buys.filter(item=>!item.paid),inst:Array.isArray(data.inst)?data.inst:[],archiveBuys,
   archiveInst:Array.isArray(data.archiveInst)?data.archiveInst:[],
   reconciliations:Array.isArray(data.reconciliations)?data.reconciliations:[],
-  categories:Array.isArray(data.categories)?data.categories:DEFAULT_CATEGORIES,
-  customCategories:Array.isArray(data.customCategories)?data.customCategories:[],
+  categories:(Array.isArray(data.categories)?data.categories:DEFAULT_CATEGORIES).filter(name=>!isAllocationCategory(name)),
+  customCategories:(Array.isArray(data.customCategories)?data.customCategories:[]).filter(name=>!isAllocationCategory(name)),
+  allocationCategories:[...new Set([...(Array.isArray(data.allocationCategories)?data.allocationCategories:[]),...(Array.isArray(data.categories)?data.categories.filter(isAllocationCategory):[]),...(Array.isArray(data.customCategories)?data.customCategories.filter(isAllocationCategory):[]),...DEFAULT_ALLOCATION_CATEGORIES])],
   recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
   archiveRecurringExpenses:Array.isArray(data.archiveRecurringExpenses)?data.archiveRecurringExpenses:[],
   savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
