@@ -8,7 +8,7 @@ export const DEFAULT_CARDS = [
 ];
 export const emptyTracker = () => ({
  cards: [], buys:[], inst:[], archiveBuys:[], archiveInst:[],
- reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[],
+ reconciliations:[], categories:[...DEFAULT_CATEGORIES], customCategories:[], cashAllocations:[], monthlyAllocationTargets:{},
  recurringExpenses:[], savingsGoals:[], monthlyCategoryBudgets:{}, monthlyIncome:0, name:'',
 });
 export function normalizeTracker(data={}) {
@@ -35,6 +35,8 @@ export function normalizeTracker(data={}) {
   recurringExpenses:Array.isArray(data.recurringExpenses)?data.recurringExpenses:[],
   archiveRecurringExpenses:Array.isArray(data.archiveRecurringExpenses)?data.archiveRecurringExpenses:[],
   savingsGoals:Array.isArray(data.savingsGoals)?data.savingsGoals:[],
+  cashAllocations:Array.isArray(data.cashAllocations)?data.cashAllocations:[],
+  monthlyAllocationTargets:data.monthlyAllocationTargets&&typeof data.monthlyAllocationTargets==='object'&&!Array.isArray(data.monthlyAllocationTargets)?data.monthlyAllocationTargets:{},
   monthlyCategoryBudgets:data.monthlyCategoryBudgets&&typeof data.monthlyCategoryBudgets==='object'&&!Array.isArray(data.monthlyCategoryBudgets)?data.monthlyCategoryBudgets:{},
   monthlyIncome:Number(data.monthlyIncome)||0,name:data.name||'',
  };
