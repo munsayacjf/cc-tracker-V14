@@ -1363,3 +1363,17 @@ button{cursor:pointer}
 .cash-allocation-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;flex:none}
 .cash-allocation-heading-actions .btn{min-height:40px;padding:8px 11px;font-size:12px;white-space:nowrap}
 @media(max-width:480px){.cash-allocation-heading{flex-direction:column;align-items:stretch}.cash-allocation-heading-actions{display:grid;grid-template-columns:1fr 1fr}.cash-allocation-heading-actions .btn{width:100%;padding:8px 7px;font-size:11px}}
+
+
+/* iOS Safari: prevent automatic focus zoom on form controls.
+   Safari zooms the page when a focused input renders below 16px. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media screen and (max-width:768px){
+ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+ select,
+ textarea,
+ [contenteditable="true"]{
+  font-size:16px!important;
+ }
+ input::placeholder,textarea::placeholder{font-size:16px}
+}
